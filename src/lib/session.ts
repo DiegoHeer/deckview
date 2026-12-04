@@ -1,0 +1,22 @@
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { getDb } from "@/db/client";
+import { getAuth, type SessionUser } from "./auth";
+import { isUserTableEmpty } from "./auth-gate";
+
+export async function getSessionUser(): Promise<SessionUser | null> {
+  const result = await getAuth().api.getSession({ headers: await headers() });
+  return result?.user ?? null;
+}
+
+export async function requireUser(): Promise<SessionUser> {
+  const user = await getSessionUser();
+  if (!user) redirect(isUserTableEmpty(getDb()) ? "/onboarding" : "/sign-in");
+  return user;
+}
+
+export async function requireAdmin(): Promise<SessionUser> {
+  const user = await requireUser();
+  if (user.role !== "admin") notFound();
+  return user;
+}
