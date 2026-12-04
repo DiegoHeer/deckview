@@ -39,18 +39,19 @@ jobs:
         run: docker exec sut touch /data/.write-test
       - name: Database migrated at start
         run: |
-          [ "$(docker exec sut node -e "$DECK_TABLE_COUNT")" = 1 ]
-        env: &deck-table-count
-          DECK_TABLE_COUNT: >-
+          [ "$(docker exec sut node -e "$SQL" "select count(*) from sqlite_master where name = 'deck'")" = 1 ]
+        env: &sql
+          SQL: >-
             const { DatabaseSync } = require("node:sqlite");
-            const db = new DatabaseSync("/data/app.db", { readOnly: true });
-            console.log(db.prepare("select count(*) c from sqlite_master where name = 'deck'").get().c);
+            const row = new DatabaseSync("/data/app.db").prepare(process.argv[1]).get();
+            console.log(row ? Object.values(row)[0] : "");
       - name: Restart keeps the database
         run: |
+          docker exec sut node -e "$SQL" "insert into verification (id, identifier, value, expires_at, created_at, updated_at) values ('ci-marker', 'ci', 'ci', 0, 0, 0) returning id"
           docker restart sut
           timeout 30 sh -c 'until curl -fsS localhost:3000/api/health; do sleep 1; done'
-          [ "$(docker exec sut node -e "$DECK_TABLE_COUNT")" = 1 ]
-        env: *deck-table-count
+          [ "$(docker exec sut node -e "$SQL" "select count(*) from verification where id = 'ci-marker'")" = 1 ]
+        env: *sql
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
         env:

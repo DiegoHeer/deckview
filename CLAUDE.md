@@ -80,7 +80,7 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
 2. `pnpm lint`, `pnpm typecheck`, migrations match the schema (`pnpm db:generate` changes
    nothing), `pnpm test`
 3. `docker build`, then start the container with no env vars and wait for `/api/health`
-4. Check `/data` is writable and `app.db` has the tables, also after `docker restart`
+4. Check `/data` is writable and `app.db` has the tables; a marker row survives `docker restart`
 5. `pnpm e2e` against the container
 6. `docker stop` must take less than 5 s
 
