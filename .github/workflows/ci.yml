@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -29,7 +29,7 @@ jobs:
       - run: docker build -t deckview:ci .
       - name: Start container with no env vars
         run: |
-          docker run -d --rm -p 3000:3000 --name sut deckview:ci
+          docker run -d -p 3000:3000 --name sut deckview:ci
           timeout 30 sh -c 'until curl -fsS localhost:3000/api/health; do sleep 1; done'
       - name: /data is writable
         run: docker exec sut touch /data/.write-test
@@ -39,9 +39,9 @@ jobs:
           BASE_URL: http://localhost:3000
       - name: Container stops in under 5 s
         run: |
-          start=$(date +%s)
+          start=$(date +%s%3N)
           docker stop sut
-          [ $(( $(date +%s) - start )) -lt 5 ]
+          [ $(( $(date +%s%3N) - start )) -lt 5000 ]
       - name: Container logs
         if: failure()
         run: docker logs sut || true

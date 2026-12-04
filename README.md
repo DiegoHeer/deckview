@@ -8,7 +8,7 @@ placeholder page.
 
 ## Quickstart
 
-Local development (Node 24 or newer, pnpm 12):
+Local development (Node 24, or 26 and newer; pnpm 12):
 
 ```bash
 pnpm install

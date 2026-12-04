@@ -8,7 +8,7 @@ file holds only what isn't obvious from the code.
 
 ## Stack
 
-- Node 24 in the image (local Node may be newer), pnpm 12
+- Node 24 in the image (local Node may be 26+; not 25: vitest does not support it), pnpm 12
 - Next.js 16 App Router with `output: "standalone"`, React 19, TypeScript strict
 - Tailwind v4 (CSS-first, no `tailwind.config`)
 - Biome for lint and format, Vitest for unit tests, Playwright for smoke tests
