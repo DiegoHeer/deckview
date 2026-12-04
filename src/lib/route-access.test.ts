@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { isPublicPath } from "./route-access";
+
+describe("isPublicPath", () => {
+  it.each([
+    "/api/health",
+    "/api/auth/callback/oidc",
+    "/s/graceful-camel",
+    "/d/tok/index.html",
+    "/onboarding",
+    "/sign-in",
+    "/not-invited",
+    "/_next/static/x.js",
+    "/favicon.ico",
+  ])("lets %s through without a session", (path) => {
+    expect(isPublicPath(path)).toBe(true);
+  });
+
+  it.each([
+    "/",
+    "/people",
+    "/onboarding/invite",
+    "/s",
+    "/sign-in-x",
+    "/api/decks",
+  ])("needs a session for %s", (path) => {
+    expect(isPublicPath(path)).toBe(false);
+  });
+});
