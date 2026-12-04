@@ -1,0 +1,152 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Db } from "./client";
+import {
+  addVersion,
+  createDeck,
+  currentVersion,
+  deckAccess,
+  listVersions,
+  listWorkspace,
+  type NewVersion,
+  restoreVersion,
+} from "./decks";
+import { deckShare, user } from "./schema";
+import { createTestDb } from "./test-db";
+
+let db: Db;
+
+const file = (sha256 = "sha-1"): NewVersion => ({
+  originalName: "pitch.html",
+  ext: "html",
+  sizeBytes: 1234,
+  sha256,
+});
+
+function addUser(id: string, role: "admin" | "member" = "member") {
+  db.insert(user)
+    .values({ id, name: id, email: `${id}@example.com`, role })
+    .run();
+}
+
+function newDeck(ownerId: string, title = "Pitch") {
+  return createDeck(db, { ownerId, title, kind: "html", version: file() }).deck;
+}
+
+function share(deckId: string, userId: string, access: "view" | "upload") {
+  db.insert(deckShare).values({ deckId, userId, access }).run();
+}
+
+beforeEach(() => {
+  db = createTestDb();
+  addUser("owner");
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("createDeck", () => {
+  it("stores version 1", () => {
+    const { deck, version } = createDeck(db, {
+      ownerId: "owner",
+      title: "Pitch",
+      kind: "html",
+      version: file(),
+    });
+    expect(version.number).toBe(1);
+    expect(version.filePath).toBe(`decks/${deck.id}/v1/original.html`);
+    expect(version.uploadedBy).toBe("owner");
+  });
+});
+
+describe("addVersion", () => {
+  it("numbers versions per deck", () => {
+    const a = newDeck("owner", "A");
+    const b = newDeck("owner", "B");
+    addVersion(db, a.id, "owner", file());
+    addVersion(db, b.id, "owner", file());
+    addVersion(db, a.id, "owner", file());
+
+    expect(listVersions(db, a.id).map((v) => v.number)).toEqual([3, 2, 1]);
+    expect(listVersions(db, b.id).map((v) => v.number)).toEqual([2, 1]);
+  });
+
+  it("bumps the deck's updatedAt", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T10:00:00Z"));
+    const deck = newDeck("owner");
+    vi.setSystemTime(new Date("2026-01-02T10:00:00Z"));
+    addVersion(db, deck.id, "owner", file());
+
+    const [mine] = listWorkspace(db, "owner").mine;
+    expect(mine.updatedAt.toISOString()).toBe("2026-01-02T10:00:00.000Z");
+  });
+});
+
+describe("restoreVersion", () => {
+  it("makes an old version current without copying", () => {
+    const deck = newDeck("owner");
+    const v1 = currentVersion(db, deck.id);
+    addVersion(db, deck.id, "owner", file("sha-2"));
+
+    const restored = restoreVersion(db, deck.id, 1, "owner");
+
+    expect(restored.number).toBe(3);
+    expect(restored.filePath).toBe(v1?.filePath);
+    expect(restored.sha256).toBe("sha-1");
+    expect(restored.restoredFrom).toBe(v1?.id);
+    expect(currentVersion(db, deck.id)?.id).toBe(restored.id);
+  });
+
+  it("throws for a missing version", () => {
+    const deck = newDeck("owner");
+    expect(() => restoreVersion(db, deck.id, 9, "owner")).toThrow(
+      /version not found/,
+    );
+  });
+});
+
+describe("deckAccess", () => {
+  it("tells owner, upload, view and none apart", () => {
+    addUser("uploader");
+    addUser("viewer");
+    addUser("stranger");
+    const deck = newDeck("owner");
+    share(deck.id, "uploader", "upload");
+    share(deck.id, "viewer", "view");
+
+    expect(deckAccess(db, deck.id, "owner")).toBe("owner");
+    expect(deckAccess(db, deck.id, "uploader")).toBe("upload");
+    expect(deckAccess(db, deck.id, "viewer")).toBe("view");
+    expect(deckAccess(db, deck.id, "stranger")).toBeNull();
+  });
+});
+
+describe("listWorkspace", () => {
+  it("hides other users' private decks, also from an admin", () => {
+    addUser("admin", "admin");
+    const own = newDeck("admin", "Admin deck");
+    newDeck("owner", "Private");
+    const shared = newDeck("owner", "Shared");
+    share(shared.id, "admin", "view");
+
+    const { mine, sharedWithMe } = listWorkspace(db, "admin");
+
+    expect(mine.map((d) => d.id)).toEqual([own.id]);
+    expect(sharedWithMe).toHaveLength(1);
+    expect(sharedWithMe[0]).toMatchObject({ id: shared.id, access: "view" });
+  });
+
+  it("lists newest first", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T10:00:00Z"));
+    const older = newDeck("owner", "Older");
+    vi.setSystemTime(new Date("2026-01-02T10:00:00Z"));
+    const newer = newDeck("owner", "Newer");
+
+    expect(listWorkspace(db, "owner").mine.map((d) => d.id)).toEqual([
+      newer.id,
+      older.id,
+    ]);
+  });
+});
