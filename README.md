@@ -4,7 +4,8 @@ Show and share HTML and PowerPoint decks from a short link or QR code.
 Self-hosted, one Docker container, sign-in with your own SSO.
 
 **Status:** early. You can sign in with OIDC: the first person becomes the admin, and
-everyone after that must be invited. Decks come next.
+everyone after that must be invited. The admin invites people, changes roles and removes
+people on the People page. Decks come next.
 
 ## Quickstart
 
@@ -27,7 +28,8 @@ Until the required vars are set, every page answers `503` with the names of the 
 vars. `/api/health` always answers.
 
 Open `APP_URL`. The first visit shows the onboarding page; whoever signs in first becomes
-the admin.
+the admin and can invite people right away. DeckView sends no email: use "Copy sign-in link"
+on the People page and send the link yourself.
 
 ## Set up your OIDC provider
 
