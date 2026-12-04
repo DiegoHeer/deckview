@@ -1,0 +1,12 @@
+.git
+.superpowers
+.claude
+node_modules
+.next
+e2e
+test-results
+playwright-report
+coverage
+*.md
+.env*
+!.env.example
