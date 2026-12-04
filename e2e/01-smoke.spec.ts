@@ -6,10 +6,12 @@ test("health answers ok", async ({ request }) => {
   expect(await res.json()).toEqual({ status: "ok" });
 });
 
-test("home page renders with its styles", async ({ page, request }) => {
-  await page.goto("/");
+test("onboarding page renders with its styles", async ({ page, request }) => {
+  await page.goto("/onboarding");
   await expect(page).toHaveTitle("DeckView");
-  await expect(page.getByRole("heading", { name: "DeckView" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Welcome to DeckView" }),
+  ).toBeVisible();
   const css = await page
     .locator('link[rel="stylesheet"]')
     .first()
