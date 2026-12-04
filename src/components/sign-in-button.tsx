@@ -18,7 +18,7 @@ export function SignInButton({
       const { error } = await authClient.signIn.social({
         provider: "oidc",
         callbackURL,
-        newUserCallbackURL: "/",
+        newUserCallbackURL: "/onboarding/invite",
         errorCallbackURL: "/not-invited",
       });
       if (error) location.assign("/not-invited");

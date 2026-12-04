@@ -32,8 +32,26 @@ test("an empty DeckView sends visitors to onboarding", async ({ page }) => {
   await expect(page).toHaveURL(/\/onboarding$/);
 });
 
-test("the first login becomes the admin", async ({ page }) => {
+test("the first login becomes the admin and invites people", async ({
+  page,
+}) => {
   await signIn(page, ADMIN, "/onboarding");
+  await expect(page).toHaveURL(/\/onboarding\/invite$/);
+  await expect(
+    page.getByRole("heading", { name: "You are the admin" }),
+  ).toBeVisible();
+
+  const email = page.getByLabel("Email to invite");
+  const add = page.getByRole("button", { name: "Add" });
+  await email.fill("a@example.com");
+  await add.click();
+  await page.getByRole("button", { name: "Remove this email" }).click();
+  await email.fill("B@example.com");
+  await add.click();
+  await email.fill("c@example.com");
+  await email.press("Enter");
+  await page.getByRole("button", { name: "Send 2 invites" }).click();
+
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { name: "Your decks" })).toBeVisible();
   const menu = await openAccountMenu(page);
@@ -97,6 +115,9 @@ test("the admin opens People from the account menu", async ({ page }) => {
   await expect(page).toHaveURL(/\/people$/);
   await expect(page.getByRole("heading", { name: "People" })).toBeVisible();
   await expect(personRow(page, ADMIN)).toContainText("Active");
+  await expect(personRow(page, "b@example.com")).toContainText("Invited");
+  await expect(personRow(page, "c@example.com")).toContainText("Invited");
+  await expect(personRow(page, "a@example.com")).toHaveCount(0);
 });
 
 test("the admin invites someone once", async ({ page }) => {
