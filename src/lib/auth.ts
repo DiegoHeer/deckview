@@ -21,6 +21,11 @@ export function createAuth(db: Db, env: AuthEnv) {
       schema: { user, session, account, verification },
     }),
     advanced: { database: { generateId: "uuid" } },
+    rateLimit: {
+      // The default (3 per 10 s) guards password forms. Starting SSO checks no
+      // secret, and a team behind one office IP shares this bucket.
+      customRules: { "/sign-in/social": { window: 60, max: 30 } },
+    },
     user: {
       additionalFields: {
         role: {
