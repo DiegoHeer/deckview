@@ -14,16 +14,21 @@ export type AuthEnv = {
 type EnvVars = Record<string, string | undefined>;
 
 const optional = <T extends z.ZodType>(schema: T) =>
-  z.preprocess((v) => (v === "" ? undefined : v), schema.optional());
+  z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    schema.optional(),
+  );
+
+const httpUrl = () => z.url({ protocol: /^https?$/ });
 
 const schema = z.object({
-  APP_URL: z.url(),
+  APP_URL: httpUrl(),
   AUTH_SECRET: z.string().min(32),
-  OIDC_ISSUER: z.url(),
+  OIDC_ISSUER: httpUrl(),
   OIDC_CLIENT_ID: z.string().min(1),
   OIDC_CLIENT_SECRET: z.string().min(1),
   OIDC_SCOPES: optional(z.string()),
-  OIDC_LOGOUT_URL: optional(z.url()),
+  OIDC_LOGOUT_URL: optional(httpUrl()),
   OIDC_PROVIDER_NAME: optional(z.string()),
 });
 

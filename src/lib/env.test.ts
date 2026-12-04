@@ -36,6 +36,15 @@ describe("missingAuthEnv", () => {
     );
   });
 
+  it.each(["APP_URL", "OIDC_ISSUER"])(
+    "rejects a %s without http or https",
+    (name) => {
+      expect(
+        missingAuthEnv({ ...valid, [name]: "deck.example.com:443" }),
+      ).toEqual([name]);
+    },
+  );
+
   it("rejects an OIDC_LOGOUT_URL that is not a URL", () => {
     expect(missingAuthEnv({ ...valid, OIDC_LOGOUT_URL: "nope" })).toEqual([
       "OIDC_LOGOUT_URL",
@@ -58,12 +67,14 @@ describe("readAuthEnv", () => {
     ).toEqual(["openid", "email", "groups"]);
   });
 
-  it("treats empty optional vars as unset", () => {
+  it("treats empty or blank optional vars as unset", () => {
     const env = readAuthEnv({
       ...valid,
+      OIDC_SCOPES: "   ",
       OIDC_LOGOUT_URL: "",
-      OIDC_PROVIDER_NAME: "",
+      OIDC_PROVIDER_NAME: " ",
     });
+    expect(env.scopes).toEqual(["openid", "email", "profile"]);
     expect(env.logoutUrl).toBeUndefined();
     expect(env.providerName).toBe("SSO");
   });
