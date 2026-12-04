@@ -10,3 +10,4 @@ coverage
 *.md
 .env*
 !.env.example
+data
