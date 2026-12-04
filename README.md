@@ -3,35 +3,59 @@
 Show and share HTML and PowerPoint decks from a short link or QR code.
 Self-hosted, one Docker container, sign-in with your own SSO.
 
-**Status:** early. The app answers `/api/health`, shows a placeholder page and creates its
-database at start.
+**Status:** early. You can sign in with OIDC: the first person becomes the admin, and
+everyone after that must be invited. Decks come next.
 
 ## Quickstart
-
-Local development (Node 24, or 26 and newer; pnpm 12):
-
-```bash
-pnpm install
-DATA_DIR=./data pnpm dev
-```
 
 Docker:
 
 ```bash
-docker run -p 3000:3000 -v ./data:/data ghcr.io/diegoheer/deckview:latest
+docker run -p 3000:3000 -v ./data:/data \
+  -e APP_URL=https://deck.example.com \
+  -e AUTH_SECRET="$(openssl rand -hex 32)" \
+  -e OIDC_ISSUER=https://auth.example.com \
+  -e OIDC_CLIENT_ID=deckview -e OIDC_CLIENT_SECRET=... \
+  ghcr.io/diegoheer/deckview:latest
 ```
 
-The host `./data` folder must be owned by uid 1000, the user the app runs as. It holds the
-SQLite database (`app.db`) and the uploaded decks.
+Keep `AUTH_SECRET` the same across restarts, or everyone is signed out. The host `./data`
+folder must be owned by uid 1000, the user the app runs as. It holds the SQLite database
+(`app.db`) and the uploaded decks.
+
+Until the required vars are set, every page answers `503` with the names of the missing
+vars. `/api/health` always answers.
+
+Open `APP_URL`. The first visit shows the onboarding page; whoever signs in first becomes
+the admin.
+
+## Set up your OIDC provider
+
+- Redirect URI: `<APP_URL>/api/auth/callback/oidc`
+- Scopes: `openid email profile` (the `email` claim is how DeckView matches invites)
+- Authelia has no end-session endpoint. Set `OIDC_LOGOUT_URL=https://auth.<domain>/logout`
+  so "Sign out" also ends the Authelia session.
+
+## Local development
+
+Node 24 (or 26 and newer) and pnpm 12. Start a mock OIDC provider, where you sign in by
+typing any email:
+
+```bash
+docker run -d --name oidc -p 8080:8080 -e JSON_CONFIG="$(cat e2e/mock-oidc.json)" \
+  ghcr.io/navikt/mock-oauth2-server:7.0.2
+pnpm install
+DATA_DIR=./data APP_URL=http://localhost:3000 AUTH_SECRET=$(openssl rand -hex 32) \
+  OIDC_ISSUER=http://localhost:8080/default OIDC_CLIENT_ID=deckview OIDC_CLIENT_SECRET=dev \
+  pnpm dev
+```
 
 ## Configuration
-
-The required vars are used from PR 4 on (sign-in). Today the app needs none of them.
 
 | Var                                     | Required | Notes                                                                             |
 | --------------------------------------- | -------- | --------------------------------------------------------------------------------- |
 | `APP_URL`                               | yes      | Public base URL, used for the OIDC redirect and short links                       |
-| `AUTH_SECRET`                           | yes      | Signs sessions, cookies and deck tokens                                           |
+| `AUTH_SECRET`                           | yes      | At least 32 characters; signs sessions, cookies and deck tokens                   |
 | `OIDC_ISSUER`                           | yes      | Discovery at `/.well-known/openid-configuration`                                  |
 | `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | yes      |                                                                                   |
 | `OIDC_SCOPES`                           | no       | Default `openid email profile`                                                    |

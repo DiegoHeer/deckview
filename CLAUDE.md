@@ -13,13 +13,18 @@ file holds only what isn't obvious from the code.
 - Tailwind v4 (CSS-first, no `tailwind.config`)
 - Biome for lint and format, Vitest for unit tests, Playwright for smoke tests
 - SQLite through better-sqlite3 + Drizzle ORM, migrations by drizzle-kit
-- Coming: Better Auth with generic OIDC (PR 4)
+- Better Auth 1.7 (`better-auth/minimal`) with its generic OAuth provider `oidc`, Drizzle adapter
 
 ## Layout
 
 ```
-src/app/              routes (App Router)
+src/app/(public)/     sign-in, onboarding, not-invited: no session needed
+src/app/(app)/        pages behind the session check; the layout calls requireUser()
+src/app/api/auth/     Better Auth handler (OIDC callback: /api/auth/callback/oidc)
 src/app/api/health/   health endpoint, probed by CI and the homelab
+src/proxy.ts          Next 16 proxy: 503 while unconfigured, cookie check, public paths
+src/lib/auth.ts       Better Auth config, lazy getAuth(); invite gate in auth-gate.ts
+src/lib/session.ts    getSessionUser, requireUser, requireAdmin
 src/db/               schema, client, migrate, deck helpers (+ test-db for tests)
 src/instrumentation.ts  runs the migrations once when the server starts
 drizzle/              generated SQL migrations; commit them, never edit them
@@ -47,6 +52,9 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
 - Unit tests sit next to the code as `*.test.ts` (Vitest, node environment).
 - Database tests use `createTestDb()`: an in-memory SQLite with the real migrations.
 - `e2e/` has no `webServer`: it only runs against a server that is already up, via `BASE_URL`.
+  That server needs the mock OIDC provider (README "Local development") and a fresh database.
+- e2e files run in name order (`01-`, `02-`), one worker, no retries: they share one database
+  and build on each other.
 - Tests define behaviour. When a test fails, fix the code, not the test.
 
 ## Traps
@@ -65,6 +73,16 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
 8. The standalone server runs from its own folder, so migrations are read from
    `<cwd>/drizzle`. The Dockerfile copies `drizzle/` next to `server.js`.
 9. Store deck file paths relative to `DATA_DIR` (`decks/<deckId>/v<n>/...`), never absolute.
+10. Better Auth 1.7 has no `signIn.oauth2` and no `genericOAuthClient`. Start login with
+    `authClient.signIn.social({ provider: "oidc" })`.
+11. Invited rows need a lowercase email and `emailVerified: true`. Without them the OIDC
+    account is not linked and the login fails with `account_not_linked`.
+12. Never build Better Auth at module load: use `getAuth()`. Built early, it needs env vars
+    during `next build` and fetches OIDC discovery.
+13. The proxy only sees a cookie, not a valid session. Every page and Server Action must call
+    `requireUser()` or `requireAdmin()`.
+14. Pages that read the database must be dynamic. `getSessionUser()` reads the request
+    headers first for that; other pages call `await connection()`.
 
 ## Conventions
 
@@ -79,9 +97,10 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
 1. `pnpm install --frozen-lockfile`
 2. `pnpm lint`, `pnpm typecheck`, migrations match the schema (`pnpm db:generate` changes
    nothing), `pnpm test`
-3. `docker build`, then start the container with no env vars and wait for `/api/health`
+3. `docker build`, then start the container with no env vars, wait for `/api/health`, and
+   check that `/` answers 503
 4. Check `/data` is writable and `app.db` has the tables; a marker row survives `docker restart`
-5. `pnpm e2e` against the container
+5. Start the mock OIDC provider and a configured container (host network), then `pnpm e2e`
 6. `docker stop` must take less than 5 s
 
 `publish` (only on `main`, after `verify`) pushes `ghcr.io/diegoheer/deckview:sha-<sha>` and
