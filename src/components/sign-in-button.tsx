@@ -3,18 +3,29 @@
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 
-export function SignInButton({ providerName }: { providerName: string }) {
+export function SignInButton({
+  providerName,
+  callbackURL = "/",
+}: {
+  providerName: string;
+  callbackURL?: string;
+}) {
   const [pending, setPending] = useState(false);
 
   async function signIn() {
     setPending(true);
-    const { error } = await authClient.signIn.social({
-      provider: "oidc",
-      callbackURL: "/",
-      newUserCallbackURL: "/",
-      errorCallbackURL: "/not-invited",
-    });
-    if (error) location.assign("/not-invited");
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "oidc",
+        callbackURL,
+        newUserCallbackURL: "/",
+        errorCallbackURL: "/not-invited",
+      });
+      if (error) location.assign("/not-invited");
+    } catch {
+      setPending(false);
+      location.assign("/not-invited");
+    }
   }
 
   return (

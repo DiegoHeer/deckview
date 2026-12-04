@@ -20,7 +20,14 @@ export function proxy(request: NextRequest) {
   if (isPublicPath(pathname) || getSessionCookie(request)) {
     return NextResponse.next();
   }
-  return NextResponse.redirect(new URL("/sign-in", request.url));
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  const signIn = new URL("/sign-in", request.url);
+  if (pathname !== "/") {
+    signIn.searchParams.set("next", pathname + request.nextUrl.search);
+  }
+  return NextResponse.redirect(signIn);
 }
 
 export const config = {

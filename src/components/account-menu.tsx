@@ -26,14 +26,25 @@ export function AccountMenu({
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => {
+    root.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const clickOutside = (e: MouseEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    const closeOnEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      trigger.current?.focus();
+    };
+    document.addEventListener("mousedown", clickOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", clickOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
   }, [open]);
 
   async function signOut() {
@@ -44,6 +55,7 @@ export function AccountMenu({
   return (
     <div ref={root} className="relative">
       <button
+        ref={trigger}
         type="button"
         aria-label="Account"
         title="Your account, people and sign out"

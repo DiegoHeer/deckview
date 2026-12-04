@@ -46,6 +46,27 @@ test("onboarding is closed once someone has signed in", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 });
 
+test("the account menu closes with Escape", async ({ page }) => {
+  await signIn(page, ADMIN);
+  const menu = await openAccountMenu(page);
+  await expect(menu.getByRole("menuitem", { name: "Sign out" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(page.getByRole("button", { name: "Account" })).toBeFocused();
+});
+
+test("a signed-out visit keeps the page to return to", async ({ page }) => {
+  await page.goto("/people?tab=invited");
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fpeople%3Ftab%3Dinvited$/);
+});
+
+test("a signed-out API call gets 401, not the sign-in page", async ({
+  request,
+}) => {
+  const res = await request.get("/api/decks", { maxRedirects: 0 });
+  expect(res.status()).toBe(401);
+});
+
 test("sign out ends the session", async ({ page }) => {
   await signIn(page, ADMIN);
   await signOut(page);

@@ -4,8 +4,10 @@ import { user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
 import {
   activateInvited,
+  createFirstAdminClaim,
   firstUserFields,
   isUserTableEmpty,
+  safeNextPath,
 } from "./auth-gate";
 
 function addUser(
@@ -53,5 +55,40 @@ describe("activateInvited", () => {
 describe("firstUserFields", () => {
   it("makes the first user an active admin", () => {
     expect(firstUserFields()).toEqual({ role: "admin", status: "active" });
+  });
+});
+
+describe("createFirstAdminClaim", () => {
+  it("lets exactly one caller claim admin on an empty database", () => {
+    const claim = createFirstAdminClaim(createTestDb());
+    expect(claim()).toBe(true);
+    expect(claim()).toBe(false);
+  });
+
+  it("refuses once any user exists", () => {
+    const db = createTestDb();
+    addUser(db, "a@example.com", "active");
+    expect(createFirstAdminClaim(db)()).toBe(false);
+  });
+});
+
+describe("safeNextPath", () => {
+  it.each([
+    ["/people", "/people"],
+    ["/people?tab=invited", "/people?tab=invited"],
+  ])("keeps the same-site path %s", (input, expected) => {
+    expect(safeNextPath(input)).toBe(expected);
+  });
+
+  it.each([
+    undefined,
+    "",
+    "people",
+    "//evil.example.com",
+    "/\\evil.example.com",
+    "https://evil.example.com/",
+    "/sign-in",
+  ])("falls back to / for %s", (input) => {
+    expect(safeNextPath(input)).toBe("/");
   });
 });

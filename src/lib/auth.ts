@@ -1,10 +1,12 @@
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { genericOAuth } from "better-auth/plugins";
 import { type Db, getDb } from "@/db/client";
 import { account, session, user, verification } from "@/db/schema";
 import {
   activateInvited,
+  createFirstAdminClaim,
   firstUserFields,
   isUserTableEmpty,
 } from "./auth-gate";
@@ -12,7 +14,14 @@ import { type AuthEnv, readAuthEnv } from "./env";
 
 export const OIDC_PROVIDER_ID = "oidc";
 
+const notInvited = () =>
+  new APIError("FORBIDDEN", {
+    code: "not_invited",
+    message: "This email has not been invited",
+  });
+
 export function createAuth(db: Db, env: AuthEnv) {
+  const claimFirstAdmin = createFirstAdminClaim(db);
   return betterAuth({
     baseURL: env.appUrl,
     secret: env.secret,
@@ -55,7 +64,16 @@ export function createAuth(db: Db, env: AuthEnv) {
       accountLinking: { enabled: true, trustedProviders: [OIDC_PROVIDER_ID] },
     },
     databaseHooks: {
-      user: { create: { before: async () => ({ data: firstUserFields() }) } },
+      user: {
+        create: {
+          // The last word on who may be created: only the first user, as admin.
+          // Invites insert their rows directly and never come through here.
+          before: async () => {
+            if (!claimFirstAdmin()) throw notInvited();
+            return { data: firstUserFields() };
+          },
+        },
+      },
       session: {
         create: {
           before: async (s) => {
