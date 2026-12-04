@@ -5,7 +5,9 @@ import { getAuth, type SessionUser } from "./auth";
 import { isUserTableEmpty } from "./auth-gate";
 
 export async function getSessionUser(): Promise<SessionUser | null> {
-  const result = await getAuth().api.getSession({ headers: await headers() });
+  // Read the request first: it makes the page dynamic before anything opens the database.
+  const requestHeaders = await headers();
+  const result = await getAuth().api.getSession({ headers: requestHeaders });
   return result?.user ?? null;
 }
 
