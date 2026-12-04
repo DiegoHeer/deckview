@@ -17,17 +17,24 @@ export function useToast() {
     setToast({ message, bad, id: Date.now() });
   }, []);
 
-  const node = toast ? (
+  // The live region stays mounted so screen readers announce each new message.
+  const node = (
     <div
-      key={toast.id}
       role="status"
-      className={`fixed bottom-6 left-1/2 z-50 max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-lg px-3.5 py-2.5 text-sm shadow-pop ${
-        toast.bad ? "bg-bad text-white" : "bg-ink text-bg"
-      }`}
+      className="pointer-events-none fixed bottom-6 left-1/2 z-50 max-w-[calc(100vw-32px)] -translate-x-1/2"
     >
-      {toast.message}
+      {toast && (
+        <div
+          key={toast.id}
+          className={`rounded-lg px-3.5 py-2.5 text-sm shadow-pop ${
+            toast.bad ? "bg-bad text-white" : "bg-ink text-bg"
+          }`}
+        >
+          {toast.message}
+        </div>
+      )}
     </div>
-  ) : null;
+  );
 
   return { show, node };
 }

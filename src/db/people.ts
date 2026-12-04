@@ -12,7 +12,8 @@ export type PeopleErrorCode =
   | "invalid_email"
   | "already_exists"
   | "last_admin"
-  | "self";
+  | "self"
+  | "not_found";
 
 export class PeopleError extends Error {
   constructor(readonly code: PeopleErrorCode) {
@@ -112,11 +113,12 @@ function otherAdminCount(db: Db, userId: string): number {
   );
 }
 
-function isAdmin(db: Db, userId: string): boolean {
-  return (
-    db.select({ role: user.role }).from(user).where(eq(user.id, userId)).get()
-      ?.role === "admin"
-  );
+function roleOf(db: Db, userId: string): Role | undefined {
+  return db
+    .select({ role: user.role })
+    .from(user)
+    .where(eq(user.id, userId))
+    .get()?.role;
 }
 
 function guardChange(
@@ -126,7 +128,9 @@ function guardChange(
   losesAdmin: boolean,
 ) {
   if (actorId === userId) throw new PeopleError("self");
-  if (losesAdmin && isAdmin(db, userId) && otherAdminCount(db, userId) === 0) {
+  const role = roleOf(db, userId);
+  if (!role) throw new PeopleError("not_found");
+  if (losesAdmin && role === "admin" && otherAdminCount(db, userId) === 0) {
     throw new PeopleError("last_admin");
   }
 }

@@ -11,23 +11,34 @@ export function InviteChips({ skip }: { skip: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
+  // Adds a typed email to the list; null when it is not a valid email.
+  function withDraft(): string[] | null {
+    if (draft.trim() === "") return emails;
+    const email = normaliseEmail(draft);
+    setInvalid(!email);
+    if (!email) return null;
+    setDraft("");
+    const next = emails.includes(email) ? emails : [...emails, email];
+    setEmails(next);
+    return next;
+  }
+
   function add(e: FormEvent) {
     e.preventDefault();
-    const email = normaliseEmail(draft);
-    if (!email) return setInvalid(true);
-    setInvalid(false);
-    setDraft("");
-    if (!emails.includes(email)) setEmails([...emails, email]);
+    withDraft();
   }
 
   function send() {
+    const all = withDraft();
+    if (!all || all.length === 0) return;
     startTransition(async () => {
-      const result = await sendInvites(emails);
+      const result = await sendInvites(all);
       if (result && !result.ok) setError(result.error);
     });
   }
 
-  const count = emails.length;
+  const typed = normaliseEmail(draft);
+  const count = emails.length + (typed && !emails.includes(typed) ? 1 : 0);
   return (
     <>
       <form onSubmit={add} className="flex gap-2">
@@ -37,6 +48,8 @@ export function InviteChips({ skip }: { skip: ReactNode }) {
           aria-label="Email to invite"
           placeholder="name@company.com"
           className={`inp ${invalid ? "inp-error" : ""}`}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? "invite-email-error" : undefined}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
         />
@@ -44,7 +57,16 @@ export function InviteChips({ skip }: { skip: ReactNode }) {
           Add
         </button>
       </form>
-      {count > 0 && (
+      {invalid && (
+        <p
+          id="invite-email-error"
+          role="alert"
+          className="text-[13px] text-bad"
+        >
+          Enter a valid email address
+        </p>
+      )}
+      {emails.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
           {emails.map((email) => (
             <li
@@ -71,7 +93,7 @@ export function InviteChips({ skip }: { skip: ReactNode }) {
         <button
           type="button"
           className="btn btn-primary"
-          disabled={count === 0 || pending}
+          disabled={(count === 0 && draft.trim() === "") || pending}
           onClick={send}
         >
           {count === 1 ? "Send 1 invite" : `Send ${count} invites`}

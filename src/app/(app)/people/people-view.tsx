@@ -191,8 +191,13 @@ function RowMenu({
 
   async function copyLink() {
     setOpen(false);
-    await navigator.clipboard.writeText(signInUrl);
-    copied();
+    try {
+      await navigator.clipboard.writeText(signInUrl);
+      copied();
+    } catch {
+      // No clipboard API over plain http: let the admin copy it by hand.
+      prompt("Copy this sign-in link:", signInUrl);
+    }
   }
 
   const nextRole = person.role === "admin" ? "member" : "admin";

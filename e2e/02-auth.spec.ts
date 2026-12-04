@@ -43,13 +43,19 @@ test("the first login becomes the admin and invites people", async ({
 
   const email = page.getByLabel("Email to invite");
   const add = page.getByRole("button", { name: "Add" });
+  await email.fill("nope");
+  await add.click();
+  await expect(page.getByText("Enter a valid email address")).toHaveAttribute(
+    "role",
+    "alert",
+  );
   await email.fill("a@example.com");
   await add.click();
   await page.getByRole("button", { name: "Remove this email" }).click();
   await email.fill("B@example.com");
-  await add.click();
-  await email.fill("c@example.com");
   await email.press("Enter");
+  // The last email is still in the input: Send must not drop it.
+  await email.fill("c@example.com");
   await page.getByRole("button", { name: "Send 2 invites" }).click();
 
   await expect(page).toHaveURL(/\/$/);

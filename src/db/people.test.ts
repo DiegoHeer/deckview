@@ -180,6 +180,17 @@ describe("removeUser", () => {
   });
 });
 
+describe("a person who is no longer there", () => {
+  it("cannot get a new role or be removed", () => {
+    const db = createTestDb();
+    const admin = addUser(db, "admin@x.io", "admin");
+    expect(codeOf(() => setRole(db, admin.id, "gone", "admin"))).toBe(
+      "not_found",
+    );
+    expect(codeOf(() => removeUser(db, admin.id, "gone"))).toBe("not_found");
+  });
+});
+
 describe("listPeople", () => {
   it("lists admins first, then by name or email", () => {
     const db = createTestDb();
