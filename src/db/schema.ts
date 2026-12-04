@@ -1,0 +1,169 @@
+import {
+  type AnySQLiteColumn,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  unique,
+} from "drizzle-orm/sqlite-core";
+
+const id = () =>
+  text()
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID());
+const timestamp = () => integer({ mode: "timestamp_ms" });
+const createdAt = () =>
+  timestamp()
+    .notNull()
+    .$defaultFn(() => new Date());
+const updatedAt = () =>
+  timestamp()
+    .notNull()
+    .$defaultFn(() => new Date())
+    .$onUpdateFn(() => new Date());
+const flag = () => integer({ mode: "boolean" }).notNull().default(false);
+
+// Better Auth core tables (fields as in better-auth 1.7 getAuthTables),
+// plus DeckView's role, status and invitedBy on user.
+export const user = sqliteTable("user", {
+  id: id(),
+  name: text().notNull(),
+  email: text().notNull().unique(),
+  emailVerified: flag(),
+  image: text(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  role: text({ enum: ["admin", "member"] })
+    .notNull()
+    .default("member"),
+  status: text({ enum: ["invited", "active"] })
+    .notNull()
+    .default("invited"),
+  invitedBy: text().references((): AnySQLiteColumn => user.id, {
+    onDelete: "set null",
+  }),
+});
+
+export const session = sqliteTable("session", {
+  id: id(),
+  expiresAt: timestamp().notNull(),
+  token: text().notNull().unique(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  ipAddress: text(),
+  userAgent: text(),
+  userId: text()
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+});
+
+export const account = sqliteTable("account", {
+  id: id(),
+  accountId: text().notNull(),
+  providerId: text().notNull(),
+  userId: text()
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  accessToken: text(),
+  refreshToken: text(),
+  idToken: text(),
+  accessTokenExpiresAt: timestamp(),
+  refreshTokenExpiresAt: timestamp(),
+  scope: text(),
+  password: text(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const verification = sqliteTable("verification", {
+  id: id(),
+  identifier: text().notNull(),
+  value: text().notNull(),
+  expiresAt: timestamp().notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const deck = sqliteTable(
+  "deck",
+  {
+    id: id(),
+    // Null when the owner was removed: the admin reassigns or deletes it.
+    ownerId: text().references(() => user.id, { onDelete: "set null" }),
+    title: text().notNull(),
+    kind: text({ enum: ["html", "zip", "pptx"] }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("deck_owner_idx").on(t.ownerId)],
+);
+
+export const deckVersion = sqliteTable(
+  "deck_version",
+  {
+    id: id(),
+    deckId: text()
+      .notNull()
+      .references(() => deck.id, { onDelete: "cascade" }),
+    number: integer().notNull(),
+    filePath: text().notNull(),
+    originalName: text().notNull(),
+    sizeBytes: integer().notNull(),
+    sha256: text().notNull(),
+    note: text(),
+    uploadedBy: text().references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    restoredFrom: text().references((): AnySQLiteColumn => deckVersion.id, {
+      onDelete: "set null",
+    }),
+  },
+  (t) => [unique("deck_version_number_uq").on(t.deckId, t.number)],
+);
+
+export const deckShare = sqliteTable(
+  "deck_share",
+  {
+    deckId: text()
+      .notNull()
+      .references(() => deck.id, { onDelete: "cascade" }),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    access: text({ enum: ["view", "upload"] }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.deckId, t.userId] }),
+    index("deck_share_user_idx").on(t.userId),
+  ],
+);
+
+export const publicLink = sqliteTable("public_link", {
+  id: id(),
+  deckId: text()
+    .notNull()
+    .references(() => deck.id, { onDelete: "cascade" }),
+  name: text().notNull().unique(),
+  requireEmail: flag(),
+  allowDownload: flag(),
+  allowOldVersions: flag(),
+  expiresAt: timestamp(),
+  revokedAt: timestamp(),
+  createdAt: createdAt(),
+  label: text(),
+});
+
+export const linkVisit = sqliteTable("link_visit", {
+  id: id(),
+  linkId: text()
+    .notNull()
+    .references(() => publicLink.id, { onDelete: "cascade" }),
+  email: text(),
+  userAgent: text(),
+  createdAt: createdAt(),
+});
+
+export type User = typeof user.$inferSelect;
+export type Deck = typeof deck.$inferSelect;
+export type DeckVersion = typeof deckVersion.$inferSelect;
