@@ -14,7 +14,7 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 export type NewVersion = {
   originalName: string;
-  ext: string;
+  ext: Deck["kind"];
   sizeBytes: number;
   sha256: string;
   note?: string;
@@ -156,6 +156,10 @@ function fromUpload(
   number: number,
   version: NewVersion,
 ): VersionFields {
+  // ext ends up in a file path, so only the known kinds may pass.
+  if (!deck.kind.enumValues.includes(version.ext)) {
+    throw new Error("unsupported file type");
+  }
   return {
     filePath: join(deckVersionDir(deckId, number), `original.${version.ext}`),
     originalName: version.originalName,

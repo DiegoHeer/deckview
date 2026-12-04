@@ -13,6 +13,7 @@ describe("openDb", () => {
   it("enables foreign keys", () => {
     const db = openDb(":memory:");
     expect(db.$client.pragma("foreign_keys", { simple: true })).toBe(1);
+    db.$client.close();
   });
 
   it("uses WAL on a file", () => {

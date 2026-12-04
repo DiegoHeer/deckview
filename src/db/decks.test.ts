@@ -83,6 +83,20 @@ describe("addVersion", () => {
   });
 });
 
+describe("file type", () => {
+  it("rejects an extension that could leave the deck folder", () => {
+    const deck = newDeck("owner");
+    const bad = {
+      ...file(),
+      ext: "html/../../../app.db",
+    } as unknown as NewVersion;
+    expect(() => addVersion(db, deck.id, "owner", bad)).toThrow(
+      /unsupported file type/,
+    );
+    expect(listVersions(db, deck.id)).toHaveLength(1);
+  });
+});
+
 describe("restoreVersion", () => {
   it("makes an old version current without copying", () => {
     const deck = newDeck("owner");
