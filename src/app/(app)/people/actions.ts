@@ -9,8 +9,8 @@ import {
   removeUser,
   setRole,
 } from "@/db/people";
+import { type ActionResult, peopleErrorMessage } from "@/lib/people-messages";
 import { requireAdmin } from "@/lib/session";
-import { type ActionResult, peopleErrorMessage } from "./messages";
 
 async function asAdmin(
   change: (actorId: string) => string,

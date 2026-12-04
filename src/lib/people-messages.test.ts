@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inviteSentMessage, peopleErrorMessage } from "./messages";
+import { inviteSentMessage, peopleErrorMessage } from "./people-messages";
 
 describe("peopleErrorMessage", () => {
   it.each([

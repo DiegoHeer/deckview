@@ -5,8 +5,8 @@ import { Avatar } from "@/components/avatar";
 import { useToast } from "@/components/toast";
 import { usePopupMenu } from "@/components/use-popup-menu";
 import type { Person } from "@/db/people";
+import type { ActionResult } from "@/lib/people-messages";
 import { changeRole, invitePerson, removePerson } from "./actions";
-import type { ActionResult } from "./messages";
 
 type Notify = (result: ActionResult) => void;
 

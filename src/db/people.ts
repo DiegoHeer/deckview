@@ -1,4 +1,5 @@
 import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
+import { normaliseEmail } from "@/lib/email";
 import type { Db } from "./client";
 import { type User, user } from "./schema";
 
@@ -20,8 +21,6 @@ export class PeopleError extends Error {
   }
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 const personColumns = {
   id: user.id,
   name: user.name,
@@ -29,11 +28,6 @@ const personColumns = {
   role: user.role,
   status: user.status,
 };
-
-export function normaliseEmail(input: string): string | null {
-  const email = input.trim().toLowerCase();
-  return EMAIL.test(email) ? email : null;
-}
 
 function requireEmail(input: string): string {
   const email = normaliseEmail(input);

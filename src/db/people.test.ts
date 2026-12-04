@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { normaliseEmail } from "@/lib/email";
 import type { Db } from "./client";
 import {
   inviteMany,
   inviteUser,
   listPeople,
-  normaliseEmail,
   PeopleError,
   removeUser,
   setRole,
