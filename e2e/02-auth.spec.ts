@@ -49,7 +49,7 @@ test("onboarding is closed once someone has signed in", async ({ page }) => {
 test("the account menu closes with Escape", async ({ page }) => {
   await signIn(page, ADMIN);
   const menu = await openAccountMenu(page);
-  await expect(menu.getByRole("menuitem", { name: "Sign out" })).toBeFocused();
+  await expect(menu.getByRole("menuitem", { name: "People" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await expect(page.getByRole("button", { name: "Account" })).toBeFocused();
@@ -82,4 +82,61 @@ test("an email that is not invited gets no session", async ({ page }) => {
   ).toBeVisible();
   await page.goto("/");
   await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+const INVITEE = "invitee@example.com";
+
+function personRow(page: Page, email: string) {
+  return page.locator("[data-row]", { hasText: email });
+}
+
+test("the admin opens People from the account menu", async ({ page }) => {
+  await signIn(page, ADMIN);
+  const menu = await openAccountMenu(page);
+  await menu.getByRole("menuitem", { name: "People" }).click();
+  await expect(page).toHaveURL(/\/people$/);
+  await expect(page.getByRole("heading", { name: "People" })).toBeVisible();
+  await expect(personRow(page, ADMIN)).toContainText("Active");
+});
+
+test("the admin invites someone once", async ({ page }) => {
+  await signIn(page, ADMIN, "/sign-in?next=%2Fpeople");
+  await expect(page).toHaveURL(/\/people$/);
+  const email = page.getByLabel("Email to invite");
+  await email.fill("Invitee@Example.com");
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText(
+    `Invite sent to ${INVITEE}`,
+  );
+  await expect(personRow(page, INVITEE)).toContainText("Invited");
+
+  await email.fill(INVITEE);
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(page.getByText("Already in DeckView")).toBeVisible();
+});
+
+test("an invited member gets in, without People", async ({ page }) => {
+  await signIn(page, INVITEE);
+  await expect(page).toHaveURL(/\/$/);
+  const menu = await openAccountMenu(page);
+  await expect(menu).toContainText(`Member · ${INVITEE}`);
+  await expect(menu.getByRole("menuitem", { name: "People" })).toHaveCount(0);
+  const res = await page.goto("/people");
+  expect(res?.status()).toBe(404);
+});
+
+test("the admin promotes and then removes the member", async ({ page }) => {
+  await signIn(page, ADMIN, "/sign-in?next=%2Fpeople");
+  const row = personRow(page, INVITEE);
+  await expect(row).toContainText("Active");
+  await expect(row).toContainText(`Test ${INVITEE}`);
+
+  await row.getByRole("button", { name: /^More for/ }).click();
+  await page.getByRole("menuitem", { name: "Make admin" }).click();
+  await expect(row).toContainText("Admin");
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await row.getByRole("button", { name: /^More for/ }).click();
+  await page.getByRole("menuitem", { name: "Remove" }).click();
+  await expect(row).toHaveCount(0);
 });
