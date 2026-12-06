@@ -137,6 +137,14 @@ export function getDeck(db: Db, deckId: string): Deck | undefined {
   return db.select().from(deck).where(eq(deck.id, deckId)).get();
 }
 
+export function getVersion(db: Db, versionId: string): DeckVersion | undefined {
+  return db
+    .select()
+    .from(deckVersion)
+    .where(eq(deckVersion.id, versionId))
+    .get();
+}
+
 export function currentVersion(
   db: Db,
   deckId: string,

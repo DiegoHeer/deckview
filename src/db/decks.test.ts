@@ -8,6 +8,7 @@ import {
   deckAccess,
   deleteDeck,
   getDeck,
+  getVersion,
   listOrphanedDecks,
   listVersions,
   listWorkspace,
@@ -123,6 +124,15 @@ describe("restoreVersion", () => {
     expect(() => restoreVersion(db, deck.id, 9, "owner")).toThrow(
       /version not found/,
     );
+  });
+});
+
+describe("getVersion", () => {
+  it("finds a version by id", () => {
+    const deck = newDeck("owner");
+    const v1 = currentVersion(db, deck.id);
+    expect(getVersion(db, v1?.id ?? "")?.number).toBe(1);
+    expect(getVersion(db, "missing")).toBeUndefined();
   });
 });
 

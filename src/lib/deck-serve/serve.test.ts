@@ -1,0 +1,90 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Db } from "@/db/client";
+import { deleteDeck, restoreVersion } from "@/db/decks";
+import { user } from "@/db/schema";
+import { createTestDb } from "@/db/test-db";
+import { signDeckToken } from "@/lib/deck-token";
+import { storeUpload } from "@/lib/upload/store";
+import { makeZip } from "@/lib/upload/test-zip";
+import { serveDeckFile } from "./serve";
+
+const secret = "s".repeat(32);
+const SANDBOX = "sandbox allow-scripts allow-popups allow-forms";
+let db: Db;
+
+async function upload(name: string, bytes: Uint8Array, deckId?: string) {
+  return storeUpload(db, { userId: "owner", file: { name, bytes }, deckId });
+}
+
+function get(versionId: string, path: string[], now?: number) {
+  return serveDeckFile(db, secret, signDeckToken(versionId, secret), path, now);
+}
+
+beforeEach(() => {
+  vi.stubEnv("DATA_DIR", mkdtempSync(join(tmpdir(), "deckview-serve-")));
+  db = createTestDb();
+  db.insert(user)
+    .values({ id: "owner", name: "owner", email: "owner@example.com" })
+    .run();
+});
+
+describe("serveDeckFile", () => {
+  it("serves the html page with the sandbox headers", async () => {
+    const { version } = await upload("a.html", Buffer.from("<h1>One</h1>"));
+    const res = get(version.id, ["index.html"]);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(res.headers.get("content-security-policy")).toBe(SANDBOX);
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(await res.text()).toContain("<h1>One</h1>");
+  });
+
+  it("serves zip assets unchanged", async () => {
+    const zip = makeZip([
+      { name: "index.html", data: "<p>x</p>" },
+      { name: "css/a.css", data: "h1{color:red}" },
+    ]);
+    const { version } = await upload("a.zip", zip);
+    const res = get(version.id, ["css", "a.css"]);
+    expect(res.headers.get("content-type")).toBe("text/css; charset=utf-8");
+    expect(await res.text()).toBe("h1{color:red}");
+  });
+
+  it("answers 404 with the sandbox header for bad tokens", async () => {
+    const { version } = await upload("a.html", Buffer.from("<p>x</p>"));
+    const token = signDeckToken(version.id, secret);
+    const tampered = `${token.slice(0, -2)}xx`;
+    const later = Date.now() + 43_200_000;
+    for (const res of [
+      serveDeckFile(db, secret, tampered, ["index.html"]),
+      serveDeckFile(db, secret, token, ["index.html"], later),
+      serveDeckFile(db, secret, "garbage", ["index.html"]),
+    ]) {
+      expect(res.status).toBe(404);
+      expect(res.headers.get("content-security-policy")).toBe(SANDBOX);
+    }
+  });
+
+  it("has no site for a pptx version", async () => {
+    const { version } = await upload("a.pptx", Buffer.from("pptx"));
+    expect(get(version.id, ["index.html"]).status).toBe(404);
+    expect(get(version.id, ["..", "original.pptx"]).status).toBe(404);
+  });
+
+  it("serves a restored version from the source folder", async () => {
+    const { deck } = await upload("a.html", Buffer.from("<p>first</p>"));
+    await upload("a.html", Buffer.from("<p>second</p>"), deck.id);
+    const restored = restoreVersion(db, deck.id, 1, "owner");
+    expect(await get(restored.id, ["index.html"]).text()).toContain("first");
+  });
+
+  it("stops serving a deleted deck", async () => {
+    const { deck, version } = await upload("a.html", Buffer.from("<p>x</p>"));
+    deleteDeck(db, deck.id);
+    expect(get(version.id, ["index.html"]).status).toBe(404);
+  });
+});
