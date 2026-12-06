@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
 import { usePopupMenu } from "@/components/use-popup-menu";
@@ -9,6 +10,7 @@ import {
   isDeckMessage,
   type ParentMessage,
 } from "@/lib/deck-serve/protocol";
+import { DECK_LINK_REFRESH_MS } from "@/lib/deck-token-ttl";
 import type { ViewerKeyAction } from "@/lib/viewer-keys";
 import { deckSubtitle } from "@/lib/viewer-messages";
 import { DeckStage } from "./deck-stage";
@@ -22,13 +24,30 @@ import { type SlideInfo, ViewerFooter } from "./viewer-footer";
 export function Viewer({ data }: { data: ViewerData }) {
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
+  const router = useRouter();
   const menu = usePopupMenu();
   const fs = useFullscreen(root);
   const [slide, setSlide] = useState<SlideInfo | null>(null);
   const download = `/api/decks/${data.deckId}/versions/${data.shown}/download`;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new version starts unknown
-  useEffect(() => setSlide(null), [data.src]);
+  useEffect(() => setSlide(null), [data.shown]);
+
+  // Deck links expire after 12 h; fetch fresh ones before that for an open tab.
+  useEffect(() => {
+    const timer = setTimeout(() => router.refresh(), DECK_LINK_REFRESH_MS);
+    return () => clearTimeout(timer);
+  }, [router]);
+
+  // A click in the deck moves focus into the iframe, which the menu's own
+  // outside-click check cannot see.
+  const { open: menuOpen, setOpen: setMenuOpen } = menu;
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = () => setMenuOpen(false);
+    window.addEventListener("blur", close);
+    return () => window.removeEventListener("blur", close);
+  }, [menuOpen, setMenuOpen]);
 
   const nav = useCallback((dir: "next" | "prev") => {
     const message: ParentMessage = { type: "dv:nav", dir };
@@ -39,9 +58,10 @@ export function Viewer({ data }: { data: ViewerData }) {
     (action: ViewerKeyAction) => {
       if (action === "next" || action === "prev") nav(action);
       else if (action === "fullscreen") fs.toggle();
-      else if (!menu.open) fs.exit();
+      else if (menuOpen) setMenuOpen(false);
+      else fs.exit();
     },
-    [nav, fs.toggle, fs.exit, menu.open],
+    [nav, fs.toggle, fs.exit, menuOpen, setMenuOpen],
   );
   useViewerKeys(onKey);
 
@@ -102,7 +122,7 @@ export function Viewer({ data }: { data: ViewerData }) {
       <div className="stagewrap">
         {data.src ? (
           <DeckStage
-            key={data.src}
+            key={data.shown}
             src={data.src}
             title={data.title}
             frameRef={frame}

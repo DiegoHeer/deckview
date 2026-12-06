@@ -10,22 +10,36 @@ export type RestoreResult =
   | { ok: true; message: string; number: number }
   | { ok: false; error: string };
 
+const GONE = "This deck or version is gone.";
+
 export async function restoreVersionAction(
   deckId: string,
   number: number,
 ): Promise<RestoreResult> {
   const user = await requireUser();
   const id = String(deckId);
-  const exists = listVersions(getDb(), id).some((v) => v.number === number);
-  if (deckAccess(getDb(), id, user.id) !== "owner" || !exists) {
-    return { ok: false, error: "This deck is gone." };
+  const access = deckAccess(getDb(), id, user.id);
+  if (!access) return { ok: false, error: GONE };
+  if (access !== "owner") {
+    return {
+      ok: false,
+      error: "Only the owner can make an old version current.",
+    };
   }
-  const restored = restoreVersion(getDb(), id, number, user.id);
-  revalidatePath("/");
-  revalidatePath(`/decks/${id}`);
-  return {
-    ok: true,
-    message: restoredText(number, restored.number),
-    number: restored.number,
-  };
+  if (!listVersions(getDb(), id).some((v) => v.number === number)) {
+    return { ok: false, error: GONE };
+  }
+  try {
+    const restored = restoreVersion(getDb(), id, number, user.id);
+    // Not the viewer page itself: the client moves to the current version,
+    // and re-rendering ?v=N first would load the deck twice.
+    revalidatePath("/");
+    return {
+      ok: true,
+      message: restoredText(number, restored.number),
+      number: restored.number,
+    };
+  } catch {
+    return { ok: false, error: GONE };
+  }
 }

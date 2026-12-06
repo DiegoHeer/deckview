@@ -81,6 +81,27 @@ test("keys and buttons move through the slides", async () => {
   await expect(stage()).toHaveAttribute("data-slide-key", "#2");
 });
 
+test("arrow keys in the version menu stay in the menu", async () => {
+  await page.getByRole("button", { name: "v1 ▾" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("PageDown");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  // From #2 one step back is #1; a key that leaked to the deck would give #2.
+  await page.locator("body").press("ArrowLeft");
+  await expect(stage()).toHaveAttribute("data-slide-key", "#1");
+  await page.locator("body").press("ArrowRight");
+  await expect(stage()).toHaveAttribute("data-slide-key", "#2");
+});
+
+test("a click in the deck closes the version menu", async () => {
+  await page.getByRole("button", { name: "v1 ▾" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await deck().locator("h1").click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+});
+
 test("deck files carry the sandbox header and the nav script", async () => {
   const src = await page.locator(".stage iframe").getAttribute("src");
   expect(src).toMatch(/^\/d\/[^/]+\/index\.html$/);
@@ -111,6 +132,18 @@ test("an old version can be viewed and made current", async () => {
   await expect(
     page.getByText("You are looking at v1. Links still show v2."),
   ).toBeVisible();
+
+  // In full screen the banner floats over the deck instead of pushing it down.
+  await page.locator("body").press("f");
+  await expect(page.locator(".vroot")).toHaveClass(/\bfs\b/);
+  const viewport = page.viewportSize();
+  const box = await stage().boundingBox();
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+    (viewport?.height ?? 0) + 1,
+  );
+  await page.locator("body").press("Escape");
+  await expect(page.locator(".vroot")).not.toHaveClass(/\bfs\b/);
+
   await page.getByRole("button", { name: "Make v1 current" }).click();
   await expect(page.getByText("v1 restored as v3")).toBeVisible();
   await expect(page.getByRole("button", { name: "v3 ▾" })).toBeVisible();

@@ -1,6 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-
-export const DECK_TOKEN_TTL_SECONDS = 43_200;
+import { DECK_TOKEN_TTL_SECONDS } from "./deck-token-ttl";
 
 // <versionId>.<expiry in Unix seconds>.<base64url HMAC>; version ids hold no ".".
 export function signDeckToken(
