@@ -35,6 +35,7 @@ const DECK = `<!doctype html><html><head><title>Probe deck</title></head><body>
 let api: APIRequestContext;
 let page: Page;
 let deckId: string;
+let pptxId: string;
 
 async function upload(
   name: string,
@@ -51,6 +52,7 @@ async function upload(
 }
 
 const stage = () => page.locator(".stage");
+const counter = () => page.locator(".vcount");
 const deck = () => page.frameLocator(".stage iframe");
 
 test.beforeAll(async ({ browser }) => {
@@ -159,18 +161,45 @@ test("relative assets in a zip deck load", async () => {
   await expect(deck().locator("h1")).toHaveCSS("color", "rgb(1, 2, 3)");
 });
 
-test("a pptx deck is converted and offers the download for now", async () => {
-  const id = await upload(
+test("a pptx deck shows its slides", async () => {
+  pptxId = await upload(
     "Slides.pptx",
     buildPptx(["One", "Two", "Three"]),
     "application/octet-stream",
   );
-  await page.goto(`/decks/${id}`);
-  await expect(
-    page.getByText(
-      "PowerPoint slides come in a later update. Download the file to view it.",
-    ),
-  ).toBeVisible();
+  await page.goto(`/decks/${pptxId}`);
+  await expect(page.locator(".stage canvas")).toBeVisible();
+  await expect(counter()).toHaveText("1 / 3");
+  await page.locator("body").press("ArrowRight");
+  await expect(counter()).toHaveText("2 / 3");
+  await page.getByRole("button", { name: "Next slide" }).click();
+  await expect(counter()).toHaveText("3 / 3");
+  await page.locator("body").press("ArrowRight");
+  await expect(counter()).toHaveText("3 / 3");
+  await expect(page.getByRole("img", { name: /slide 3 of 3/ })).toBeVisible();
+});
+
+test("the pdf of a pptx deck carries the sandbox header", async () => {
+  const pdf = await stage().getAttribute("data-pdf");
+  expect(pdf).toMatch(/\/deck\.pdf$/);
+  const res = await page.request.get(pdf ?? "");
+  expect(res.headers()["content-type"]).toBe("application/pdf");
+  expect(res.headers()["content-security-policy"]).toContain("sandbox");
+});
+
+test("a restored pptx version shows its slides", async () => {
+  await upload(
+    "Slides.pptx",
+    buildPptx(["Again"]),
+    "application/octet-stream",
+    pptxId,
+  );
+  await page.goto(`/decks/${pptxId}`);
+  await expect(counter()).toHaveText("1 / 1");
+  await page.goto(`/decks/${pptxId}?v=1`);
+  await page.getByRole("button", { name: "Make current" }).click();
+  await expect(page.getByRole("button", { name: "v3 ▾" })).toBeVisible();
+  await expect(counter()).toHaveText("1 / 3");
 });
 
 test("an unknown deck is not found", async () => {
@@ -188,6 +217,8 @@ test.describe("on a phone", () => {
     await phone.goto(`/decks/${deckId}`);
     const frame = phone.frameLocator(".stage iframe");
     await expect(frame.locator("#probe")).not.toHaveText("");
+    // The probe can be filled before the frame's load event lifts the cover.
+    await expect(phone.locator(".loadscr")).toBeHidden();
     const box = await phone.locator(".stage").boundingBox();
     if (!box) throw new Error("no stage");
     await phone.touchscreen.tap(
@@ -199,5 +230,21 @@ test.describe("on a phone", () => {
       "#2",
     );
     await expect(frame.locator("#clicks")).toHaveText("0");
+  });
+
+  test("a tap on the right edge of a pptx slide moves one slide", async ({
+    page: phone,
+  }) => {
+    await signIn(phone, ADMIN);
+    await phone.goto(`/decks/${pptxId}`);
+    const canvas = phone.locator(".stage canvas");
+    await expect(phone.locator(".vcount")).toHaveText("1 / 3");
+    const box = await canvas.boundingBox();
+    if (!box) throw new Error("no canvas");
+    await phone.touchscreen.tap(
+      box.x + box.width * 0.9,
+      box.y + box.height / 2,
+    );
+    await expect(phone.locator(".vcount")).toHaveText("2 / 3");
   });
 });

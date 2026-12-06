@@ -409,6 +409,14 @@
     height: 100%;
     border: 0;
   }
+  .stage.pdf {
+    touch-action: pinch-zoom;
+  }
+  .stage canvas {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+  }
   .loadscr {
     position: absolute;
     inset: 0;

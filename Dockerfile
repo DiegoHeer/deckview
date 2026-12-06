@@ -19,7 +19,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends curl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 RUN name=office2pdf-${OFFICE2PDF_VERSION}-x86_64-unknown-linux-musl \
- && curl -fsSLo /tmp/o2p.tar.gz https://github.com/developer0hye/office2pdf/releases/download/${OFFICE2PDF_VERSION}/${name}.tar.gz \
+ && curl -fsSL --connect-timeout 20 --max-time 300 --retry 3 -o /tmp/o2p.tar.gz https://github.com/developer0hye/office2pdf/releases/download/${OFFICE2PDF_VERSION}/${name}.tar.gz \
  && echo "${OFFICE2PDF_SHA256}  /tmp/o2p.tar.gz" | sha256sum -c - \
  && tar -xzf /tmp/o2p.tar.gz -C /tmp \
  && install -m 0755 /tmp/${name}/office2pdf /office2pdf

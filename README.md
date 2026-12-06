@@ -99,7 +99,9 @@ has both.
 - Decks run sandboxed: their files come from `/d/<token>/…`, a link that is valid for
   12 hours for one version, with a `sandbox` CSP and no access to cookies or the app API.
   DeckView adds one small script to each page for navigation.
-- PowerPoint decks show a download button until slides are supported.
+- PowerPoint decks show as slides, with the same keys, taps and full screen. Animations
+  and transitions are not shown. A version uploaded before slides were supported shows
+  a download button; upload it again to see the slides.
 
 ## Licence
 
