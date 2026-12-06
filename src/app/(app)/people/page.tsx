@@ -1,11 +1,14 @@
 import { getDb } from "@/db/client";
+import { listOrphanedDecks } from "@/db/decks";
 import { listPeople } from "@/db/people";
 import { readAuthEnv } from "@/lib/env";
 import { requireAdmin } from "@/lib/session";
+import { OrphanDecks } from "./orphan-decks";
 import { PeopleView } from "./people-view";
 
 export default async function PeoplePage() {
   const admin = await requireAdmin();
+  const people = listPeople(getDb());
   return (
     <main className="mx-auto flex w-full max-w-[900px] flex-col gap-4 px-[max(16px,3vw)] py-5">
       <div className="flex flex-col gap-1">
@@ -15,10 +18,11 @@ export default async function PeoplePage() {
         </p>
       </div>
       <PeopleView
-        people={listPeople(getDb())}
+        people={people}
         meId={admin.id}
         signInUrl={`${readAuthEnv().appUrl}/sign-in`}
       />
+      <OrphanDecks decks={listOrphanedDecks(getDb())} people={people} />
     </main>
   );
 }

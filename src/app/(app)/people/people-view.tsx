@@ -183,7 +183,7 @@ function RowMenu({
 
   function remove() {
     const ok = confirm(
-      `Remove ${person.email}? Their decks stay and become orphaned.`,
+      `Remove ${person.email}? Their decks stay, under Decks without an owner.`,
     );
     if (ok) run(() => removePerson(person.id));
   }
