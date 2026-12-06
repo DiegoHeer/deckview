@@ -1,18 +1,21 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db/client";
 import { listVersions } from "@/db/decks";
 import { deckShare, user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
 import { verifyDeckToken } from "@/lib/deck-token";
+import type { ConvertPptx } from "@/lib/upload/pptx";
 import { storeUpload } from "@/lib/upload/store";
+import { makeZip } from "@/lib/upload/test-zip";
 import { loadViewer } from "./load";
 
 const secret = "s".repeat(32);
 let db: Db;
 let deckId: string;
+let dir: string;
 
 function addUser(id: string, role: "admin" | "member" = "member") {
   db.insert(user)
@@ -20,17 +23,25 @@ function addUser(id: string, role: "admin" | "member" = "member") {
     .run();
 }
 
+const convertPptx: ConvertPptx = async (_input, output) => {
+  writeFileSync(output, "%PDF-1.7");
+};
+
 async function upload(name: string, id?: string) {
-  const bytes = Buffer.from("<p>x</p>");
-  return storeUpload(db, {
-    userId: "owner",
-    file: { name, bytes },
-    deckId: id,
-  });
+  const bytes = name.endsWith(".pptx")
+    ? makeZip([{ name: "ppt/presentation.xml", data: "<p/>" }])
+    : Buffer.from("<p>x</p>");
+  const file = { name, bytes };
+  return storeUpload(
+    db,
+    { userId: "owner", file, deckId: id },
+    { convertPptx },
+  );
 }
 
 beforeEach(async () => {
-  vi.stubEnv("DATA_DIR", mkdtempSync(join(tmpdir(), "deckview-load-")));
+  dir = mkdtempSync(join(tmpdir(), "deckview-load-"));
+  vi.stubEnv("DATA_DIR", dir);
   db = createTestDb();
   for (const id of ["owner", "up", "viewer", "stranger"]) addUser(id);
   addUser("boss", "admin");
@@ -85,10 +96,22 @@ describe("loadViewer", () => {
     expect(verifyDeckToken(match?.[1] ?? "", secret)).toBe(v1?.id);
   });
 
-  it("has no src for a pptx deck", async () => {
+  it("gives a pdf link and no src for a pptx deck", async () => {
     const { deck } = await upload("Slides.pptx");
     const data = loadViewer(db, secret, deck.id, "owner", undefined);
     expect(data?.kind).toBe("pptx");
     expect(data?.src).toBeNull();
+    expect(data?.pdf).toMatch(/^\/d\/[^/]+\/deck\.pdf$/);
+  });
+
+  it("has no pdf link for a pptx version without a pdf", async () => {
+    const { deck, version } = await upload("Slides.pptx");
+    rmSync(join(dir, dirname(version.filePath), "render"), { recursive: true });
+    const data = loadViewer(db, secret, deck.id, "owner", undefined);
+    expect(data?.pdf).toBeNull();
+  });
+
+  it("has no pdf link for an html deck", () => {
+    expect(loadViewer(db, secret, deckId, "owner", undefined)?.pdf).toBeNull();
   });
 });

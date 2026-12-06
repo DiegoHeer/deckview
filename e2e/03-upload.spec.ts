@@ -61,6 +61,20 @@ test("a pptx cannot be a version of an html deck", async () => {
   expect((await res.json()).error).toBe("wrong_kind");
 });
 
+test("a broken pptx shows why it was refused", async ({ browser }) => {
+  const page = await browser.newPage();
+  await signIn(page, ADMIN);
+  await page.getByLabel("Choose a deck file").setInputFiles({
+    name: "Broken.pptx",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("not a pptx"),
+  });
+  await expect(page.getByRole("status")).toHaveText(
+    "This PowerPoint could not be turned into slides. Check that it opens in PowerPoint, or download and re-save it.",
+  );
+  await page.close();
+});
+
 test("a 20 MB file arrives whole", async () => {
   const res = await post("/api/decks", htmlFile("big.html", 20_971_520));
   expect(res.status()).toBe(201);

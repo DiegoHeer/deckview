@@ -6,6 +6,7 @@ import {
 } from "@playwright/test";
 import { makeZip } from "../src/lib/upload/test-zip";
 import { ADMIN, signIn } from "./helpers";
+import { buildPptx } from "./pptx-fixture";
 
 test.describe.configure({ mode: "serial" });
 
@@ -158,10 +159,10 @@ test("relative assets in a zip deck load", async () => {
   await expect(deck().locator("h1")).toHaveCSS("color", "rgb(1, 2, 3)");
 });
 
-test("a pptx deck offers the download for now", async () => {
+test("a pptx deck is converted and offers the download for now", async () => {
   const id = await upload(
     "Slides.pptx",
-    Buffer.from("pptx"),
+    buildPptx(["One", "Two", "Three"]),
     "application/octet-stream",
   );
   await page.goto(`/decks/${id}`);

@@ -14,6 +14,8 @@ file holds only what isn't obvious from the code.
 - Biome for lint and format, Vitest for unit tests, Playwright for smoke tests
 - SQLite through better-sqlite3 + Drizzle ORM, migrations by drizzle-kit
 - Better Auth 1.7 (`better-auth/minimal`) with its generic OAuth provider `oidc`, Drizzle adapter
+- PowerPoint: the `office2pdf` binary (v0.11.1, pinned by SHA-256 in the Dockerfile) turns a
+  `.pptx` into a PDF at upload; fflate reads and writes the `.pptx` zip
 
 ## Layout
 
@@ -96,6 +98,9 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
     add `allow-same-origin`: not on the iframe `sandbox`, not in the CSP `sandbox`.
 18. The iframe `src` must end in `/index.html`. Next strips trailing slashes, so
     `/d/<token>/` would break the deck's relative asset paths.
+19. office2pdf reads the last extra colour scheme of a theme, not the main one; `sanitizePptx`
+    strips them (developer0hye/office2pdf#2508). Drop it when a fixed release is pinned.
+20. The image needs `office2pdf` and the crosextra fonts; the e2e pptx tests fail without them.
 
 ## Conventions
 

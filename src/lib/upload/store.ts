@@ -19,6 +19,7 @@ import {
   titleFromName,
 } from "./file-kind";
 import { MAX_UPLOAD_BYTES } from "./limits";
+import { type ConvertPptx, convertPptx, sanitizePptx } from "./pptx";
 import { extractZip } from "./zip";
 
 type UploadInput = {
@@ -27,9 +28,12 @@ type UploadInput = {
   deckId?: string;
 };
 
+type UploadOptions = { convertPptx?: ConvertPptx };
+
 export async function storeUpload(
   db: Db,
   input: UploadInput,
+  options: UploadOptions = {},
 ): Promise<{ deck: Deck; version: DeckVersion }> {
   const { userId, file, deckId } = input;
   const kind = kindFromName(file.name);
@@ -39,7 +43,8 @@ export async function storeUpload(
 
   const staging = join(stagingDir(), randomUUID());
   try {
-    await buildVersion(staging, kind, file.bytes);
+    const convert = options.convertPptx ?? convertPptx;
+    await buildVersion(staging, kind, file.bytes, convert);
     const version: NewVersion = {
       originalName: file.name,
       ext: kind,
@@ -97,6 +102,7 @@ async function buildVersion(
   dir: string,
   kind: DeckKind,
   bytes: Uint8Array,
+  convert: ConvertPptx,
 ): Promise<void> {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, `original.${kind}`), bytes);
@@ -105,6 +111,23 @@ async function buildVersion(
     writeFileSync(join(dir, "site", "index.html"), bytes);
   } else if (kind === "zip") {
     await extractZip(bytes, join(dir, "site"));
+  } else {
+    await renderPptx(join(dir, "render"), bytes, convert);
+  }
+}
+
+async function renderPptx(
+  dir: string,
+  bytes: Uint8Array,
+  convert: ConvertPptx,
+): Promise<void> {
+  mkdirSync(dir);
+  const source = join(dir, "source.pptx");
+  writeFileSync(source, sanitizePptx(bytes));
+  try {
+    await convert(source, join(dir, "deck.pdf"));
+  } finally {
+    rmSync(source, { force: true });
   }
 }
 

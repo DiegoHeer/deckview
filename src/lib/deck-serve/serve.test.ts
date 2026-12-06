@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,16 +7,24 @@ import { deleteDeck, restoreVersion } from "@/db/decks";
 import { user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
 import { signDeckToken } from "@/lib/deck-token";
+import type { ConvertPptx } from "@/lib/upload/pptx";
 import { storeUpload } from "@/lib/upload/store";
 import { makeZip } from "@/lib/upload/test-zip";
 import { serveDeckFile } from "./serve";
 
 const secret = "s".repeat(32);
 const SANDBOX = "sandbox allow-scripts allow-popups allow-forms";
+const pptx = makeZip([{ name: "ppt/presentation.xml", data: "<p/>" }]);
 let db: Db;
 
+const PDF = "%PDF-1.7 slides";
+const convertPptx: ConvertPptx = async (_input, output) => {
+  writeFileSync(output, PDF);
+};
+
 async function upload(name: string, bytes: Uint8Array, deckId?: string) {
-  return storeUpload(db, { userId: "owner", file: { name, bytes }, deckId });
+  const file = { name, bytes };
+  return storeUpload(db, { userId: "owner", file, deckId }, { convertPptx });
 }
 
 function get(versionId: string, path: string[], now?: number) {
@@ -112,10 +120,23 @@ describe("serveDeckFile", () => {
     );
   });
 
-  it("has no site for a pptx version", async () => {
-    const { version } = await upload("a.pptx", Buffer.from("pptx"));
+  it("serves only the pdf of a pptx version", async () => {
+    const { version } = await upload("a.pptx", pptx);
+    const res = get(version.id, ["deck.pdf"]);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("application/pdf");
+    expect(res.headers.get("content-security-policy")).toBe(SANDBOX);
+    expect(await res.text()).toBe(PDF);
     expect(get(version.id, ["index.html"]).status).toBe(404);
     expect(get(version.id, ["..", "original.pptx"]).status).toBe(404);
+    expect(get(version.id, ["render", "deck.pdf"]).status).toBe(404);
+  });
+
+  it("serves the pdf of a restored pptx version", async () => {
+    const { deck } = await upload("a.pptx", pptx);
+    await upload("a.pptx", pptx, deck.id);
+    const restored = restoreVersion(db, deck.id, 1, "owner");
+    expect(get(restored.id, ["deck.pdf"]).status).toBe(200);
   });
 
   it("serves a restored version from the source folder", async () => {

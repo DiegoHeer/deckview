@@ -54,6 +54,11 @@ DATA_DIR=./data APP_URL=http://localhost:3000 AUTH_SECRET=$(openssl rand -hex 32
   pnpm dev
 ```
 
+PowerPoint uploads need the `office2pdf` binary (v0.11.1, from its
+[release page](https://github.com/developer0hye/office2pdf/releases/tag/v0.11.1)) and the
+Carlito and Caladea fonts. Put it on your `PATH` or set `OFFICE2PDF_BIN`. The Docker image
+has both.
+
 ## Configuration
 
 | Var                                     | Required | Notes                                                                             |
@@ -67,6 +72,8 @@ DATA_DIR=./data APP_URL=http://localhost:3000 AUTH_SECRET=$(openssl rand -hex 32
 | `OIDC_PROVIDER_NAME`                    | no       | Sign-in button label, default "SSO"                                               |
 | `DATA_DIR`                              | no       | Default `/data`                                                                   |
 | `PORT`                                  | no       | Default `3000`                                                                    |
+| `OFFICE2PDF_BIN`                        | no       | PowerPoint converter, default `office2pdf` (found on `PATH`)                      |
+| `OFFICE2PDF_FONTS`                      | no       | Font folder for the converter, default `/usr/share/fonts/truetype/crosextra`      |
 
 ## Uploads
 
@@ -75,7 +82,10 @@ DATA_DIR=./data APP_URL=http://localhost:3000 AUTH_SECRET=$(openssl rand -hex 32
   2,000 files and 100 MB unpacked. Paths with `..`, absolute paths, backslashes, symlinks
   and password-protected files are refused. `__MACOSX/` and `.DS_Store` are skipped.
 - Each version lives in `<DATA_DIR>/decks/<deckId>/v<n>/`: the file as uploaded
-  (`original.<kind>`), plus the site to show (`site/`) for HTML and ZIP decks.
+  (`original.<kind>`), plus the site to show (`site/`) for HTML and ZIP decks, or the
+  slides as a PDF (`render/deck.pdf`) for PowerPoint decks.
+- A `.pptx` is turned into a PDF at upload. If that fails or takes more than 60 s, the
+  upload is refused.
 - An upload is built in `<DATA_DIR>/tmp/` first. That folder is emptied at start.
 
 ## Viewer
