@@ -1,0 +1,71 @@
+import type { DeckKind } from "./file-kind";
+
+export type UploadErrorCode =
+  | "unauthorized"
+  | "bad_request"
+  | "unsupported_type"
+  | "too_large"
+  | "not_found"
+  | "wrong_kind"
+  | "zip_no_index"
+  | "zip_unsafe"
+  | "zip_too_many_files"
+  | "zip_too_large"
+  | "zip_broken"
+  | "server_error";
+
+const STATUS: Record<UploadErrorCode, number> = {
+  unauthorized: 401,
+  bad_request: 400,
+  unsupported_type: 415,
+  too_large: 413,
+  not_found: 404,
+  wrong_kind: 400,
+  zip_no_index: 400,
+  zip_unsafe: 400,
+  zip_too_many_files: 400,
+  zip_too_large: 400,
+  zip_broken: 400,
+  server_error: 500,
+};
+
+const MESSAGE: Record<Exclude<UploadErrorCode, "wrong_kind">, string> = {
+  unauthorized: "Sign in again.",
+  bad_request: 'Send one file in the field "file".',
+  unsupported_type: "Only .html, .zip or .pptx files",
+  too_large: "The file is larger than 25 MB.",
+  not_found: "This deck is gone, or you cannot add versions to it.",
+  zip_no_index:
+    "The .zip needs an index.html at the top, or in one folder at the top.",
+  zip_unsafe: "The .zip has a file path that is not allowed.",
+  zip_too_many_files: "The .zip has more than 2,000 files.",
+  zip_too_large: "The .zip is larger than 100 MB when unpacked.",
+  zip_broken: "The .zip is damaged or has a password.",
+  server_error: "Upload failed. Try again.",
+};
+
+export function uploadErrorStatus(code: UploadErrorCode): number {
+  return STATUS[code];
+}
+
+export function uploadErrorMessage(
+  code: UploadErrorCode,
+  deckKind?: DeckKind,
+): string {
+  if (code !== "wrong_kind") return MESSAGE[code];
+  return deckKind === "pptx"
+    ? "This deck takes .pptx files."
+    : "This deck takes .html or .zip files.";
+}
+
+export class UploadError extends Error {
+  readonly code: UploadErrorCode;
+  readonly status: number;
+
+  constructor(code: UploadErrorCode, message = uploadErrorMessage(code)) {
+    super(message);
+    this.name = "UploadError";
+    this.code = code;
+    this.status = uploadErrorStatus(code);
+  }
+}
