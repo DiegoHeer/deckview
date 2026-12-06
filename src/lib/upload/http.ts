@@ -1,0 +1,57 @@
+import { getDb } from "@/db/client";
+import { getSessionUser } from "@/lib/session";
+import { UploadError, type UploadErrorCode } from "./errors";
+import { MAX_UPLOAD_BYTES } from "./limits";
+import { storeUpload } from "./store";
+
+// Room for the multipart boundaries and headers around the file.
+const FORM_OVERHEAD = 1_048_576;
+
+export async function handleUpload(
+  request: Request,
+  deckId?: string,
+): Promise<Response> {
+  try {
+    const user = await getSessionUser();
+    if (!user) throw new UploadError("unauthorized");
+    const length = Number(request.headers.get("content-length") ?? 0);
+    if (length > MAX_UPLOAD_BYTES + FORM_OVERHEAD) {
+      throw new UploadError("too_large");
+    }
+    const file = await readFile(request);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const { deck, version } = await storeUpload(getDb(), {
+      userId: user.id,
+      file: { name: file.name, bytes },
+      deckId,
+    });
+    return Response.json(
+      {
+        deckId: deck.id,
+        title: deck.title,
+        version: version.number,
+        sizeBytes: version.sizeBytes,
+      },
+      { status: 201 },
+    );
+  } catch (error) {
+    if (error instanceof UploadError) return errorResponse(error);
+    console.error("Upload failed", error);
+    return errorResponse(new UploadError("server_error"));
+  }
+}
+
+async function readFile(request: Request): Promise<File> {
+  const form = await request.formData().catch(() => null);
+  const file = form?.get("file");
+  if (!(file instanceof File)) throw new UploadError("bad_request");
+  return file;
+}
+
+function errorResponse(error: UploadError): Response {
+  const body: { error: UploadErrorCode; message: string } = {
+    error: error.code,
+    message: error.message,
+  };
+  return Response.json(body, { status: error.status });
+}
