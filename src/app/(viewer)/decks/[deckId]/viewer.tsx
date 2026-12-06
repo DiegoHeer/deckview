@@ -11,11 +11,13 @@ import {
   type ParentMessage,
 } from "@/lib/deck-serve/protocol";
 import { DECK_LINK_REFRESH_MS } from "@/lib/deck-token-ttl";
+import type { TouchAction } from "@/lib/pdf-nav";
 import type { ViewerKeyAction } from "@/lib/viewer-keys";
 import { deckSubtitle } from "@/lib/viewer-messages";
 import { DeckStage } from "./deck-stage";
 import type { ViewerData } from "./load";
 import { OldVersionBanner } from "./old-version-banner";
+import { PdfStage } from "./pdf-stage";
 import { useFullscreen } from "./use-fullscreen";
 import { useViewerKeys } from "./use-viewer-keys";
 import { VersionMenu } from "./version-menu";
@@ -28,10 +30,14 @@ export function Viewer({ data }: { data: ViewerData }) {
   const menu = usePopupMenu();
   const fs = useFullscreen(root);
   const [slide, setSlide] = useState<SlideInfo | null>(null);
+  const [page, setPage] = useState({ index: 0, count: 0 });
   const download = `/api/decks/${data.deckId}/versions/${data.shown}/download`;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new version starts unknown
-  useEffect(() => setSlide(null), [data.shown]);
+  useEffect(() => {
+    setSlide(null);
+    setPage({ index: 0, count: 0 });
+  }, [data.shown]);
 
   // Deck links expire after 12 h; fetch fresh ones before that for an open tab.
   useEffect(() => {
@@ -49,10 +55,26 @@ export function Viewer({ data }: { data: ViewerData }) {
     return () => window.removeEventListener("blur", close);
   }, [menuOpen, setMenuOpen]);
 
-  const nav = useCallback((dir: "next" | "prev") => {
-    const message: ParentMessage = { type: "dv:nav", dir };
-    frame.current?.contentWindow?.postMessage(message, "*");
-  }, []);
+  const isPdf = data.pdf !== null;
+  const nav = useCallback(
+    (dir: "next" | "prev") => {
+      if (isPdf) {
+        setPage((p) => ({ ...p, index: step(p.index, p.count, dir) }));
+        return;
+      }
+      const message: ParentMessage = { type: "dv:nav", dir };
+      frame.current?.contentWindow?.postMessage(message, "*");
+    },
+    [isPdf],
+  );
+  const onPdfLoad = useCallback(
+    (count: number) => setPage((p) => ({ ...p, count })),
+    [],
+  );
+  const onPdfTouch = useCallback(
+    (action: TouchAction) => (action === "tap" ? fs.toggleIdle() : nav(action)),
+    [fs.toggleIdle, nav],
+  );
 
   const onKey = useCallback(
     (action: ViewerKeyAction) => {
@@ -82,6 +104,11 @@ export function Viewer({ data }: { data: ViewerData }) {
   }, [onKey, fs.wake, fs.toggleIdle]);
 
   const classes = ["vroot", fs.on && "fs", fs.on && fs.idle && "idle"];
+  const shownSlide: SlideInfo | null = isPdf
+    ? page.count > 0
+      ? { key: String(page.index), ...page }
+      : null
+    : slide;
 
   return (
     <div ref={root} className={classes.filter(Boolean).join(" ")}>
@@ -128,13 +155,24 @@ export function Viewer({ data }: { data: ViewerData }) {
             frameRef={frame}
             slideKey={slide?.key ?? null}
           />
+        ) : data.pdf ? (
+          <PdfStage
+            key={data.shown}
+            src={data.pdf}
+            title={data.title}
+            index={page.index}
+            onLoad={onPdfLoad}
+            onTouch={onPdfTouch}
+          />
         ) : (
           <div className="stage">
             <PptxNote download={download} />
           </div>
         )}
       </div>
-      {data.src && <ViewerFooter slide={slide} onNav={nav} />}
+      {(data.src || data.pdf) && (
+        <ViewerFooter slide={shownSlide} onNav={nav} />
+      )}
     </div>
   );
 }
@@ -143,11 +181,17 @@ function PptxNote({ download }: { download: string }) {
   return (
     <div className="stage-note">
       <p>
-        PowerPoint slides come in a later update. Download the file to view it.
+        This version was uploaded before slides were supported. Upload it again
+        to see the slides.
       </p>
       <a href={download} className="btn btn-primary">
         Download
       </a>
     </div>
   );
+}
+
+function step(index: number, count: number, dir: "next" | "prev"): number {
+  const next = dir === "next" ? index + 1 : index - 1;
+  return Math.max(0, Math.min(next, count - 1));
 }
