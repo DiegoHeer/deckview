@@ -29,13 +29,18 @@ export function PdfStage({
   const size = useSize(stage);
   const onLoadRef = useRef(onLoad);
   onLoadRef.current = onLoad;
+  const loaded = useRef<ReturnType<typeof loadPdf> | null>(null);
 
   useEffect(() => {
+    // The whole file is in memory once loaded: a refreshed link changes nothing.
+    if (doc) return;
     let gone = false;
     const task = loadPdf(src);
     task.promise.then(
       (pdf) => {
         if (gone) return;
+        loaded.current = task;
+        setFailed(false);
         setDoc(pdf);
         onLoadRef.current(pdf.numPages);
       },
@@ -43,9 +48,11 @@ export function PdfStage({
     );
     return () => {
       gone = true;
-      task.destroy();
+      if (loaded.current !== task) task.destroy();
     };
-  }, [src]);
+  }, [src, doc]);
+
+  useEffect(() => () => loaded.current?.destroy(), []);
 
   useEffect(() => {
     if (!doc || !size || !canvas.current) return;
@@ -69,10 +76,18 @@ export function PdfStage({
         target.style.width = `${base.width * fit}px`;
         target.style.height = `${base.height * fit}px`;
         render = page.render({ canvas: target, viewport });
-        await render.promise;
+        try {
+          await render.promise;
+        } finally {
+          page.cleanup();
+        }
         if (!gone) setDrawn(true);
       })
-      .catch(() => {});
+      .catch((error: unknown) => {
+        if (gone || isCancelled(error)) return;
+        console.error("Could not draw the slide", error);
+        setFailed(true);
+      });
     return () => {
       gone = true;
       render?.cancel();
@@ -107,7 +122,11 @@ export function PdfStage({
       <canvas
         ref={canvas}
         role="img"
-        aria-label={`${title}, slide ${index + 1} of ${count}`}
+        aria-label={
+          count
+            ? `${title}, slide ${index + 1} of ${count}`
+            : `${title}, loading`
+        }
       />
       {failed ? (
         <div className="stage-note">
@@ -148,6 +167,10 @@ function loadPdf(src: string) {
       inner?.destroy();
     },
   };
+}
+
+function isCancelled(error: unknown): boolean {
+  return error instanceof Error && error.name === "RenderingCancelledException";
 }
 
 function useSize(ref: React.RefObject<HTMLElement | null>): Size | null {

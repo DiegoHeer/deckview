@@ -410,7 +410,7 @@
     border: 0;
   }
   .stage.pdf {
-    touch-action: none;
+    touch-action: pinch-zoom;
   }
   .stage canvas {
     position: absolute;
