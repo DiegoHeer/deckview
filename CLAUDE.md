@@ -92,6 +92,10 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
     `next.config.ts` must stay above the upload limit.
 16. Version files are built in `DATA_DIR/tmp/` and moved into `decks/` inside the DB
     transaction. Never write into `decks/` directly.
+17. Deck files are served only from `/d/<token>/…`, which reads no session or cookie. Never
+    add `allow-same-origin`: not on the iframe `sandbox`, not in the CSP `sandbox`.
+18. The iframe `src` must end in `/index.html`. Next strips trailing slashes, so
+    `/d/<token>/` would break the deck's relative asset paths.
 
 ## Conventions
 

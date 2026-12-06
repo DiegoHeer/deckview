@@ -78,6 +78,19 @@ DATA_DIR=./data APP_URL=http://localhost:3000 AUTH_SECRET=$(openssl rand -hex 32
   (`original.<kind>`), plus the site to show (`site/`) for HTML and ZIP decks.
 - An upload is built in `<DATA_DIR>/tmp/` first. That folder is emptied at start.
 
+## Viewer
+
+- Click a card to open its deck. Keys: `→`, `PageDown` or `Space` for next; `←` or
+  `PageUp` for back; `F` for full screen; `Esc` to leave it. On a phone, swipe, or tap the
+  left or right side. In full screen the controls hide after 1.5 s without movement.
+- The version chip lists older versions. An old version shows a banner; the owner can
+  make it current again (a new version that reuses its files). Download gives the file as
+  uploaded.
+- Decks run sandboxed: their files come from `/d/<token>/…`, a link that is valid for
+  12 hours for one version, with a `sandbox` CSP and no access to cookies or the app API.
+  DeckView adds one small script to each page for navigation.
+- PowerPoint decks show a download button until slides are supported.
+
 ## Licence
 
 [AGPL-3.0-or-later](LICENSE). If you run a changed version as a service for others, you must
