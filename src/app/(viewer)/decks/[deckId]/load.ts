@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import {
@@ -9,6 +11,7 @@ import {
   type ViewerVersion,
 } from "@/db/decks";
 import { user } from "@/db/schema";
+import { dataDir } from "@/lib/data-dir";
 import { signDeckToken } from "@/lib/deck-token";
 import type { DeckKind } from "@/lib/upload/file-kind";
 
@@ -22,6 +25,7 @@ export type ViewerData = {
   current: number;
   shown: number;
   src: string | null;
+  pdf: string | null;
 };
 
 export function loadViewer(
@@ -42,7 +46,9 @@ export function loadViewer(
     ? Number(requested)
     : current;
   const version = listVersions(db, deckId).find((v) => v.number === shown);
-  const isSite = version && !version.filePath.endsWith(".pptx");
+  const isPptx = version?.filePath.endsWith(".pptx");
+  const link = (file: string) =>
+    version ? `/d/${signDeckToken(version.id, secret, now)}/${file}` : null;
 
   return {
     deckId,
@@ -53,10 +59,14 @@ export function loadViewer(
     versions,
     current,
     shown,
-    src: isSite
-      ? `/d/${signDeckToken(version.id, secret, now)}/index.html`
-      : null,
+    src: isPptx ? null : link("index.html"),
+    pdf:
+      isPptx && version && hasPdf(version.filePath) ? link("deck.pdf") : null,
   };
+}
+
+function hasPdf(filePath: string): boolean {
+  return existsSync(join(dataDir(), dirname(filePath), "render", "deck.pdf"));
 }
 
 function ownerName(db: Db, ownerId: string | null): string | null {

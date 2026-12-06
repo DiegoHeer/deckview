@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db/client";
@@ -19,6 +19,7 @@ import { createTestDb } from "@/db/test-db";
 import { stagingDir } from "@/lib/data-dir";
 import { UploadError } from "./errors";
 import { MAX_UPLOAD_BYTES } from "./limits";
+import type { ConvertPptx } from "./pptx";
 import { clearStaging, removeDeckFiles, storeUpload } from "./store";
 import { makeZip } from "./test-zip";
 
@@ -40,6 +41,7 @@ let db: Db;
 let dir: string;
 
 const html = Buffer.from("<h1>Pitch</h1>");
+const pptx = makeZip([{ name: "ppt/presentation.xml", data: "<p/>" }]);
 const file = (name: string, bytes: Uint8Array = html) => ({ name, bytes });
 const at = (...parts: string[]) => join(dir, ...parts);
 
@@ -103,13 +105,40 @@ describe("storeUpload, new deck", () => {
     expect(existsSync(join(v1, "site/index.html"))).toBe(true);
   });
 
-  it("stores only the original for a pptx", async () => {
-    const { deck } = await storeUpload(db, {
-      userId: "owner",
-      file: file("slides.pptx"),
-    });
+  it("stores the original and the pdf for a pptx", async () => {
+    const seen: string[] = [];
+    const convertPptx: ConvertPptx = async (input, output) => {
+      seen.push(...readdirSync(dirname(input)));
+      writeFileSync(output, "%PDF-1.7");
+    };
+    const { deck } = await storeUpload(
+      db,
+      { userId: "owner", file: file("slides.pptx", pptx) },
+      { convertPptx },
+    );
     const v1 = at("decks", deck.id, "v1");
-    expect(readdirSync(v1)).toEqual(["original.pptx"]);
+    expect(seen).toEqual(["source.pptx"]);
+    expect(readFileSync(join(v1, "original.pptx"))).toEqual(pptx);
+    expect(readdirSync(join(v1, "render"))).toEqual(["deck.pdf"]);
+    expect(stagingIsEmpty()).toBe(true);
+  });
+
+  it("leaves nothing behind when a pptx cannot be converted", async () => {
+    const convertPptx: ConvertPptx = async () => {
+      throw new UploadError("pptx_broken");
+    };
+    expect(
+      await codeOf(
+        storeUpload(
+          db,
+          { userId: "owner", file: file("slides.pptx", pptx) },
+          { convertPptx },
+        ),
+      ),
+    ).toBe("pptx_broken");
+    expect(listWorkspace(db, "owner").mine).toHaveLength(0);
+    expect(existsSync(at("decks"))).toBe(false);
+    expect(stagingIsEmpty()).toBe(true);
   });
 
   it("rejects other files and big files", async () => {

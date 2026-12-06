@@ -1,5 +1,5 @@
 import { isUtf8 } from "node:buffer";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Db } from "@/db/client";
 import { getVersion } from "@/db/decks";
@@ -32,7 +32,14 @@ export function serveDeckFile(
     return send(NAV_SCRIPT, contentTypeFor("nav.js"));
   }
 
-  const siteDir = join(dataDir(), dirname(version.filePath), "site");
+  const versionDir = join(dataDir(), dirname(version.filePath));
+  if (version.filePath.endsWith(".pptx")) {
+    return segments.join("/") === "deck.pdf"
+      ? sendFile(join(versionDir, "render", "deck.pdf"))
+      : notFound();
+  }
+
+  const siteDir = join(versionDir, "site");
   const file = resolveDeckFile(siteDir, segments);
   if (!file) return notFound();
   const bytes = readFileSync(file);
@@ -56,6 +63,11 @@ function sendHtml(bytes: Buffer, navSrc: string, base: string | null) {
   html = injectNavScript(html, navSrc);
   const type = isUtf8(bytes) ? "text/html; charset=utf-8" : "text/html";
   return send(Buffer.from(html, "latin1"), type);
+}
+
+function sendFile(path: string): Response {
+  if (!existsSync(path)) return notFound();
+  return send(readFileSync(path), contentTypeFor(path));
 }
 
 function send(body: BodyInit, contentType: string, status = 200): Response {

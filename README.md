@@ -82,7 +82,10 @@ has both.
   2,000 files and 100 MB unpacked. Paths with `..`, absolute paths, backslashes, symlinks
   and password-protected files are refused. `__MACOSX/` and `.DS_Store` are skipped.
 - Each version lives in `<DATA_DIR>/decks/<deckId>/v<n>/`: the file as uploaded
-  (`original.<kind>`), plus the site to show (`site/`) for HTML and ZIP decks.
+  (`original.<kind>`), plus the site to show (`site/`) for HTML and ZIP decks, or the
+  slides as a PDF (`render/deck.pdf`) for PowerPoint decks.
+- A `.pptx` is turned into a PDF at upload. If that fails or takes more than 60 s, the
+  upload is refused.
 - An upload is built in `<DATA_DIR>/tmp/` first. That folder is emptied at start.
 
 ## Viewer
