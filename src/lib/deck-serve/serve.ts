@@ -4,7 +4,9 @@ import type { Db } from "@/db/client";
 import { getVersion } from "@/db/decks";
 import { dataDir } from "@/lib/data-dir";
 import { verifyDeckToken } from "@/lib/deck-token";
-import { contentTypeFor } from "./content-type";
+import { contentTypeFor, isHtml } from "./content-type";
+import { injectNavScript } from "./inject";
+import { NAV_SCRIPT } from "./nav-script";
 import { resolveDeckFile } from "./resolve";
 
 // The deck runs in an opaque origin: it cannot read app cookies or call the app.
@@ -25,11 +27,19 @@ export function serveDeckFile(
   const versionId = verifyDeckToken(token, secret, now);
   const version = versionId ? getVersion(db, versionId) : undefined;
   if (!version) return notFound();
+  if (segments.join("/") === "__dv/nav.js") {
+    return send(NAV_SCRIPT, contentTypeFor("nav.js"));
+  }
 
   const siteDir = join(dataDir(), dirname(version.filePath), "site");
   const file = resolveDeckFile(siteDir, segments);
   if (!file) return notFound();
-  return send(readFileSync(file), contentTypeFor(file));
+  if (!isHtml(file)) return send(readFileSync(file), contentTypeFor(file));
+  const html = readFileSync(file, "utf8");
+  return send(
+    injectNavScript(html, `/d/${token}/__dv/nav.js`),
+    contentTypeFor(file),
+  );
 }
 
 function send(body: BodyInit, contentType: string, status = 200): Response {

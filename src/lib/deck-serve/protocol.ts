@@ -1,0 +1,28 @@
+// postMessage protocol between the viewer page and the nav script in a deck.
+
+export type ParentMessage = { type: "dv:nav"; dir: "next" | "prev" };
+
+export type DeckMessage =
+  | { type: "dv:slide"; key: string; index?: number; count?: number }
+  | { type: "dv:key"; key: "f" | "Escape" }
+  | { type: "dv:move" }
+  | { type: "dv:tap" };
+
+const isCount = (value: unknown) =>
+  value === undefined || (Number.isInteger(value) && (value as number) >= 0);
+
+export function isDeckMessage(data: unknown): data is DeckMessage {
+  if (typeof data !== "object" || data === null) return false;
+  const m = data as Record<string, unknown>;
+  switch (m.type) {
+    case "dv:slide":
+      return typeof m.key === "string" && isCount(m.index) && isCount(m.count);
+    case "dv:key":
+      return m.key === "f" || m.key === "Escape";
+    case "dv:move":
+    case "dv:tap":
+      return true;
+    default:
+      return false;
+  }
+}

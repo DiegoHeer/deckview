@@ -40,7 +40,21 @@ describe("serveDeckFile", () => {
     expect(res.headers.get("content-security-policy")).toBe(SANDBOX);
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("referrer-policy")).toBe("no-referrer");
-    expect(await res.text()).toContain("<h1>One</h1>");
+    const body = await res.text();
+    expect(body).toContain("<h1>One</h1>");
+    const token = signDeckToken(version.id, secret);
+    expect(body).toContain(`<script src="/d/${token}/__dv/nav.js"></script>`);
+  });
+
+  it("serves the nav script", async () => {
+    const { version } = await upload("a.html", Buffer.from("<p>x</p>"));
+    const res = get(version.id, ["__dv", "nav.js"]);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/javascript");
+    expect(res.headers.get("content-security-policy")).toBe(SANDBOX);
+    const script = await res.text();
+    expect(script).toContain("dv:slide");
+    expect(() => new Function(script)).not.toThrow();
   });
 
   it("serves zip assets unchanged", async () => {
