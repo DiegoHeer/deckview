@@ -113,8 +113,8 @@ async function writeEntries(
   for (const entry of entries) {
     const target = resolve(root, entry.fileName.slice(prefix.length));
     if (!target.startsWith(root + sep)) throw new UploadError("zip_unsafe");
-    mkdirSync(dirname(target), { recursive: true });
     try {
+      mkdirSync(dirname(target), { recursive: true });
       await pipeline(
         await openStream(zip, entry),
         counter(),

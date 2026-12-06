@@ -1,6 +1,7 @@
 import { extname, join } from "node:path";
 import { and, desc, eq, isNull, max, sql } from "drizzle-orm";
 import { deckVersionDir } from "@/lib/data-dir";
+import { type DeckKind, MAX_TITLE } from "@/lib/upload/file-kind";
 import type { Db } from "./client";
 import {
   type Deck,
@@ -12,8 +13,6 @@ import {
 } from "./schema";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
-
-export type DeckKind = Deck["kind"];
 
 export type NewVersion = {
   originalName: string;
@@ -68,8 +67,6 @@ export class DeckError extends Error {
     this.code = code;
   }
 }
-
-const MAX_TITLE = 120;
 
 export function createDeck(
   db: Db,

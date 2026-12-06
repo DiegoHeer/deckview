@@ -10,6 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db/client";
 import { createDeck, listVersions, listWorkspace } from "@/db/decks";
@@ -20,6 +21,20 @@ import { UploadError } from "./errors";
 import { MAX_UPLOAD_BYTES } from "./limits";
 import { clearStaging, removeDeckFiles, storeUpload } from "./store";
 import { makeZip } from "./test-zip";
+
+const hooks = vi.hoisted(() => ({
+  duringBuild: undefined as (() => void) | undefined,
+}));
+
+vi.mock("./zip", async (importOriginal) => {
+  const real = await importOriginal<typeof import("./zip")>();
+  return {
+    extractZip: async (...args: Parameters<typeof real.extractZip>) => {
+      hooks.duringBuild?.();
+      return real.extractZip(...args);
+    },
+  };
+});
 
 let db: Db;
 let dir: string;
@@ -168,6 +183,31 @@ describe("storeUpload, new version", () => {
     ).toBe("not_found");
     expect(listVersions(db, deckId)).toHaveLength(1);
     expect(existsSync(at("decks", deckId, "v2"))).toBe(false);
+  });
+
+  it("checks access again after the build", async () => {
+    const deckId = await existing();
+    share(deckId, "helper", "upload");
+    hooks.duringBuild = () => {
+      db.delete(deckShare).where(eq(deckShare.userId, "helper")).run();
+    };
+    const zip = makeZip([{ name: "index.html", data: "y" }]);
+    try {
+      expect(
+        await codeOf(
+          storeUpload(db, {
+            userId: "helper",
+            file: file("x.zip", zip),
+            deckId,
+          }),
+        ),
+      ).toBe("not_found");
+    } finally {
+      hooks.duringBuild = undefined;
+    }
+    expect(listVersions(db, deckId)).toHaveLength(1);
+    expect(existsSync(at("decks", deckId, "v2"))).toBe(false);
+    expect(stagingIsEmpty()).toBe(true);
   });
 
   it("keeps pptx apart from html", async () => {

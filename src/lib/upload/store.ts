@@ -51,8 +51,11 @@ export async function storeUpload(
       const deck = { ownerId: userId, title: titleFromName(file.name), kind };
       return createDeck(db, { ...deck, version }, commit);
     }
+    // Access can change while the version is built. No await from here on,
+    // so the check and the insert run as one step.
+    checkTarget(db, deckId, userId, kind);
     const added = addVersion(db, deckId, userId, version, commit);
-    return { deck: getDeck(db, deckId) as Deck, version: added };
+    return { deck: checkTarget(db, deckId, userId, kind), version: added };
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }
@@ -75,7 +78,7 @@ function checkTarget(
   deckId: string,
   userId: string,
   kind: DeckKind,
-): void {
+): Deck {
   const access = deckAccess(db, deckId, userId);
   const deck = getDeck(db, deckId);
   if (!deck || (access !== "owner" && access !== "upload")) {
@@ -87,6 +90,7 @@ function checkTarget(
       uploadErrorMessage("wrong_kind", deck.kind),
     );
   }
+  return deck;
 }
 
 async function buildVersion(

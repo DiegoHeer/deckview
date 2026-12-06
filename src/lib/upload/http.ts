@@ -14,11 +14,11 @@ export async function handleUpload(
   try {
     const user = await getSessionUser();
     if (!user) throw new UploadError("unauthorized");
-    const length = Number(request.headers.get("content-length") ?? 0);
-    if (length > MAX_UPLOAD_BYTES + FORM_OVERHEAD) {
+    const length = request.headers.get("content-length");
+    if (Number(length) > MAX_UPLOAD_BYTES + FORM_OVERHEAD) {
       throw new UploadError("too_large");
     }
-    const file = await readFile(request);
+    const file = await readFile(request, length === null);
     const bytes = new Uint8Array(await file.arrayBuffer());
     const { deck, version } = await storeUpload(getDb(), {
       userId: user.id,
@@ -41,8 +41,11 @@ export async function handleUpload(
   }
 }
 
-async function readFile(request: Request): Promise<File> {
+// Without a length the proxy cuts a body over its limit, and the cut form
+// cannot be read: then "too large" is the likely reason.
+async function readFile(request: Request, chunked: boolean): Promise<File> {
   const form = await request.formData().catch(() => null);
+  if (!form && chunked) throw new UploadError("too_large");
   const file = form?.get("file");
   if (!(file instanceof File)) throw new UploadError("bad_request");
   return file;

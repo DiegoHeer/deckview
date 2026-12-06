@@ -32,6 +32,11 @@ describe("titleFromName", () => {
   it("cuts long names to 120 characters", () => {
     expect(titleFromName(`${"a".repeat(300)}.html`)).toHaveLength(120);
   });
+
+  it("does not cut an emoji in half", () => {
+    const title = titleFromName(`${"a".repeat(119)}😀b.html`);
+    expect(title).toBe("a".repeat(119));
+  });
 });
 
 describe("canAddVersion", () => {

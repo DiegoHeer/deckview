@@ -111,6 +111,15 @@ describe("extractZip", () => {
     expect(await codeOf(extractZip(zip, dest, limits))).toBe("zip_too_large");
   });
 
+  it("rejects a path that is both a file and a folder", async () => {
+    const zip = makeZip([
+      { name: "index.html", data: "x" },
+      { name: "a", data: "file" },
+      { name: "a/b.css", data: "y" },
+    ]);
+    expect(await codeOf(extractZip(zip, dest))).toBe("zip_broken");
+  });
+
   it("rejects bytes that are not a zip", async () => {
     const junk = Buffer.from("this is not a zip file at all, sorry");
     expect(await codeOf(extractZip(junk, dest))).toBe("zip_broken");
