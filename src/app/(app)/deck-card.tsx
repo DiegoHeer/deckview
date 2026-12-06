@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { LocalTime } from "@/components/local-time";
 import { useUpload } from "@/components/upload/upload-provider";
@@ -57,7 +58,12 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
         {kind}
       </div>
       <div className="flex flex-col gap-1.5 px-3 py-2.5">
-        <strong className="truncate text-sm font-medium">{deck.title}</strong>
+        <Link
+          href={`/decks/${deck.id}`}
+          className="truncate text-sm font-medium after:absolute after:inset-0 after:z-[1] after:content-['']"
+        >
+          {deck.title}
+        </Link>
         <div className="flex items-center justify-between gap-1.5">
           <span className="truncate font-mono text-xs text-mu">
             {kind} ·{" "}
