@@ -26,7 +26,7 @@ export function OldVersionBanner({ data }: { data: ViewerData }) {
     });
 
   return (
-    <div className="vbanner" role="status">
+    <div className="vbanner">
       <span>{oldVersionText(shown, current)}</span>
       <span>
         {access === "owner" && (
