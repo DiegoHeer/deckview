@@ -1,13 +1,56 @@
 "use client";
 
 import { Icon } from "@/components/icon";
+import { useUpload } from "@/components/upload/upload-provider";
 import type { WorkspaceDeck } from "@/db/decks";
 import { formatWhen } from "@/lib/format";
 
 export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
+  const { pick, dropDeckId } = useUpload();
   const kind = deck.kind.toUpperCase();
+  const canUpload = deck.access === "owner" || deck.access === "upload";
+  const nextVersion = deck.version + 1;
+  const dropping = canUpload && dropDeckId === deck.id;
+  const dropData = canUpload
+    ? {
+        "data-drop-deck": deck.id,
+        "data-drop-title": deck.title,
+        "data-drop-next": nextVersion,
+      }
+    : {};
+
   return (
-    <article className="deck relative overflow-hidden rounded-lg border border-bd bg-bg transition-colors hover:border-bd2">
+    <article
+      {...dropData}
+      aria-label={deck.title}
+      className={`deck relative overflow-hidden rounded-lg bg-bg transition-colors ${
+        dropping
+          ? "border-2 border-dashed border-ac"
+          : "border border-bd hover:border-bd2"
+      }`}
+    >
+      {dropping && (
+        <div className="absolute inset-0 z-[3] grid place-items-center bg-[color-mix(in_srgb,var(--ac)_14%,transparent)]">
+          <span className="rounded-md bg-ac px-2.5 py-1 text-[13px] font-medium text-white">
+            Drop to add v{nextVersion}
+          </span>
+        </div>
+      )}
+      {canUpload && (
+        <div className="deck-acts absolute top-2 right-2 z-[2] flex gap-1">
+          <button
+            type="button"
+            className="ib size-[30px] shadow-pop"
+            aria-label="Upload new version"
+            title="Upload a new version (or drop a file on the card)"
+            onClick={() =>
+              pick({ deckId: deck.id, title: deck.title, nextVersion })
+            }
+          >
+            <Icon name="up" />
+          </button>
+        </div>
+      )}
       <div className="grid aspect-video place-items-center border-b border-bd bg-sf2 font-mono text-sm tracking-widest text-mu">
         {kind}
       </div>

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AccountMenu, type MenuUser } from "./account-menu";
 import { HeaderSearch } from "./header-search";
 import { Logo } from "./logo";
+import { UploadButton } from "./upload/upload-button";
 
 export function AppHeader({
   user,
@@ -24,6 +25,7 @@ export function AppHeader({
         <HeaderSearch />
       </Suspense>
       <span className="flex-1" />
+      <UploadButton />
       <AccountMenu user={user} logoutUrl={logoutUrl} />
     </header>
   );
