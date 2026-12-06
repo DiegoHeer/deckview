@@ -1,31 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
+import { ADMIN, openAccountMenu, signIn, signOut } from "./helpers";
 
 // One database for the whole file: tests run in order and build on each other.
 test.describe.configure({ mode: "serial" });
-
-const ADMIN = "admin@example.com";
-
-async function signIn(page: Page, email: string, from = "/sign-in") {
-  await page.goto(from);
-  const appOrigin = new URL(page.url()).origin;
-  await page.getByRole("button", { name: /^Sign in with/ }).click();
-  await page.locator('input[name="username"]').fill(email);
-  await page.locator('[type="submit"]').click();
-  await page.waitForURL(
-    (url) => url.origin === appOrigin && !url.pathname.startsWith("/api/auth/"),
-  );
-}
-
-async function openAccountMenu(page: Page) {
-  await page.getByRole("button", { name: "Account" }).click();
-  return page.getByRole("menu");
-}
-
-async function signOut(page: Page) {
-  const menu = await openAccountMenu(page);
-  await menu.getByRole("menuitem", { name: "Sign out" }).click();
-  await page.waitForURL("**/sign-in");
-}
 
 test("an empty DeckView sends visitors to onboarding", async ({ page }) => {
   await page.goto("/");
