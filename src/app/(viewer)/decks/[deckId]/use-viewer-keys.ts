@@ -1,0 +1,21 @@
+"use client";
+
+import { useEffect } from "react";
+import { type ViewerKeyAction, viewerKeyAction } from "@/lib/viewer-keys";
+
+export function useViewerKeys(onAction: (action: ViewerKeyAction) => void) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement;
+      // Space on a focused button or link presses it; leave that alone.
+      if (e.key === " " && target.closest("button, a")) return;
+      const action = viewerKeyAction(e.key, target.tagName);
+      if (!action) return;
+      if (action === "next" || action === "prev") e.preventDefault();
+      onAction(action);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onAction]);
+}
