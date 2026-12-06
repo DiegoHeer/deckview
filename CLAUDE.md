@@ -23,6 +23,8 @@ src/app/(app)/        pages behind the session check; the layout calls requireUs
 src/app/(setup)/      admin-only setup steps without the app header (onboarding/invite)
 src/app/api/auth/     Better Auth handler (OIDC callback: /api/auth/callback/oidc)
 src/app/api/health/   health endpoint, probed by CI and the homelab
+src/app/api/decks/    upload routes: new deck, new version (multipart field "file")
+src/lib/upload/       limits, file kinds, zip reader, version storage, upload handler
 src/proxy.ts          Next 16 proxy: 503 while unconfigured, cookie check, public paths
 src/lib/auth.ts       Better Auth config, lazy getAuth(); invite gate in auth-gate.ts
 src/lib/session.ts    getSessionUser, requireUser, requireAdmin
@@ -84,6 +86,10 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
     `requireUser()` or `requireAdmin()`.
 14. Pages that read the database must be dynamic. `getSessionUser()` reads the request
     headers first for that; other pages call `await connection()`.
+15. With a proxy, Next 16 keeps only the first 10 MB of a body. `proxyClientMaxBodySize` in
+    `next.config.ts` must stay above the upload limit.
+16. Version files are built in `DATA_DIR/tmp/` and moved into `decks/` inside the DB
+    transaction. Never write into `decks/` directly.
 
 ## Conventions
 

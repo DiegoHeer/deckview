@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dataDir, deckVersionDir } from "./data-dir";
+import { dataDir, deckVersionDir, stagingDir } from "./data-dir";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -14,6 +14,13 @@ describe("dataDir", () => {
   it("uses DATA_DIR", () => {
     vi.stubEnv("DATA_DIR", "/tmp/x");
     expect(dataDir()).toBe("/tmp/x");
+  });
+});
+
+describe("stagingDir", () => {
+  it("is tmp inside the data dir", () => {
+    vi.stubEnv("DATA_DIR", "/tmp/x");
+    expect(stagingDir()).toBe("/tmp/x/tmp");
   });
 });
 

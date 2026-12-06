@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "./client";
 import {
@@ -5,9 +6,14 @@ import {
   createDeck,
   currentVersion,
   deckAccess,
+  deleteDeck,
+  getDeck,
+  listOrphanedDecks,
   listVersions,
   listWorkspace,
   type NewVersion,
+  reassignDeck,
+  renameDeck,
   restoreVersion,
 } from "./decks";
 import { deckShare, user } from "./schema";
@@ -162,5 +168,149 @@ describe("listWorkspace", () => {
       newer.id,
       older.id,
     ]);
+  });
+
+  it("gives version, access, owner name and share count", () => {
+    addUser("uploader");
+    addUser("viewer");
+    const mineDeck = newDeck("owner", "Mine");
+    addVersion(db, mineDeck.id, "owner", file());
+    share(mineDeck.id, "uploader", "upload");
+    share(mineDeck.id, "viewer", "view");
+
+    expect(listWorkspace(db, "owner").mine[0]).toMatchObject({
+      id: mineDeck.id,
+      version: 2,
+      access: "owner",
+      ownerName: "owner",
+      shareCount: 2,
+    });
+    expect(listWorkspace(db, "uploader").sharedWithMe[0]).toMatchObject({
+      access: "upload",
+      ownerName: "owner",
+    });
+    expect(listWorkspace(db, "viewer").sharedWithMe[0].access).toBe("view");
+  });
+});
+
+describe("commitFiles", () => {
+  const input = () => ({
+    ownerId: "owner",
+    title: "Pitch",
+    kind: "html" as const,
+    version: file(),
+  });
+  const fail = () => {
+    throw new Error("disk full");
+  };
+
+  it("runs with the version folder", () => {
+    const dirs: string[] = [];
+    const { deck } = createDeck(db, input(), (dir) => dirs.push(dir));
+    addVersion(db, deck.id, "owner", file(), (dir) => dirs.push(dir));
+    expect(dirs).toEqual([`decks/${deck.id}/v1`, `decks/${deck.id}/v2`]);
+  });
+
+  it("rolls the deck back when it throws", () => {
+    expect(() => createDeck(db, input(), fail)).toThrow(/disk full/);
+    expect(listWorkspace(db, "owner").mine).toHaveLength(0);
+  });
+
+  it("rolls a version back when it throws", () => {
+    const deck = newDeck("owner");
+    expect(() => addVersion(db, deck.id, "owner", file(), fail)).toThrow(
+      /disk full/,
+    );
+    expect(listVersions(db, deck.id)).toHaveLength(1);
+  });
+});
+
+describe("deck kind", () => {
+  it("follows the newest version and a restore", () => {
+    const deck = newDeck("owner");
+    addVersion(db, deck.id, "owner", { ...file(), ext: "zip" });
+    expect(getDeck(db, deck.id)?.kind).toBe("zip");
+    restoreVersion(db, deck.id, 1, "owner");
+    expect(getDeck(db, deck.id)?.kind).toBe("html");
+  });
+});
+
+const withCode = (code: string) => expect.objectContaining({ code });
+
+describe("renameDeck", () => {
+  it("trims the title", () => {
+    const deck = newDeck("owner");
+    renameDeck(db, deck.id, "  New  ");
+    expect(getDeck(db, deck.id)?.title).toBe("New");
+  });
+
+  it.each(["", "   ", "x".repeat(121)])("rejects %j", (title) => {
+    const deck = newDeck("owner");
+    expect(() => renameDeck(db, deck.id, title)).toThrow(
+      withCode("invalid_title"),
+    );
+  });
+
+  it("throws not_found for a missing deck", () => {
+    expect(() => renameDeck(db, "nope", "Title")).toThrow(
+      withCode("not_found"),
+    );
+  });
+});
+
+describe("deleteDeck", () => {
+  it("removes the deck, its versions and shares", () => {
+    addUser("viewer");
+    const deck = newDeck("owner");
+    share(deck.id, "viewer", "view");
+    deleteDeck(db, deck.id);
+    expect(getDeck(db, deck.id)).toBeUndefined();
+    expect(listVersions(db, deck.id)).toHaveLength(0);
+    expect(listWorkspace(db, "viewer").sharedWithMe).toHaveLength(0);
+  });
+
+  it("throws not_found for a missing deck", () => {
+    expect(() => deleteDeck(db, "nope")).toThrow(withCode("not_found"));
+  });
+});
+
+describe("orphaned decks", () => {
+  function orphan(title: string) {
+    addUser("leaver");
+    const deck = newDeck("leaver", title);
+    db.delete(user).where(eq(user.id, "leaver")).run();
+    return deck;
+  }
+
+  it("lists only decks without an owner", () => {
+    newDeck("owner", "Owned");
+    const lost = orphan("Lost");
+    expect(listOrphanedDecks(db)).toEqual([
+      expect.objectContaining({ id: lost.id, title: "Lost", version: 1 }),
+    ]);
+  });
+
+  it("gives a deck a new owner and drops their share", () => {
+    addUser("heir");
+    const lost = orphan("Lost");
+    share(lost.id, "heir", "view");
+    reassignDeck(db, lost.id, "heir");
+    const workspace = listWorkspace(db, "heir");
+    expect(workspace.mine.map((d) => d.id)).toEqual([lost.id]);
+    expect(workspace.sharedWithMe).toHaveLength(0);
+  });
+
+  it("refuses an owned deck, an unknown user and a missing deck", () => {
+    const owned = newDeck("owner");
+    const lost = orphan("Lost");
+    expect(() => reassignDeck(db, owned.id, "owner")).toThrow(
+      withCode("not_orphaned"),
+    );
+    expect(() => reassignDeck(db, lost.id, "ghost")).toThrow(
+      withCode("no_such_user"),
+    );
+    expect(() => reassignDeck(db, "nope", "owner")).toThrow(
+      withCode("not_found"),
+    );
   });
 });

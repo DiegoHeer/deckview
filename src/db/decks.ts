@@ -1,6 +1,7 @@
-import { join } from "node:path";
-import { and, desc, eq, max } from "drizzle-orm";
+import { extname, join } from "node:path";
+import { and, desc, eq, isNull, max, sql } from "drizzle-orm";
 import { deckVersionDir } from "@/lib/data-dir";
+import { type DeckKind, MAX_TITLE } from "@/lib/upload/file-kind";
 import type { Db } from "./client";
 import {
   type Deck,
@@ -8,17 +9,21 @@ import {
   deck,
   deckShare,
   deckVersion,
+  user,
 } from "./schema";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 export type NewVersion = {
   originalName: string;
-  ext: Deck["kind"];
+  ext: DeckKind;
   sizeBytes: number;
   sha256: string;
   note?: string;
 };
+
+// Moves the version's files into place; a throw rolls the row back.
+export type CommitFiles = (versionDir: string) => void;
 
 type VersionFields = Pick<
   DeckVersion,
@@ -27,16 +32,51 @@ type VersionFields = Pick<
 
 export type DeckAccess = "owner" | "upload" | "view";
 
-export type SharedDeck = Deck & { access: "view" | "upload" };
+export type WorkspaceDeck = {
+  id: string;
+  title: string;
+  kind: DeckKind;
+  updatedAt: Date;
+  version: number;
+  access: DeckAccess;
+  ownerName: string | null;
+  shareCount: number;
+};
+
+export type OrphanDeck = {
+  id: string;
+  title: string;
+  kind: DeckKind;
+  updatedAt: Date;
+  version: number;
+};
+
+export type DeckErrorCode =
+  | "not_found"
+  | "forbidden"
+  | "invalid_title"
+  | "not_orphaned"
+  | "no_such_user";
+
+export class DeckError extends Error {
+  readonly code: DeckErrorCode;
+
+  constructor(code: DeckErrorCode) {
+    super(code);
+    this.name = "DeckError";
+    this.code = code;
+  }
+}
 
 export function createDeck(
   db: Db,
   input: {
     ownerId: string;
     title: string;
-    kind: Deck["kind"];
+    kind: DeckKind;
     version: NewVersion;
   },
+  commitFiles?: CommitFiles,
 ): { deck: Deck; version: DeckVersion } {
   return db.transaction((tx) => {
     const created = tx
@@ -47,6 +87,7 @@ export function createDeck(
     const version = insertNextVersion(tx, created.id, input.ownerId, (n) =>
       fromUpload(created.id, n, input.version),
     );
+    commitFiles?.(deckVersionDir(created.id, version.number));
     return { deck: created, version };
   });
 }
@@ -56,12 +97,15 @@ export function addVersion(
   deckId: string,
   uploadedBy: string,
   version: NewVersion,
+  commitFiles?: CommitFiles,
 ): DeckVersion {
-  return db.transaction((tx) =>
-    insertNextVersion(tx, deckId, uploadedBy, (n) =>
+  return db.transaction((tx) => {
+    const added = insertNextVersion(tx, deckId, uploadedBy, (n) =>
       fromUpload(deckId, n, version),
-    ),
-  );
+    );
+    commitFiles?.(deckVersionDir(deckId, added.number));
+    return added;
+  });
 }
 
 export function restoreVersion(
@@ -87,6 +131,10 @@ export function restoreVersion(
       restoredFrom: source.id,
     }));
   });
+}
+
+export function getDeck(db: Db, deckId: string): Deck | undefined {
+  return db.select().from(deck).where(eq(deck.id, deckId)).get();
 }
 
 export function currentVersion(
@@ -130,25 +178,99 @@ export function deckAccess(
   return row.access;
 }
 
+// Spelled out: in a query without a join Drizzle drops the table names, and
+// "id" would then mean deck_version.id inside the subquery.
+const latestNumber = sql<number>`(select max(v.number) from deck_version v where v.deck_id = "deck"."id")`;
+const shareTotal = sql<number>`(select count(*) from deck_share s where s.deck_id = "deck"."id")`;
+
+const workspaceFields = {
+  id: deck.id,
+  title: deck.title,
+  kind: deck.kind,
+  updatedAt: deck.updatedAt,
+  version: latestNumber,
+  shareCount: shareTotal,
+  ownerName: sql<
+    string | null
+  >`coalesce(nullif(${user.name}, ''), ${user.email})`,
+};
+
 export function listWorkspace(
   db: Db,
   userId: string,
-): { mine: Deck[]; sharedWithMe: SharedDeck[] } {
+): { mine: WorkspaceDeck[]; sharedWithMe: WorkspaceDeck[] } {
   const mine = db
-    .select()
+    .select({ ...workspaceFields, access: sql<DeckAccess>`'owner'` })
     .from(deck)
+    .leftJoin(user, eq(user.id, deck.ownerId))
     .where(eq(deck.ownerId, userId))
     .orderBy(desc(deck.updatedAt))
     .all();
   const sharedWithMe = db
-    .select({ deck, access: deckShare.access })
+    .select({ ...workspaceFields, access: deckShare.access })
     .from(deckShare)
     .innerJoin(deck, eq(deck.id, deckShare.deckId))
+    .leftJoin(user, eq(user.id, deck.ownerId))
     .where(eq(deckShare.userId, userId))
     .orderBy(desc(deck.updatedAt))
-    .all()
-    .map((row) => ({ ...row.deck, access: row.access }));
+    .all();
   return { mine, sharedWithMe };
+}
+
+export function normaliseTitle(title: string): string {
+  const trimmed = title.trim();
+  if (!trimmed || trimmed.length > MAX_TITLE) {
+    throw new DeckError("invalid_title");
+  }
+  return trimmed;
+}
+
+export function renameDeck(db: Db, deckId: string, title: string): void {
+  const result = db
+    .update(deck)
+    .set({ title: normaliseTitle(title) })
+    .where(eq(deck.id, deckId))
+    .run();
+  if (result.changes === 0) throw new DeckError("not_found");
+}
+
+export function deleteDeck(db: Db, deckId: string): void {
+  const result = db.delete(deck).where(eq(deck.id, deckId)).run();
+  if (result.changes === 0) throw new DeckError("not_found");
+}
+
+export function listOrphanedDecks(db: Db): OrphanDeck[] {
+  return db
+    .select({
+      id: deck.id,
+      title: deck.title,
+      kind: deck.kind,
+      updatedAt: deck.updatedAt,
+      version: latestNumber,
+    })
+    .from(deck)
+    .where(isNull(deck.ownerId))
+    .orderBy(desc(deck.updatedAt))
+    .all();
+}
+
+export function reassignDeck(db: Db, deckId: string, newOwnerId: string): void {
+  db.transaction((tx) => {
+    const found = tx.select().from(deck).where(eq(deck.id, deckId)).get();
+    if (!found) throw new DeckError("not_found");
+    if (found.ownerId) throw new DeckError("not_orphaned");
+    const heir = tx.select().from(user).where(eq(user.id, newOwnerId)).get();
+    if (!heir) throw new DeckError("no_such_user");
+    tx.update(deck)
+      .set({ ownerId: newOwnerId })
+      .where(eq(deck.id, deckId))
+      .run();
+    tx.delete(deckShare)
+      .where(
+        and(eq(deckShare.deckId, deckId), eq(deckShare.userId, newOwnerId)),
+      )
+      .run();
+  });
 }
 
 function fromUpload(
@@ -190,8 +312,10 @@ function insertNextVersion(
     .values({ deckId, number, uploadedBy, ...fieldsFor(number) })
     .returning()
     .get();
+  // The deck shows as the kind of its newest version (html and zip mix).
+  const kind = extname(version.filePath).slice(1) as DeckKind;
   tx.update(deck)
-    .set({ updatedAt: new Date() })
+    .set({ updatedAt: new Date(), kind })
     .where(eq(deck.id, deckId))
     .run();
   return version;

@@ -5,7 +5,8 @@ Self-hosted, one Docker container, sign-in with your own SSO.
 
 **Status:** early. You can sign in with OIDC: the first person becomes the admin, and
 everyone after that must be invited. The admin invites people, changes roles and removes
-people on the People page. Decks come next.
+people on the People page. Decks can be uploaded through the API (see Uploads); the
+workspace screens come next.
 
 ## Quickstart
 
@@ -65,6 +66,16 @@ DATA_DIR=./data APP_URL=http://localhost:3000 AUTH_SECRET=$(openssl rand -hex 32
 | `OIDC_PROVIDER_NAME`                    | no       | Sign-in button label, default "SSO"                                               |
 | `DATA_DIR`                              | no       | Default `/data`                                                                   |
 | `PORT`                                  | no       | Default `3000`                                                                    |
+
+## Uploads
+
+- Accepted files: `.html` (or `.htm`), `.zip` and `.pptx`, up to 25 MB.
+- A `.zip` needs `index.html` at the top, or in one folder at the top. It can hold at most
+  2,000 files and 100 MB unpacked. Paths with `..`, absolute paths, backslashes, symlinks
+  and password-protected files are refused. `__MACOSX/` and `.DS_Store` are skipped.
+- Each version lives in `<DATA_DIR>/decks/<deckId>/v<n>/`: the file as uploaded
+  (`original.<kind>`), plus the site to show (`site/`) for HTML and ZIP decks.
+- An upload is built in `<DATA_DIR>/tmp/` first. That folder is emptied at start.
 
 ## Licence
 
