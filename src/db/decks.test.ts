@@ -11,6 +11,7 @@ import {
   getVersion,
   listOrphanedDecks,
   listVersions,
+  listViewerVersions,
   listWorkspace,
   type NewVersion,
   reassignDeck,
@@ -116,6 +117,7 @@ describe("restoreVersion", () => {
     expect(restored.filePath).toBe(v1?.filePath);
     expect(restored.sha256).toBe("sha-1");
     expect(restored.restoredFrom).toBe(v1?.id);
+    expect(restored.note).toBe("Restored from v1");
     expect(currentVersion(db, deck.id)?.id).toBe(restored.id);
   });
 
@@ -124,6 +126,36 @@ describe("restoreVersion", () => {
     expect(() => restoreVersion(db, deck.id, 9, "owner")).toThrow(
       /version not found/,
     );
+  });
+});
+
+describe("listViewerVersions", () => {
+  it("lists newest first with the uploader's name", () => {
+    addUser("ana");
+    db.update(user).set({ name: "" }).where(eq(user.id, "ana")).run();
+    const deck = newDeck("owner");
+    share(deck.id, "ana", "upload");
+    addVersion(db, deck.id, "ana", file("sha-2"));
+    restoreVersion(db, deck.id, 1, "owner");
+
+    const versions = listViewerVersions(db, deck.id);
+    expect(versions.map((v) => v.number)).toEqual([3, 2, 1]);
+    expect(versions.map((v) => v.uploaderName)).toEqual([
+      "owner",
+      "ana@example.com",
+      "owner",
+    ]);
+    expect(versions[0].note).toBe("Restored from v1");
+    expect(versions[0].sizeBytes).toBe(1234);
+    expect(versions[0].createdAt).toBeInstanceOf(Date);
+  });
+
+  it("gives null for an uploader who is gone", () => {
+    addUser("ana");
+    const deck = newDeck("owner");
+    addVersion(db, deck.id, "ana", file("sha-2"));
+    db.delete(user).where(eq(user.id, "ana")).run();
+    expect(listViewerVersions(db, deck.id)[0].uploaderName).toBeNull();
   });
 });
 
