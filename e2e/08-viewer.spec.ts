@@ -217,6 +217,8 @@ test.describe("on a phone", () => {
     await phone.goto(`/decks/${deckId}`);
     const frame = phone.frameLocator(".stage iframe");
     await expect(frame.locator("#probe")).not.toHaveText("");
+    // The probe can be filled before the frame's load event lifts the cover.
+    await expect(phone.locator(".loadscr")).toBeHidden();
     const box = await phone.locator(".stage").boundingBox();
     if (!box) throw new Error("no stage");
     await phone.touchscreen.tap(
