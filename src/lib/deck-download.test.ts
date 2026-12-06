@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -53,6 +53,24 @@ describe("downloadVersion", () => {
     expect(disposition).toBe(
       `attachment; filename="KVE pitch _.html"; filename*=UTF-8''KVE%20pitch%20%C3%A9.html`,
     );
+  });
+
+  it("escapes names that would break the header", async () => {
+    const { deck } = await storeUpload(db, {
+      userId: "owner",
+      file: { name: "Diego's (v2) a\\b*.html", bytes },
+    });
+    const disposition = downloadVersion(db, "owner", deck.id, "1").headers.get(
+      "content-disposition",
+    );
+    expect(disposition).toBe(
+      `attachment; filename="Diego's (v2) a_b*.html"; filename*=UTF-8''Diego%27s%20%28v2%29%20a%5Cb%2A.html`,
+    );
+  });
+
+  it("answers 404 when the file is gone from disk", async () => {
+    rmSync(join(process.env.DATA_DIR ?? "", "decks"), { recursive: true });
+    expect(downloadVersion(db, "owner", deckId, "1").status).toBe(404);
   });
 
   it("answers 404 without access or for a bad version", async () => {
