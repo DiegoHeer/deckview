@@ -24,7 +24,9 @@ src/app/(setup)/      admin-only setup steps without the app header (onboarding/
 src/app/api/auth/     Better Auth handler (OIDC callback: /api/auth/callback/oidc)
 src/app/api/health/   health endpoint, probed by CI and the homelab
 src/app/api/decks/    upload routes: new deck, new version (multipart field "file")
-src/lib/upload/       limits, file kinds, zip reader, version storage, upload handler
+src/lib/upload/       limits, file kinds, zip reader, version storage, upload handler;
+                      client.ts is the browser side (file check, XHR with progress)
+src/components/upload/  upload provider (button, drop overlay, progress), one per (app) layout
 src/proxy.ts          Next 16 proxy: 503 while unconfigured, cookie check, public paths
 src/lib/auth.ts       Better Auth config, lazy getAuth(); invite gate in auth-gate.ts
 src/lib/session.ts    getSessionUser, requireUser, requireAdmin

@@ -2,7 +2,7 @@
 
 import { type FormEvent, useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
-import { useToast } from "@/components/toast";
+import { useNotify } from "@/components/toast";
 import { usePopupMenu } from "@/components/use-popup-menu";
 import type { Person } from "@/db/people";
 import type { ActionResult } from "@/lib/people-messages";
@@ -19,13 +19,13 @@ export function PeopleView({
   meId: string;
   signInUrl: string;
 }) {
-  const toast = useToast();
+  const say = useNotify();
   const notify: Notify = (result) =>
-    result.ok ? toast.show(result.message) : toast.show(result.error, true);
+    result.ok ? say(result.message) : say(result.error, true);
 
   return (
     <>
-      <InviteForm onInvited={toast.show} />
+      <InviteForm onInvited={say} />
       <div className="overflow-visible rounded-lg border border-bd">
         <Row header>
           <span>Name</span>
@@ -40,11 +40,10 @@ export function PeopleView({
             isMe={person.id === meId}
             signInUrl={signInUrl}
             notify={notify}
-            copied={() => toast.show("Sign-in link copied")}
+            copied={() => say("Sign-in link copied")}
           />
         ))}
       </div>
-      {toast.node}
     </>
   );
 }
@@ -184,7 +183,7 @@ function RowMenu({
 
   function remove() {
     const ok = confirm(
-      `Remove ${person.email}? Their decks stay and become orphaned.`,
+      `Remove ${person.email}? Their decks stay, under Decks without an owner.`,
     );
     if (ok) run(() => removePerson(person.id));
   }

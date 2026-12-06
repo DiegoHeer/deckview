@@ -1,0 +1,91 @@
+"use client";
+
+import { Icon } from "@/components/icon";
+import { LocalTime } from "@/components/local-time";
+import { useUpload } from "@/components/upload/upload-provider";
+import type { WorkspaceDeck } from "@/db/decks";
+import { DeckMenu } from "./deck-menu";
+
+export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
+  const { pick, dropDeckId } = useUpload();
+  const kind = deck.kind.toUpperCase();
+  const canUpload = deck.access === "owner" || deck.access === "upload";
+  const nextVersion = deck.version + 1;
+  const dropping = canUpload && dropDeckId === deck.id;
+  const dropData = canUpload
+    ? {
+        "data-drop-deck": deck.id,
+        "data-drop-title": deck.title,
+        "data-drop-next": nextVersion,
+      }
+    : {};
+
+  return (
+    <article
+      {...dropData}
+      aria-label={deck.title}
+      className={`deck relative overflow-hidden rounded-lg bg-bg transition-colors ${
+        dropping
+          ? "border-2 border-dashed border-ac"
+          : "border border-bd hover:border-bd2"
+      }`}
+    >
+      {dropping && (
+        <div className="absolute inset-0 z-[3] grid place-items-center bg-[color-mix(in_srgb,var(--ac)_14%,transparent)]">
+          <span className="rounded-md bg-ac px-2.5 py-1 text-[13px] font-medium text-white">
+            Drop to add v{nextVersion}
+          </span>
+        </div>
+      )}
+      {canUpload && (
+        <div className="deck-acts absolute top-2 right-2 z-[2] flex gap-1">
+          <button
+            type="button"
+            className="ib size-[30px] shadow-pop"
+            aria-label="Upload new version"
+            title="Upload a new version (or drop a file on the card)"
+            onClick={() =>
+              pick({ deckId: deck.id, title: deck.title, nextVersion })
+            }
+          >
+            <Icon name="up" />
+          </button>
+          <DeckMenu deck={deck} />
+        </div>
+      )}
+      <div className="grid aspect-video place-items-center border-b border-bd bg-sf2 font-mono text-sm tracking-widest text-mu">
+        {kind}
+      </div>
+      <div className="flex flex-col gap-1.5 px-3 py-2.5">
+        <strong className="truncate text-sm font-medium">{deck.title}</strong>
+        <div className="flex items-center justify-between gap-1.5">
+          <span className="truncate font-mono text-xs text-mu">
+            {kind} ·{" "}
+            {deck.access === "owner" ? (
+              <LocalTime date={deck.updatedAt} />
+            ) : (
+              `from ${deck.ownerName ?? "someone removed"}`
+            )}
+          </span>
+          <span className="flex gap-1">
+            {deck.shareCount > 0 && (
+              <span
+                className="chip gap-1 border border-bd text-mu"
+                title={`Shared with ${deck.shareCount} ${deck.shareCount === 1 ? "person" : "people"}`}
+              >
+                <Icon name="users" size={13} />
+                {deck.shareCount}
+              </span>
+            )}
+            <span
+              className="chip chip-cur"
+              title="Current version. Links always show this one"
+            >
+              v{deck.version}
+            </span>
+          </span>
+        </div>
+      </div>
+    </article>
+  );
+}

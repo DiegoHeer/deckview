@@ -1,11 +1,15 @@
+import { getDb } from "@/db/client";
+import { listWorkspace } from "@/db/decks";
 import { requireUser } from "@/lib/session";
+import { Workspace } from "./workspace";
 
 export default async function HomePage() {
-  await requireUser();
+  const user = await requireUser();
+  const { mine, sharedWithMe } = listWorkspace(getDb(), user.id);
   return (
-    <main className="flex flex-1 flex-col gap-1 px-[max(16px,3vw)] py-5">
+    <main className="relative flex flex-1 flex-col gap-4 px-[max(16px,3vw)] pt-5 pb-10">
       <h1 className="text-2xl font-semibold tracking-tight">Your decks</h1>
-      <p className="text-[13px] text-mu">Decks you upload will show here.</p>
+      <Workspace mine={mine} shared={sharedWithMe} />
     </main>
   );
 }
