@@ -54,6 +54,11 @@ DATA_DIR=./data APP_URL=http://localhost:3000 AUTH_SECRET=$(openssl rand -hex 32
   pnpm dev
 ```
 
+PowerPoint uploads need the `office2pdf` binary (v0.11.1, from its
+[release page](https://github.com/developer0hye/office2pdf/releases/tag/v0.11.1)) and the
+Carlito and Caladea fonts. Put it on your `PATH` or set `OFFICE2PDF_BIN`. The Docker image
+has both.
+
 ## Configuration
 
 | Var                                     | Required | Notes                                                                             |
@@ -67,6 +72,8 @@ DATA_DIR=./data APP_URL=http://localhost:3000 AUTH_SECRET=$(openssl rand -hex 32
 | `OIDC_PROVIDER_NAME`                    | no       | Sign-in button label, default "SSO"                                               |
 | `DATA_DIR`                              | no       | Default `/data`                                                                   |
 | `PORT`                                  | no       | Default `3000`                                                                    |
+| `OFFICE2PDF_BIN`                        | no       | PowerPoint converter, default `office2pdf` (found on `PATH`)                      |
+| `OFFICE2PDF_FONTS`                      | no       | Font folder for the converter, default `/usr/share/fonts/truetype/crosextra`      |
 
 ## Uploads
 

@@ -12,10 +12,26 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN pnpm build
 
+FROM node:24-slim AS office2pdf
+ARG OFFICE2PDF_VERSION=v0.11.1
+ARG OFFICE2PDF_SHA256=a99b9531af337dd6c8ca4f543056c4aab9076cd4ce2356cbc2478438e6519dd8
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+RUN name=office2pdf-${OFFICE2PDF_VERSION}-x86_64-unknown-linux-musl \
+ && curl -fsSLo /tmp/o2p.tar.gz https://github.com/developer0hye/office2pdf/releases/download/${OFFICE2PDF_VERSION}/${name}.tar.gz \
+ && echo "${OFFICE2PDF_SHA256}  /tmp/o2p.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/o2p.tar.gz -C /tmp \
+ && install -m 0755 /tmp/${name}/office2pdf /office2pdf
+
 FROM node:24-slim AS runtime
 LABEL org.opencontainers.image.source="https://github.com/DiegoHeer/deckview"
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends fonts-crosextra-carlito fonts-crosextra-caladea \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=office2pdf /office2pdf /usr/local/bin/office2pdf
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
