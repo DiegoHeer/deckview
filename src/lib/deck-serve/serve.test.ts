@@ -83,6 +83,35 @@ describe("serveDeckFile", () => {
     }
   });
 
+  it("gives a folder's index page a base for its relative links", async () => {
+    const zip = makeZip([
+      { name: "index.html", data: "<p>x</p>" },
+      { name: "my sub/index.html", data: "<head></head><p>sub</p>" },
+    ]);
+    const { version } = await upload("a.zip", zip);
+    const token = signDeckToken(version.id, secret);
+    const body = await get(version.id, ["my sub"]).text();
+    expect(body).toContain(`<head><base href="/d/${token}/my%20sub/">`);
+    const direct = await get(version.id, ["my sub", "index.html"]).text();
+    expect(direct).not.toContain("<base");
+  });
+
+  it("passes a non-UTF-8 page through byte for byte", async () => {
+    const page = Buffer.from("<p>caf\xe9</p></body>", "latin1");
+    const { version } = await upload("a.html", page);
+    const res = get(version.id, ["index.html"]);
+    expect(res.headers.get("content-type")).toBe("text/html");
+    const bytes = Buffer.from(await res.arrayBuffer());
+    expect(bytes.subarray(0, 9)).toEqual(page.subarray(0, 9));
+  });
+
+  it("does not let a 404 be cached", async () => {
+    const { version } = await upload("a.html", Buffer.from("<p>x</p>"));
+    expect(get(version.id, ["nope.html"]).headers.get("cache-control")).toBe(
+      "no-store",
+    );
+  });
+
   it("has no site for a pptx version", async () => {
     const { version } = await upload("a.pptx", Buffer.from("pptx"));
     expect(get(version.id, ["index.html"]).status).toBe(404);

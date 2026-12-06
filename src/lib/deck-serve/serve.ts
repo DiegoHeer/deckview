@@ -1,3 +1,4 @@
+import { isUtf8 } from "node:buffer";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Db } from "@/db/client";
@@ -5,7 +6,7 @@ import { getVersion } from "@/db/decks";
 import { dataDir } from "@/lib/data-dir";
 import { verifyDeckToken } from "@/lib/deck-token";
 import { contentTypeFor, isHtml } from "./content-type";
-import { injectNavScript } from "./inject";
+import { injectBase, injectNavScript } from "./inject";
 import { NAV_SCRIPT } from "./nav-script";
 import { resolveDeckFile } from "./resolve";
 
@@ -34,12 +35,27 @@ export function serveDeckFile(
   const siteDir = join(dataDir(), dirname(version.filePath), "site");
   const file = resolveDeckFile(siteDir, segments);
   if (!file) return notFound();
-  if (!isHtml(file)) return send(readFileSync(file), contentTypeFor(file));
-  const html = readFileSync(file, "utf8");
-  return send(
-    injectNavScript(html, `/d/${token}/__dv/nav.js`),
-    contentTypeFor(file),
-  );
+  const bytes = readFileSync(file);
+  if (!isHtml(file)) return send(bytes, contentTypeFor(file));
+
+  const base = `/d/${token}/`;
+  // A folder's index.html is served at a URL without a trailing slash (Next
+  // strips it), so its relative links need a <base> that names the folder.
+  const folder =
+    file === join(siteDir, ...segments)
+      ? null
+      : `${base}${segments.map(encodeURIComponent).join("/")}/`;
+  return sendHtml(bytes, `${base}__dv/nav.js`, folder);
+}
+
+// Works on the raw bytes (latin1 maps each byte to one char), so a page in
+// another charset than UTF-8 reaches the browser unchanged.
+function sendHtml(bytes: Buffer, navSrc: string, base: string | null) {
+  let html = bytes.toString("latin1");
+  if (base) html = injectBase(html, base);
+  html = injectNavScript(html, navSrc);
+  const type = isUtf8(bytes) ? "text/html; charset=utf-8" : "text/html";
+  return send(Buffer.from(html, "latin1"), type);
 }
 
 function send(body: BodyInit, contentType: string, status = 200): Response {
@@ -50,5 +66,7 @@ function send(body: BodyInit, contentType: string, status = 200): Response {
 }
 
 function notFound(): Response {
-  return send("Not found", "text/plain; charset=utf-8", 404);
+  const res = send("Not found", "text/plain; charset=utf-8", 404);
+  res.headers.set("cache-control", "no-store");
+  return res;
 }
