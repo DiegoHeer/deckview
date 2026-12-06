@@ -27,12 +27,13 @@ export function OldVersionBanner({ data }: { data: ViewerData }) {
 
   return (
     <div className="vbanner">
+      <span className="vdot" aria-hidden="true" />
       <span>{oldVersionText(shown, current)}</span>
       <span>
         {access === "owner" && (
           <>
             <button type="button" disabled={pending} onClick={restore}>
-              Make v{shown} current
+              Make current
             </button>
             {" · "}
           </>

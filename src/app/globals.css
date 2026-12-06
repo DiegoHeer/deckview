@@ -368,15 +368,17 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    gap: 6px;
     margin: 0 max(12px, 2vw);
-    padding: 8px 12px;
-    border-radius: 6px;
-    background: var(--warns);
-    color: var(--warn);
-    font-size: 13px;
-    transition: opacity 0.25s;
+    padding: 2px 0 4px;
+    color: var(--mu);
+    font-size: 12px;
+  }
+  .vdot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--warn);
   }
   .vbanner button {
     color: var(--ink);
@@ -486,11 +488,7 @@
     left: 0;
   }
   .vroot.fs .vbanner {
-    position: absolute;
-    top: 58px;
-    right: 0;
-    left: 0;
-    z-index: 5;
+    display: none;
   }
   .vroot.fs .vbar {
     top: 0;
@@ -504,8 +502,7 @@
     cursor: none;
   }
   .vroot.fs.idle .vbar,
-  .vroot.fs.idle .vfoot,
-  .vroot.fs.idle .vbanner {
+  .vroot.fs.idle .vfoot {
     opacity: 0;
     pointer-events: none;
   }

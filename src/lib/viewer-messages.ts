@@ -16,7 +16,7 @@ export function versionLabel(v: ViewerVersion, current: number): string {
 }
 
 export function oldVersionText(shown: number, current: number): string {
-  return `You are looking at v${shown}. Links still show v${current}.`;
+  return `Older version (v${shown}). Links show v${current}.`;
 }
 
 export function restoredText(from: number, to: number): string {
