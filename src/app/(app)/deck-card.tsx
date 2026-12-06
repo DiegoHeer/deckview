@@ -4,6 +4,7 @@ import { Icon } from "@/components/icon";
 import { useUpload } from "@/components/upload/upload-provider";
 import type { WorkspaceDeck } from "@/db/decks";
 import { formatWhen } from "@/lib/format";
+import { DeckMenu } from "./deck-menu";
 
 export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
   const { pick, dropDeckId } = useUpload();
@@ -49,6 +50,7 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
           >
             <Icon name="up" />
           </button>
+          <DeckMenu deck={deck} />
         </div>
       )}
       <div className="grid aspect-video place-items-center border-b border-bd bg-sf2 font-mono text-sm tracking-widest text-mu">
