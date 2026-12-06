@@ -23,16 +23,26 @@ export function HeaderSearch() {
     return () => document.removeEventListener("keydown", focusOnShortcut);
   }, []);
 
-  function search(next: string) {
+  const urlFor = (text: string) =>
+    text ? `/?q=${encodeURIComponent(text)}` : "/";
+
+  // On the workspace each key only changes the URL; the list filters in the
+  // browser. Elsewhere Enter goes to the workspace, once.
+  function type(next: string) {
     setValue(next);
-    const url = next ? `/?q=${encodeURIComponent(next)}` : "/";
-    // On the workspace only the URL changes; the list filters in the browser.
-    if (pathname === "/") window.history.replaceState(null, "", url);
-    else router.push(url);
+    if (pathname === "/") window.history.replaceState(null, "", urlFor(next));
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (pathname !== "/") router.push(urlFor(value));
   }
 
   return (
-    <label className="relative w-full max-w-[360px] max-[640px]:hidden">
+    <form
+      onSubmit={submit}
+      className="relative w-full max-w-[360px] max-[640px]:hidden"
+    >
       <span className="absolute top-2.5 left-2.5 text-mu">
         <Icon name="search" />
       </span>
@@ -44,11 +54,11 @@ export function HeaderSearch() {
         aria-label="Search decks"
         title="Search by deck name"
         value={value}
-        onChange={(e) => search(e.target.value)}
+        onChange={(e) => type(e.target.value)}
       />
       <kbd className="absolute top-2 right-2 rounded border border-bd px-1.5 font-mono text-xs text-mu">
         ⌘K
       </kbd>
-    </label>
+    </form>
   );
 }

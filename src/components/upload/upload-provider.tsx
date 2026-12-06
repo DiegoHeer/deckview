@@ -23,6 +23,8 @@ export type UploadTarget = {
 
 type Progress = { name: string; loaded: number; total: number };
 
+const FALLBACK_ERROR = "Upload failed. Try again.";
+
 type UploadApi = {
   pick: (target?: UploadTarget) => void;
   upload: (files: File[], target?: UploadTarget) => void;
@@ -73,10 +75,16 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const upload = useCallback(
     (files: File[], target?: UploadTarget) => {
       queue.current = queue.current.then(async () => {
-        for (const file of files) await uploadOne(file, target);
+        for (const file of files) {
+          // A crash in one upload must not stop the files after it.
+          await uploadOne(file, target).catch(() => {
+            setProgress(null);
+            show(FALLBACK_ERROR, true);
+          });
+        }
       });
     },
-    [uploadOne],
+    [uploadOne, show],
   );
 
   const pick = useCallback((target?: UploadTarget) => {
@@ -104,9 +112,11 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
           e.target.value = "";
         }}
       />
-      {pathname === "/" && (
-        <DropOverlay onDrop={upload} onHoverDeck={setDropDeckId} />
-      )}
+      <DropOverlay
+        enabled={pathname === "/"}
+        onDrop={upload}
+        onHoverDeck={setDropDeckId}
+      />
       {progress && <ProgressPanel progress={progress} />}
     </UploadContext>
   );

@@ -21,10 +21,14 @@ function targetUnder(node: EventTarget | null): UploadTarget | undefined {
 const hasFiles = (e: DragEvent) =>
   e.dataTransfer?.types.includes("Files") ?? false;
 
+// Off the workspace (enabled false) a drop does nothing, but the browser
+// still must not open the file and leave DeckView.
 export function DropOverlay({
+  enabled,
   onDrop,
   onHoverDeck,
 }: {
+  enabled: boolean;
   onDrop: (files: File[], target?: UploadTarget) => void;
   onHoverDeck: (deckId: string | null) => void;
 }) {
@@ -38,26 +42,26 @@ export function DropOverlay({
       onHoverDeck(null);
     };
     const enter = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
+      if (!enabled || !hasFiles(e)) return;
       depth.current += 1;
       setVisible(true);
     };
     const leave = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
+      if (!enabled || !hasFiles(e)) return;
       depth.current = Math.max(0, depth.current - 1);
       if (depth.current === 0) reset();
     };
     const over = (e: DragEvent) => {
       if (!hasFiles(e)) return;
       e.preventDefault();
-      onHoverDeck(targetUnder(e.target)?.deckId ?? null);
+      if (enabled) onHoverDeck(targetUnder(e.target)?.deckId ?? null);
     };
     const drop = (e: DragEvent) => {
+      reset();
       const files = Array.from(e.dataTransfer?.files ?? []);
       if (files.length === 0) return;
       e.preventDefault();
-      reset();
-      onDrop(files, targetUnder(e.target));
+      if (enabled) onDrop(files, targetUnder(e.target));
     };
     document.addEventListener("dragenter", enter);
     document.addEventListener("dragleave", leave);
@@ -69,7 +73,7 @@ export function DropOverlay({
       document.removeEventListener("dragover", over);
       document.removeEventListener("drop", drop);
     };
-  }, [onDrop, onHoverDeck]);
+  }, [enabled, onDrop, onHoverDeck]);
 
   if (!visible) return null;
   return (

@@ -14,6 +14,12 @@ describe("checkFile", () => {
     );
   });
 
+  it("never says the size equals the limit", () => {
+    expect(checkFile({ name: "a.html", size: 26_214_401 })).toBe(
+      "a.html is 26 MB. The limit is 25 MB.",
+    );
+  });
+
   it("accepts a file of exactly 25 MB", () => {
     expect(checkFile({ name: "ok.zip", size: 26_214_400 })).toBeNull();
   });

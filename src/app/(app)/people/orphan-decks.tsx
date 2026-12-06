@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { LocalTime } from "@/components/local-time";
 import { useNotify } from "@/components/toast";
 import type { OrphanDeck } from "@/db/decks";
 import type { Person } from "@/db/people";
 import { deleteConfirmText } from "@/lib/deck-messages";
-import { formatWhen } from "@/lib/format";
 import type { ActionResult } from "@/lib/people-messages";
 import { deleteOrphan, giveOrphan } from "./actions";
 
@@ -56,9 +56,7 @@ function OrphanRow({ deck, people }: { deck: OrphanDeck; people: Person[] }) {
         <span className="truncate text-sm font-medium">{deck.title}</span>
         <span className="font-mono text-xs text-mu">
           {deck.kind.toUpperCase()} · v{deck.version} ·{" "}
-          <span suppressHydrationWarning>
-            {formatWhen(deck.updatedAt, new Date())}
-          </span>
+          <LocalTime date={deck.updatedAt} />
         </span>
       </span>
       <select

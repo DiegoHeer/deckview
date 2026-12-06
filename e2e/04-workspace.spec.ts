@@ -70,6 +70,41 @@ test("search filters the cards by title", async ({ page }) => {
   await expect(page.getByText("No decks match “zzz”")).toBeVisible();
 });
 
+test("search from another page goes to the workspace on Enter", async ({
+  page,
+}) => {
+  await page.goto("/people");
+  const search = page.getByRole("searchbox", { name: "Search decks" });
+  await search.fill("hiring");
+  await expect(page).toHaveURL(/\/people$/);
+  await search.press("Enter");
+  await expect(page).toHaveURL(/\/\?q=hiring$/);
+  await expect(cards(page)).toHaveCount(1);
+});
+
+test("cards show the time in the browser's time zone", async ({ page }) => {
+  await expect(card(page, "KVE pitch")).toContainText(
+    /just now|today \d\d:\d\d/,
+  );
+});
+
+test("a file dropped off the workspace is not opened", async ({ page }) => {
+  await page.goto("/people");
+  const blocked = await page.evaluate(() => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File(["x"], "x.html", { type: "text/html" }));
+    const drop = new DragEvent("drop", {
+      dataTransfer,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.body.dispatchEvent(drop);
+    return drop.defaultPrevented;
+  });
+  expect(blocked).toBe(true);
+  await expect(page).toHaveURL(/\/people$/);
+});
+
 test("Name sorts the cards A to Z", async ({ page }) => {
   await page.getByRole("button", { name: "Name", exact: true }).click();
   await expect(cards(page).first()).toHaveAccessibleName("big");

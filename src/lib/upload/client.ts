@@ -11,7 +11,8 @@ export type UploadResult =
 export function checkFile(file: { name: string; size: number }): string | null {
   if (!kindFromName(file.name)) return "Only .html, .zip or .pptx files";
   if (file.size > MAX_UPLOAD_BYTES) {
-    const mb = Math.round(file.size / 1_048_576);
+    // Rounded up, so a file over the limit never reads "25 MB".
+    const mb = Math.ceil(file.size / 1_048_576);
     return `${file.name} is ${mb} MB. The limit is 25 MB.`;
   }
   return null;

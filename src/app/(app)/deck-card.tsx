@@ -1,9 +1,9 @@
 "use client";
 
 import { Icon } from "@/components/icon";
+import { LocalTime } from "@/components/local-time";
 import { useUpload } from "@/components/upload/upload-provider";
 import type { WorkspaceDeck } from "@/db/decks";
-import { formatWhen } from "@/lib/format";
 import { DeckMenu } from "./deck-menu";
 
 export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
@@ -62,12 +62,7 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
           <span className="truncate font-mono text-xs text-mu">
             {kind} ·{" "}
             {deck.access === "owner" ? (
-              <time
-                dateTime={deck.updatedAt.toISOString()}
-                suppressHydrationWarning
-              >
-                {formatWhen(deck.updatedAt, new Date())}
-              </time>
+              <LocalTime date={deck.updatedAt} />
             ) : (
               `from ${deck.ownerName ?? "someone removed"}`
             )}

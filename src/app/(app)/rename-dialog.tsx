@@ -33,6 +33,7 @@ export function RenameDialog({
 
   function save(e: FormEvent) {
     e.preventDefault();
+    if (pending) return;
     startTransition(async () => {
       const result = await renameDeckAction(deckId, value);
       if (!result.ok) return setError(result.error);
