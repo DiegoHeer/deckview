@@ -34,9 +34,7 @@ describe("viewer messages", () => {
   });
 
   it("explains an old version and a restore", () => {
-    expect(oldVersionText(1, 3)).toBe(
-      "You are looking at v1. Links still show v3.",
-    );
+    expect(oldVersionText(1, 3)).toBe("Older version (v1). Links show v3.");
     expect(restoredText(1, 3)).toBe("v1 restored as v3");
   });
 });

@@ -129,25 +129,20 @@ test("an old version can be viewed and made current", async () => {
   await chip.click();
   await page.getByRole("menuitem", { name: /^v1/ }).click();
   await page.waitForURL(`**/decks/${deckId}?v=1`);
-  await expect(
-    page.getByText("You are looking at v1. Links still show v2."),
-  ).toBeVisible();
+  const notice = page.getByText("Older version (v1). Links show v2.");
+  await expect(notice).toBeVisible();
 
-  // In full screen the banner floats over the deck instead of pushing it down.
   await page.locator("body").press("f");
   await expect(page.locator(".vroot")).toHaveClass(/\bfs\b/);
-  const viewport = page.viewportSize();
-  const box = await stage().boundingBox();
-  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
-    (viewport?.height ?? 0) + 1,
-  );
+  await expect(notice).toBeHidden();
   await page.locator("body").press("Escape");
   await expect(page.locator(".vroot")).not.toHaveClass(/\bfs\b/);
+  await expect(notice).toBeVisible();
 
-  await page.getByRole("button", { name: "Make v1 current" }).click();
+  await page.getByRole("button", { name: "Make current" }).click();
   await expect(page.getByText("v1 restored as v3")).toBeVisible();
   await expect(page.getByRole("button", { name: "v3 ▾" })).toBeVisible();
-  await expect(page.getByText(/You are looking at/)).toHaveCount(0);
+  await expect(page.getByText(/Older version/)).toHaveCount(0);
 });
 
 test("relative assets in a zip deck load", async () => {
