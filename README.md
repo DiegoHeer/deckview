@@ -5,8 +5,9 @@ Self-hosted, one Docker container, sign-in with your own SSO.
 
 **Status:** early. You can sign in with OIDC: the first person becomes the admin, and
 everyone after that must be invited. The admin invites people, changes roles and removes
-people on the People page. Decks can be uploaded through the API (see Uploads); the
-workspace screens come next.
+people on the People page. You can upload decks (button or drag and drop), add versions,
+rename and delete them; the admin gives the decks of a removed person to someone else.
+Viewing and sharing decks come next.
 
 ## Quickstart
 
