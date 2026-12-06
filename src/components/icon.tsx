@@ -20,6 +20,12 @@ const PATHS = {
       <circle cx="12.5" cy="8" r=".6" />
     </>
   ),
+  back: <path d="M13 8H3M7 4L3 8l4 4" />,
+  dl: <path d="M8 2.5v8M5 7.5l3 3 3-3M2.5 13.5h11" />,
+  full: <path d="M2.5 6V2.5H6M13.5 6V2.5H10M2.5 10v3.5H6M13.5 10v3.5H10" />,
+  l: <path d="M10 3L5 8l5 5" />,
+  r: <path d="M6 3l5 5-5 5" />,
+  check: <path d="M3 8.5l3 3 7-7" />,
 };
 
 export function Icon({
