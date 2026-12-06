@@ -2,6 +2,7 @@ import {
   chmodSync,
   existsSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -105,6 +106,32 @@ describe("makeConvertPptx", () => {
 
   it("fails when the converter writes no pdf", async () => {
     expect(await codeOf(() => convert("exit 0"))).toBe("pptx_broken");
+  });
+
+  it("blames the server when the converter is missing", async () => {
+    const run = makeConvertPptx({
+      bin: join(dir, "missing"),
+      fonts: dir,
+      timeoutMs: 5000,
+    });
+    expect(
+      await codeOf(() => run(join(dir, "in.pptx"), join(dir, "out.pdf"))),
+    ).toBe("server_error");
+  });
+
+  it("runs at most two conversions at once", async () => {
+    const log = join(dir, "log");
+    const body = `echo start >> "${log}"; sleep 0.3; echo end >> "${log}"; printf "%%PDF" > "$3"`;
+    const run = makeConvertPptx({
+      bin: fakeBin(body),
+      fonts: dir,
+      timeoutMs: 5000,
+    });
+    await Promise.all(
+      [1, 2, 3].map((n) => run(join(dir, "in.pptx"), join(dir, `out${n}.pdf`))),
+    );
+    const lines = readFileSync(log, "utf8").trim().split("\n");
+    expect(lines.slice(0, 3)).toEqual(["start", "start", "end"]);
   });
 
   it("stops a converter that hangs", async () => {

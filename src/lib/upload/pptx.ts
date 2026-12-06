@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { type ExecFileException, execFile } from "node:child_process";
 import { statSync } from "node:fs";
 import {
   strFromU8,
@@ -14,6 +14,10 @@ const THEME = /^ppt\/theme\/theme\d+\.xml$/;
 const EXTRA_SCHEMES = /<a:extraClrSchemeLst>[\s\S]*?<\/a:extraClrSchemeLst>/g;
 const DEFAULT_FONTS = "/usr/share/fonts/truetype/crosextra";
 const TIMEOUT_MS = 60_000;
+const MAX_RUNNING = 2;
+
+let running = 0;
+const waiting: (() => void)[] = [];
 
 export type ConvertPptx = (
   inputPath: string,
@@ -42,23 +46,30 @@ export function makeConvertPptx(options: {
 }): ConvertPptx {
   const { bin, fonts, timeoutMs } = options;
   return (inputPath, outputPdf) =>
-    new Promise((done, fail) => {
-      const args = [inputPath, "-o", outputPdf, "--font-path", fonts];
-      const settings = {
-        timeout: timeoutMs,
-        killSignal: "SIGKILL" as const,
-        maxBuffer: 10 * 1024 * 1024,
-      };
-      execFile(bin, args, settings, (error, _stdout, stderr) => {
-        if (!error && hasContent(outputPdf)) return done();
-        console.error(
-          "office2pdf failed:",
-          error?.message ?? "no pdf written",
-          String(stderr).slice(-500),
-        );
-        fail(new UploadError("pptx_broken"));
-      });
-    });
+    oneOfFew(
+      () =>
+        new Promise((done, fail) => {
+          const args = [inputPath, "-o", outputPdf, "--font-path", fonts];
+          const settings = {
+            timeout: timeoutMs,
+            killSignal: "SIGKILL" as const,
+            maxBuffer: 10 * 1024 * 1024,
+          };
+          execFile(bin, args, settings, (error, _stdout, stderr) => {
+            if (!error && hasContent(outputPdf)) return done();
+            console.error(
+              "office2pdf failed:",
+              error?.message ?? "no pdf written",
+              String(stderr).slice(-500),
+            );
+            fail(
+              new UploadError(
+                cannotStart(error) ? "server_error" : "pptx_broken",
+              ),
+            );
+          });
+        }),
+    );
 }
 
 export const convertPptx: ConvertPptx = (inputPath, outputPdf) =>
@@ -86,6 +97,23 @@ function withinLimits() {
 function stripExtraSchemes(xml: Uint8Array): Uint8Array {
   const text = strFromU8(xml, true);
   return strToU8(text.replace(EXTRA_SCHEMES, "<a:extraClrSchemeLst/>"), true);
+}
+
+// Each conversion can take a CPU core for up to a minute.
+async function oneOfFew<T>(task: () => Promise<T>): Promise<T> {
+  if (running >= MAX_RUNNING) await new Promise<void>((go) => waiting.push(go));
+  running += 1;
+  try {
+    return await task();
+  } finally {
+    running -= 1;
+    waiting.shift()?.();
+  }
+}
+
+// A missing or unusable binary is our fault, not the file's.
+function cannotStart(error: ExecFileException | null): boolean {
+  return error?.code === "ENOENT" || error?.code === "EACCES";
 }
 
 function hasContent(path: string): boolean {
