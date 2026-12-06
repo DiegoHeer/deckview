@@ -1,0 +1,147 @@
+import { expect, type Frame, type Page, test } from "@playwright/test";
+import { NAV_SCRIPT } from "../src/lib/deck-serve/nav-script";
+
+// The nav script on its own, in a sandboxed iframe like the viewer uses.
+// No server needed: the page is built with setContent.
+
+type TestWindow = Window & {
+  messages: { type: string }[];
+  log: string[];
+  Reveal: { calls: string[] };
+};
+
+const deckLog = `
+  window.log = [];
+  document.addEventListener("keydown", (e) => log.push(e.key + ":" + e.keyCode));
+  document.addEventListener("click", () => log.push("click"));
+`;
+
+async function openDeck(page: Page, body: string, head = ""): Promise<Frame> {
+  const deck = `<html><head><script>${deckLog}${head}</script></head>
+    <body style="margin:0;height:100vh">${body}<script>${NAV_SCRIPT}</script></body></html>`;
+  await page.setContent(`<html><body style="margin:0">
+    <iframe id="deck" sandbox="allow-scripts" style="border:0;width:600px;height:400px"></iframe>
+    <script>
+      window.messages = [];
+      addEventListener("message", (e) => messages.push(e.data));
+    </script></body></html>`);
+  await page.evaluate((html) => {
+    (document.getElementById("deck") as HTMLIFrameElement).srcdoc = html;
+  }, deck);
+  const frame = page.frames()[1];
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as unknown as TestWindow).messages.length),
+    )
+    .toBeGreaterThan(0);
+  return frame;
+}
+
+const navigate = (page: Page, dir: "next" | "prev") =>
+  page.evaluate(
+    (d) =>
+      (
+        document.getElementById("deck") as HTMLIFrameElement
+      ).contentWindow?.postMessage({ type: "dv:nav", dir: d }, "*"),
+    dir,
+  );
+
+const deckLogOf = (frame: Frame) =>
+  frame.evaluate(() => (window as unknown as TestWindow).log);
+const keyMessages = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as TestWindow).messages.filter(
+      (m) => m.type === "dv:key",
+    ),
+  );
+
+test("dv:nav sends arrow keys with a keyCode", async ({ page }) => {
+  const frame = await openDeck(page, "<p>deck</p>");
+  await navigate(page, "next");
+  await navigate(page, "prev");
+  await expect
+    .poll(() => deckLogOf(frame))
+    .toEqual(["ArrowRight:39", "ArrowLeft:37"]);
+});
+
+test("dv:nav drives reveal.js through its API", async ({ page }) => {
+  const reveal = `window.Reveal = { calls: [], next() { this.calls.push("next"); },
+    prev() { this.calls.push("prev"); }, on() {} };`;
+  const frame = await openDeck(page, "<p>deck</p>", reveal);
+  await navigate(page, "next");
+  await expect
+    .poll(() =>
+      frame.evaluate(() => (window as unknown as TestWindow).Reveal.calls),
+    )
+    .toEqual(["next"]);
+  expect(await deckLogOf(frame)).toEqual([]);
+});
+
+test("typing f in a form field does not ask for full screen", async ({
+  page,
+}) => {
+  const frame = await openDeck(page, '<input id="name">');
+  await frame.locator("#name").press("f");
+  await frame.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await page.keyboard.press("Control+f");
+  expect(await keyMessages(page)).toEqual([]);
+  await page.keyboard.press("f");
+  await expect
+    .poll(() => keyMessages(page))
+    .toEqual([{ type: "dv:key", key: "f" }]);
+});
+
+test.describe("touch", () => {
+  test.use({ hasTouch: true });
+
+  test("a tap on the deck's own clickable item reaches it", async ({
+    page,
+  }) => {
+    const frame = await openDeck(
+      page,
+      '<div id="chart" onclick="log.push(\'chart\')" style="position:absolute;right:0;width:100px;height:100px"></div>',
+    );
+    await page.touchscreen.tap(560, 50);
+    await expect.poll(() => deckLogOf(frame)).toContain("chart");
+    expect(await deckLogOf(frame)).not.toContain("ArrowRight:39");
+  });
+
+  test("a tap on the right edge moves one slide and sends no click", async ({
+    page,
+  }) => {
+    const frame = await openDeck(page, "<p>deck</p>");
+    await page.touchscreen.tap(560, 200);
+    await expect.poll(() => deckLogOf(frame)).toEqual(["ArrowRight:39"]);
+  });
+
+  test("a swipe on a reveal.js deck is left to reveal.js", async ({ page }) => {
+    const reveal = `window.Reveal = { calls: [], next() { this.calls.push("next"); },
+      prev() { this.calls.push("prev"); }, on() {} };`;
+    const frame = await openDeck(page, "<p>deck</p>", reveal);
+    await frame.evaluate(() => {
+      const touch = (x: number) =>
+        new Touch({
+          identifier: 1,
+          target: document.body,
+          clientX: x,
+          clientY: 200,
+        });
+      document.dispatchEvent(
+        new TouchEvent("touchstart", { touches: [touch(400)], bubbles: true }),
+      );
+      document.dispatchEvent(
+        new TouchEvent("touchend", {
+          changedTouches: [touch(100)],
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    expect(
+      await frame.evaluate(
+        () => (window as unknown as TestWindow).Reveal.calls,
+      ),
+    ).toEqual([]);
+    expect(await deckLogOf(frame)).toEqual([]);
+  });
+});

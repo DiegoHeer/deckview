@@ -43,6 +43,14 @@ export type WorkspaceDeck = {
   shareCount: number;
 };
 
+export type ViewerVersion = {
+  number: number;
+  note: string | null;
+  sizeBytes: number;
+  createdAt: Date;
+  uploaderName: string | null;
+};
+
 export type OrphanDeck = {
   id: string;
   title: string;
@@ -128,6 +136,7 @@ export function restoreVersion(
       originalName: source.originalName,
       sizeBytes: source.sizeBytes,
       sha256: source.sha256,
+      note: `Restored from v${source.number}`,
       restoredFrom: source.id,
     }));
   });
@@ -135,6 +144,14 @@ export function restoreVersion(
 
 export function getDeck(db: Db, deckId: string): Deck | undefined {
   return db.select().from(deck).where(eq(deck.id, deckId)).get();
+}
+
+export function getVersion(db: Db, versionId: string): DeckVersion | undefined {
+  return db
+    .select()
+    .from(deckVersion)
+    .where(eq(deckVersion.id, versionId))
+    .get();
 }
 
 export function currentVersion(
@@ -154,6 +171,24 @@ export function listVersions(db: Db, deckId: string): DeckVersion[] {
   return db
     .select()
     .from(deckVersion)
+    .where(eq(deckVersion.deckId, deckId))
+    .orderBy(desc(deckVersion.number))
+    .all();
+}
+
+export function listViewerVersions(db: Db, deckId: string): ViewerVersion[] {
+  return db
+    .select({
+      number: deckVersion.number,
+      note: deckVersion.note,
+      sizeBytes: deckVersion.sizeBytes,
+      createdAt: deckVersion.createdAt,
+      uploaderName: sql<
+        string | null
+      >`coalesce(nullif(${user.name}, ''), ${user.email})`,
+    })
+    .from(deckVersion)
+    .leftJoin(user, eq(user.id, deckVersion.uploadedBy))
     .where(eq(deckVersion.deckId, deckId))
     .orderBy(desc(deckVersion.number))
     .all();

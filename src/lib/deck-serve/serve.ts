@@ -1,0 +1,72 @@
+import { isUtf8 } from "node:buffer";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import type { Db } from "@/db/client";
+import { getVersion } from "@/db/decks";
+import { dataDir } from "@/lib/data-dir";
+import { verifyDeckToken } from "@/lib/deck-token";
+import { contentTypeFor, isHtml } from "./content-type";
+import { injectBase, injectNavScript } from "./inject";
+import { NAV_SCRIPT } from "./nav-script";
+import { resolveDeckFile } from "./resolve";
+
+// The deck runs in an opaque origin: it cannot read app cookies or call the app.
+export const DECK_HEADERS: Record<string, string> = {
+  "content-security-policy": "sandbox allow-scripts allow-popups allow-forms",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "cache-control": "private, max-age=3600",
+};
+
+export function serveDeckFile(
+  db: Db,
+  secret: string,
+  token: string,
+  segments: string[],
+  now?: number,
+): Response {
+  const versionId = verifyDeckToken(token, secret, now);
+  const version = versionId ? getVersion(db, versionId) : undefined;
+  if (!version) return notFound();
+  if (segments.join("/") === "__dv/nav.js") {
+    return send(NAV_SCRIPT, contentTypeFor("nav.js"));
+  }
+
+  const siteDir = join(dataDir(), dirname(version.filePath), "site");
+  const file = resolveDeckFile(siteDir, segments);
+  if (!file) return notFound();
+  const bytes = readFileSync(file);
+  if (!isHtml(file)) return send(bytes, contentTypeFor(file));
+
+  const base = `/d/${token}/`;
+  // A folder's index.html is served at a URL without a trailing slash (Next
+  // strips it), so its relative links need a <base> that names the folder.
+  const folder =
+    file === join(siteDir, ...segments)
+      ? null
+      : `${base}${segments.map(encodeURIComponent).join("/")}/`;
+  return sendHtml(bytes, `${base}__dv/nav.js`, folder);
+}
+
+// Works on the raw bytes (latin1 maps each byte to one char), so a page in
+// another charset than UTF-8 reaches the browser unchanged.
+function sendHtml(bytes: Buffer, navSrc: string, base: string | null) {
+  let html = bytes.toString("latin1");
+  if (base) html = injectBase(html, base);
+  html = injectNavScript(html, navSrc);
+  const type = isUtf8(bytes) ? "text/html; charset=utf-8" : "text/html";
+  return send(Buffer.from(html, "latin1"), type);
+}
+
+function send(body: BodyInit, contentType: string, status = 200): Response {
+  return new Response(body, {
+    status,
+    headers: { ...DECK_HEADERS, "content-type": contentType },
+  });
+}
+
+function notFound(): Response {
+  const res = send("Not found", "text/plain; charset=utf-8", 404);
+  res.headers.set("cache-control", "no-store");
+  return res;
+}
