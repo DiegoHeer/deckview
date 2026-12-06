@@ -4,16 +4,24 @@ export const NAV_SCRIPT = `(() => {
   if (parent === window) return;
   const post = (message) => parent.postMessage(message, "*");
 
+  const KEY_CODES = { ArrowRight: 39, ArrowLeft: 37 };
   const press = (key) => {
     const target = document.activeElement || document.body;
     for (const type of ["keydown", "keyup"]) {
-      target.dispatchEvent(
-        new KeyboardEvent(type, { key, code: key, bubbles: true, cancelable: true }),
-      );
+      const event = new KeyboardEvent(type, { key, code: key, bubbles: true, cancelable: true });
+      // Older deck libraries read keyCode/which, which the constructor leaves at 0.
+      for (const name of ["keyCode", "which"]) {
+        Object.defineProperty(event, name, { get: () => KEY_CODES[key] });
+      }
+      target.dispatchEvent(event);
     }
   };
-  const next = () => press("ArrowRight");
-  const prev = () => press("ArrowLeft");
+  const reveal = () => {
+    const r = window.Reveal;
+    return r && typeof r.next === "function" ? r : null;
+  };
+  const next = () => (reveal() ? reveal().next() : press("ArrowRight"));
+  const prev = () => (reveal() ? reveal().prev() : press("ArrowLeft"));
 
   window.addEventListener("message", (event) => {
     if (event.source !== parent) return;
@@ -42,8 +50,12 @@ export const NAV_SCRIPT = `(() => {
     }
   });
 
+  const isEditable = (el) =>
+    el instanceof Element &&
+    (el.closest("input, textarea, select") !== null || el.isContentEditable);
   document.addEventListener("keydown", (event) => {
-    if (!event.isTrusted) return;
+    if (!event.isTrusted || isEditable(event.target)) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === "f" || event.key === "F") post({ type: "dv:key", key: "f" });
     if (event.key === "Escape") post({ type: "dv:key", key: "Escape" });
   });
@@ -57,7 +69,11 @@ export const NAV_SCRIPT = `(() => {
     post({ type: "dv:move" });
   });
 
-  const INTERACTIVE = "a, button, input, select, textarea, label, [role=button], [contenteditable]";
+  const INTERACTIVE = [
+    "a", "button", "input", "select", "textarea", "label", "summary", "details",
+    "video", "audio", "canvas", "iframe", "[onclick]", "[tabindex]",
+    "[role=button]", "[role=link]", "[contenteditable]",
+  ].join(", ");
   let start = null;
   document.addEventListener("touchstart", (event) => {
     const touch = event.touches.length === 1 ? event.touches[0] : null;
@@ -71,6 +87,8 @@ export const NAV_SCRIPT = `(() => {
     const target = start.target;
     start = null;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      // reveal.js swipes on its own; a second move here would skip a slide.
+      if (reveal()) return;
       event.preventDefault();
       dx < 0 ? next() : prev();
       return;
