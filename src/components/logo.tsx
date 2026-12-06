@@ -1,7 +1,13 @@
 import { useId } from "react";
 
 // "Lift, tight": three stacked cards. Colours come from the --lg*/--lf* tokens.
-export function Logo({ size }: { size: number }) {
+export function Logo({
+  size,
+  loading = false,
+}: {
+  size: number;
+  loading?: boolean;
+}) {
   const gradient = useId();
   return (
     <svg
@@ -9,7 +15,7 @@ export function Logo({ size }: { size: number }) {
       width={size}
       height={size}
       aria-hidden="true"
-      className="flex-none overflow-visible"
+      className={`flex-none overflow-visible${loading ? " logo-loading" : ""}`}
     >
       <defs>
         <linearGradient id={gradient} x1="0" y1="1" x2="0" y2="0">
@@ -24,6 +30,7 @@ export function Logo({ size }: { size: number }) {
         width="14"
         height="10"
         rx="2.4"
+        className="lg-back"
         style={{ fill: "var(--lg1)" }}
       />
       <rect
@@ -32,6 +39,7 @@ export function Logo({ size }: { size: number }) {
         width="19"
         height="12"
         rx="2.7"
+        className="lg-mid"
         style={{ fill: "var(--lg2)" }}
       />
       <rect
@@ -40,6 +48,7 @@ export function Logo({ size }: { size: number }) {
         width="24"
         height="14"
         rx="3"
+        className="lg-front"
         fill={`url(#${gradient})`}
       />
     </svg>

@@ -90,18 +90,20 @@ test("cards show the time in the browser's time zone", async ({ page }) => {
 
 test("a file dropped off the workspace is not opened", async ({ page }) => {
   await page.goto("/people");
-  const blocked = await page.evaluate(() => {
-    const dataTransfer = new DataTransfer();
-    dataTransfer.items.add(new File(["x"], "x.html", { type: "text/html" }));
-    const drop = new DragEvent("drop", {
-      dataTransfer,
-      bubbles: true,
-      cancelable: true,
+  const dropFile = () =>
+    page.evaluate(() => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File(["x"], "x.html", { type: "text/html" }));
+      const drop = new DragEvent("drop", {
+        dataTransfer,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.body.dispatchEvent(drop);
+      return drop.defaultPrevented;
     });
-    document.body.dispatchEvent(drop);
-    return drop.defaultPrevented;
-  });
-  expect(blocked).toBe(true);
+  // The listener is attached after hydration; poll instead of racing it.
+  await expect.poll(dropFile).toBe(true);
   await expect(page).toHaveURL(/\/people$/);
 });
 

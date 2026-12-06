@@ -1,0 +1,207 @@
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from "@playwright/test";
+import { makeZip } from "../src/lib/upload/test-zip";
+import { ADMIN, signIn } from "./helpers";
+
+test.describe.configure({ mode: "serial" });
+
+const SANDBOX = "allow-scripts allow-popups allow-forms";
+
+// Three slides on hashes #1–#3, a click counter, and a probe that tries to
+// reach the app from inside the sandbox.
+const DECK = `<!doctype html><html><head><title>Probe deck</title></head><body>
+<h1>Probe deck</h1><p id="probe"></p><p id="clicks">0</p>
+<script>
+  let n = 1;
+  addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" && n < 3) location.hash = "#" + ++n;
+    if (e.key === "ArrowLeft" && n > 1) location.hash = "#" + --n;
+  });
+  let clicks = 0;
+  addEventListener("click", () => { document.getElementById("clicks").textContent = String(++clicks); });
+  const out = [];
+  try { document.cookie; out.push("cookie-open"); } catch { out.push("cookie-blocked"); }
+  try { parent.document; out.push("parent-open"); } catch { out.push("parent-blocked"); }
+  fetch("/api/decks", { credentials: "include" })
+    .then(() => out.push("api-open"), () => out.push("api-blocked"))
+    .finally(() => { document.getElementById("probe").textContent = out.join(" "); });
+</script></body></html>`;
+
+let api: APIRequestContext;
+let page: Page;
+let deckId: string;
+
+async function upload(
+  name: string,
+  buffer: Buffer,
+  mimeType: string,
+  id?: string,
+) {
+  const path = id ? `/api/decks/${id}/versions` : "/api/decks";
+  const res = await api.post(path, {
+    multipart: { file: { name, mimeType, buffer } },
+  });
+  expect(res.ok()).toBe(true);
+  return (await res.json()).deckId as string;
+}
+
+const stage = () => page.locator(".stage");
+const deck = () => page.frameLocator(".stage iframe");
+
+test.beforeAll(async ({ browser }) => {
+  page = await browser.newPage();
+  await signIn(page, ADMIN);
+  api = page.request;
+  deckId = await upload("Probe deck.html", Buffer.from(DECK), "text/html");
+});
+
+test("a card opens the deck in a sandboxed frame", async () => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Probe deck" }).first().click();
+  await page.waitForURL(`**/decks/${deckId}`);
+  await expect(page.locator(".stage iframe")).toHaveAttribute(
+    "sandbox",
+    SANDBOX,
+  );
+  await expect(deck().locator("#probe")).toHaveText(
+    "cookie-blocked parent-blocked api-blocked",
+  );
+});
+
+test("keys and buttons move through the slides", async () => {
+  await page.locator("body").press("ArrowRight");
+  await expect(stage()).toHaveAttribute("data-slide-key", "#2");
+  await page.getByRole("button", { name: "Next slide" }).click();
+  await expect(stage()).toHaveAttribute("data-slide-key", "#3");
+  await page.getByRole("button", { name: "Previous slide" }).click();
+  await expect(stage()).toHaveAttribute("data-slide-key", "#2");
+});
+
+test("arrow keys in the version menu stay in the menu", async () => {
+  await page.getByRole("button", { name: "v1 ▾" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("PageDown");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  // From #2 one step back is #1; a key that leaked to the deck would give #2.
+  await page.locator("body").press("ArrowLeft");
+  await expect(stage()).toHaveAttribute("data-slide-key", "#1");
+  await page.locator("body").press("ArrowRight");
+  await expect(stage()).toHaveAttribute("data-slide-key", "#2");
+});
+
+test("a click in the deck closes the version menu", async () => {
+  await page.getByRole("button", { name: "v1 ▾" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await deck().locator("h1").click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+});
+
+test("deck files carry the sandbox header and the nav script", async () => {
+  const src = await page.locator(".stage iframe").getAttribute("src");
+  expect(src).toMatch(/^\/d\/[^/]+\/index\.html$/);
+  const res = await api.get(src ?? "");
+  expect(res.headers()["content-security-policy"]).toBe(`sandbox ${SANDBOX}`);
+  expect(await res.text()).toContain("__dv/nav.js");
+});
+
+test("F toggles full screen and Escape leaves it", async () => {
+  await page.locator("body").press("f");
+  await expect(page.locator(".vroot")).toHaveClass(/\bfs\b/);
+  await page.locator("body").press("Escape");
+  await expect(page.locator(".vroot")).not.toHaveClass(/\bfs\b/);
+});
+
+test("an old version can be viewed and made current", async () => {
+  await upload(
+    "Probe deck.html",
+    Buffer.from(DECK.replace("Probe deck</h1>", "v2</h1>")),
+    "text/html",
+    deckId,
+  );
+  await page.goto(`/decks/${deckId}`);
+  const chip = page.getByRole("button", { name: "v2 ▾" });
+  await chip.click();
+  await page.getByRole("menuitem", { name: /^v1/ }).click();
+  await page.waitForURL(`**/decks/${deckId}?v=1`);
+  await expect(
+    page.getByText("You are looking at v1. Links still show v2."),
+  ).toBeVisible();
+
+  // In full screen the banner floats over the deck instead of pushing it down.
+  await page.locator("body").press("f");
+  await expect(page.locator(".vroot")).toHaveClass(/\bfs\b/);
+  const viewport = page.viewportSize();
+  const box = await stage().boundingBox();
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+    (viewport?.height ?? 0) + 1,
+  );
+  await page.locator("body").press("Escape");
+  await expect(page.locator(".vroot")).not.toHaveClass(/\bfs\b/);
+
+  await page.getByRole("button", { name: "Make v1 current" }).click();
+  await expect(page.getByText("v1 restored as v3")).toBeVisible();
+  await expect(page.getByRole("button", { name: "v3 ▾" })).toBeVisible();
+  await expect(page.getByText(/You are looking at/)).toHaveCount(0);
+});
+
+test("relative assets in a zip deck load", async () => {
+  const zip = makeZip([
+    {
+      name: "site/index.html",
+      data: '<link rel="stylesheet" href="css/style.css"><h1>Styled</h1>',
+    },
+    { name: "site/css/style.css", data: "h1 { color: rgb(1, 2, 3); }" },
+  ]);
+  const id = await upload("Styled.zip", zip, "application/zip");
+  await page.goto(`/decks/${id}`);
+  await expect(deck().locator("h1")).toHaveCSS("color", "rgb(1, 2, 3)");
+});
+
+test("a pptx deck offers the download for now", async () => {
+  const id = await upload(
+    "Slides.pptx",
+    Buffer.from("pptx"),
+    "application/octet-stream",
+  );
+  await page.goto(`/decks/${id}`);
+  await expect(
+    page.getByText(
+      "PowerPoint slides come in a later update. Download the file to view it.",
+    ),
+  ).toBeVisible();
+});
+
+test("an unknown deck is not found", async () => {
+  const res = await page.goto("/decks/no-such-deck");
+  expect(res?.status()).toBe(404);
+});
+
+test.describe("on a phone", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("a tap on the right edge moves one slide and sends no click", async ({
+    page: phone,
+  }) => {
+    await signIn(phone, ADMIN);
+    await phone.goto(`/decks/${deckId}`);
+    const frame = phone.frameLocator(".stage iframe");
+    await expect(frame.locator("#probe")).not.toHaveText("");
+    const box = await phone.locator(".stage").boundingBox();
+    if (!box) throw new Error("no stage");
+    await phone.touchscreen.tap(
+      box.x + box.width * 0.9,
+      box.y + box.height / 2,
+    );
+    await expect(phone.locator(".stage")).toHaveAttribute(
+      "data-slide-key",
+      "#2",
+    );
+    await expect(frame.locator("#clicks")).toHaveText("0");
+  });
+});

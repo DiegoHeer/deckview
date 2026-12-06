@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import { viewerKeyAction } from "./viewer-keys";
+
+describe("viewerKeyAction", () => {
+  it("maps the viewer keys", () => {
+    for (const key of ["ArrowRight", "PageDown", " "]) {
+      expect(viewerKeyAction(key, "BODY")).toBe("next");
+    }
+    for (const key of ["ArrowLeft", "PageUp"]) {
+      expect(viewerKeyAction(key, "BODY")).toBe("prev");
+    }
+    expect(viewerKeyAction("f", "BODY")).toBe("fullscreen");
+    expect(viewerKeyAction("F", "BODY")).toBe("fullscreen");
+    expect(viewerKeyAction("Escape", "BUTTON")).toBe("escape");
+  });
+
+  it("ignores other keys and form fields", () => {
+    expect(viewerKeyAction("a", "BODY")).toBeNull();
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      expect(viewerKeyAction("ArrowRight", tag)).toBeNull();
+      expect(viewerKeyAction("f", tag)).toBeNull();
+    }
+  });
+});

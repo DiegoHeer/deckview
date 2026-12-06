@@ -1,0 +1,22 @@
+export type ViewerKeyAction = "next" | "prev" | "fullscreen" | "escape";
+
+const ACTIONS: Record<string, ViewerKeyAction> = {
+  ArrowRight: "next",
+  PageDown: "next",
+  " ": "next",
+  ArrowLeft: "prev",
+  PageUp: "prev",
+  f: "fullscreen",
+  F: "fullscreen",
+  Escape: "escape",
+};
+
+const FORM_FIELDS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+
+export function viewerKeyAction(
+  key: string,
+  targetTag: string,
+): ViewerKeyAction | null {
+  if (FORM_FIELDS.has(targetTag)) return null;
+  return ACTIONS[key] ?? null;
+}
