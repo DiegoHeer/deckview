@@ -11,16 +11,16 @@ import {
 } from "@/db/decks";
 import type { Deck, DeckVersion } from "@/db/schema";
 import { dataDir, stagingDir } from "@/lib/data-dir";
-import { UploadError, uploadErrorMessage } from "./errors";
+import { PREPARE, type PrepareContext } from "@/lib/formats/prepare";
 import {
   canAddVersion,
   type DeckKind,
   kindFromName,
-  titleFromName,
-} from "./file-kind";
+} from "@/lib/formats/registry";
+import { UploadError, uploadErrorMessage } from "./errors";
 import { MAX_UPLOAD_BYTES } from "./limits";
-import { type ConvertPptx, convertPptx, sanitizePptx } from "./pptx";
-import { extractZip } from "./zip";
+import { type ConvertPptx, convertPptx } from "./pptx";
+import { titleFromName } from "./title";
 
 type UploadInput = {
   userId: string;
@@ -43,11 +43,11 @@ export async function storeUpload(
 
   const staging = join(stagingDir(), randomUUID());
   try {
-    const convert = options.convertPptx ?? convertPptx;
-    await buildVersion(staging, kind, file.bytes, convert);
+    const ctx = { convertPptx: options.convertPptx ?? convertPptx };
+    await buildVersion(staging, kind, file.bytes, ctx);
     const version: NewVersion = {
       originalName: file.name,
-      ext: kind,
+      kind,
       sizeBytes: file.bytes.length,
       sha256: createHash("sha256").update(file.bytes).digest("hex"),
     };
@@ -102,33 +102,11 @@ async function buildVersion(
   dir: string,
   kind: DeckKind,
   bytes: Uint8Array,
-  convert: ConvertPptx,
+  ctx: PrepareContext,
 ): Promise<void> {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, `original.${kind}`), bytes);
-  if (kind === "html") {
-    mkdirSync(join(dir, "site"));
-    writeFileSync(join(dir, "site", "index.html"), bytes);
-  } else if (kind === "zip") {
-    await extractZip(bytes, join(dir, "site"));
-  } else {
-    await renderPptx(join(dir, "render"), bytes, convert);
-  }
-}
-
-async function renderPptx(
-  dir: string,
-  bytes: Uint8Array,
-  convert: ConvertPptx,
-): Promise<void> {
-  mkdirSync(dir);
-  const source = join(dir, "source.pptx");
-  writeFileSync(source, sanitizePptx(bytes));
-  try {
-    await convert(source, join(dir, "deck.pdf"));
-  } finally {
-    rmSync(source, { force: true });
-  }
+  await PREPARE[kind](dir, bytes, ctx);
 }
 
 // A folder can be left at the target by a crash before its row was written.

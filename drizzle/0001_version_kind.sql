@@ -1,0 +1,1 @@
+ALTER TABLE `deck_version` ADD `kind` text DEFAULT 'html' NOT NULL;

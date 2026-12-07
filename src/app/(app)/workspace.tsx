@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "@/components/logo";
 import type { WorkspaceDeck } from "@/db/decks";
+import { typesText } from "@/lib/formats/registry";
 import { DeckCard } from "./deck-card";
 
 type Tab = "mine" | "shared";
@@ -151,7 +152,7 @@ function Empty({ tab, query }: { tab: Tab; query: string }) {
       </b>
       <small className="max-w-[40ch] text-[13px] text-mu">
         {tab === "mine"
-          ? "Drop an .html, .zip or .pptx file anywhere on this page, or use Upload deck."
+          ? `Drop an ${typesText()} file anywhere on this page, or use Upload deck.`
           : "When someone shares a deck with you, it shows up here."}
       </small>
     </div>

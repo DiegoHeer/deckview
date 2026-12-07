@@ -28,7 +28,8 @@ async function upload(name: string, bytes: Uint8Array, deckId?: string) {
 }
 
 function get(versionId: string, path: string[], now?: number) {
-  return serveDeckFile(db, secret, signDeckToken(versionId, secret), path, now);
+  const token = signDeckToken(versionId, secret, now);
+  return serveDeckFile(db, secret, token, path, now);
 }
 
 beforeEach(() => {
@@ -42,7 +43,8 @@ beforeEach(() => {
 describe("serveDeckFile", () => {
   it("serves the html page with the sandbox headers", async () => {
     const { version } = await upload("a.html", Buffer.from("<h1>One</h1>"));
-    const res = get(version.id, ["index.html"]);
+    const now = Date.now();
+    const res = get(version.id, ["index.html"], now);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
     expect(res.headers.get("content-security-policy")).toBe(SANDBOX);
@@ -50,7 +52,7 @@ describe("serveDeckFile", () => {
     expect(res.headers.get("referrer-policy")).toBe("no-referrer");
     const body = await res.text();
     expect(body).toContain("<h1>One</h1>");
-    const token = signDeckToken(version.id, secret);
+    const token = signDeckToken(version.id, secret, now);
     expect(body).toContain(`<script src="/d/${token}/__dv/nav.js"></script>`);
   });
 

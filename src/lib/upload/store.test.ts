@@ -266,7 +266,7 @@ describe("removeDeckFiles", () => {
       kind: "html",
       version: {
         originalName: "a.html",
-        ext: "html",
+        kind: "html",
         sizeBytes: 1,
         sha256: "x",
       },

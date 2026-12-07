@@ -25,7 +25,7 @@ let db: Db;
 
 const file = (sha256 = "sha-1"): NewVersion => ({
   originalName: "pitch.html",
-  ext: "html",
+  kind: "html",
   sizeBytes: 1234,
   sha256,
 });
@@ -63,6 +63,7 @@ describe("createDeck", () => {
     });
     expect(version.number).toBe(1);
     expect(version.filePath).toBe(`decks/${deck.id}/v1/original.html`);
+    expect(version.kind).toBe("html");
     expect(version.uploadedBy).toBe("owner");
   });
 });
@@ -96,7 +97,7 @@ describe("file type", () => {
     const deck = newDeck("owner");
     const bad = {
       ...file(),
-      ext: "html/../../../app.db",
+      kind: "html/../../../app.db",
     } as unknown as NewVersion;
     expect(() => addVersion(db, deck.id, "owner", bad)).toThrow(
       /unsupported file type/,
@@ -119,6 +120,17 @@ describe("restoreVersion", () => {
     expect(restored.restoredFrom).toBe(v1?.id);
     expect(restored.note).toBe("Restored from v1");
     expect(currentVersion(db, deck.id)?.id).toBe(restored.id);
+  });
+
+  it("keeps the kind of the old version", () => {
+    const deck = newDeck("owner");
+    addVersion(db, deck.id, "owner", { ...file("sha-2"), kind: "zip" });
+    addVersion(db, deck.id, "owner", file("sha-3"));
+
+    const restored = restoreVersion(db, deck.id, 2, "owner");
+
+    expect(restored.kind).toBe("zip");
+    expect(getDeck(db, deck.id)?.kind).toBe("zip");
   });
 
   it("throws for a missing version", () => {
@@ -270,7 +282,7 @@ describe("commitFiles", () => {
 describe("deck kind", () => {
   it("follows the newest version and a restore", () => {
     const deck = newDeck("owner");
-    addVersion(db, deck.id, "owner", { ...file(), ext: "zip" });
+    addVersion(db, deck.id, "owner", { ...file(), kind: "zip" });
     expect(getDeck(db, deck.id)?.kind).toBe("zip");
     restoreVersion(db, deck.id, 1, "owner");
     expect(getDeck(db, deck.id)?.kind).toBe("html");

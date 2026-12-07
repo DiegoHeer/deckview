@@ -8,6 +8,20 @@
       "when": 1796413307722,
       "tag": "0000_living_morph",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796644493626,
+      "tag": "0001_version_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796644494476,
+      "tag": "0002_fill_version_kind",
+      "breakpoints": true
     }
   ]
 }

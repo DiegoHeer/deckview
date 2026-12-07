@@ -1,7 +1,8 @@
-import { extname, join } from "node:path";
+import { join } from "node:path";
 import { and, desc, eq, isNull, max, sql } from "drizzle-orm";
 import { deckVersionDir } from "@/lib/data-dir";
-import { type DeckKind, MAX_TITLE } from "@/lib/upload/file-kind";
+import { DECK_KINDS, type DeckKind } from "@/lib/formats/registry";
+import { MAX_TITLE } from "@/lib/upload/title";
 import type { Db } from "./client";
 import {
   type Deck,
@@ -16,7 +17,7 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 export type NewVersion = {
   originalName: string;
-  ext: DeckKind;
+  kind: DeckKind;
   sizeBytes: number;
   sha256: string;
   note?: string;
@@ -27,7 +28,7 @@ export type CommitFiles = (versionDir: string) => void;
 
 type VersionFields = Pick<
   DeckVersion,
-  "filePath" | "originalName" | "sizeBytes" | "sha256"
+  "kind" | "filePath" | "originalName" | "sizeBytes" | "sha256"
 > & { note?: string; restoredFrom?: string };
 
 export type DeckAccess = "owner" | "upload" | "view";
@@ -132,6 +133,7 @@ export function restoreVersion(
       .get();
     if (!source) throw new Error("version not found");
     return insertNextVersion(tx, deckId, userId, () => ({
+      kind: source.kind,
       filePath: source.filePath,
       originalName: source.originalName,
       sizeBytes: source.sizeBytes,
@@ -313,12 +315,13 @@ function fromUpload(
   number: number,
   version: NewVersion,
 ): VersionFields {
-  // ext ends up in a file path, so only the known kinds may pass.
-  if (!deck.kind.enumValues.includes(version.ext)) {
+  // The kind ends up in a file path, so only the known kinds may pass.
+  if (!DECK_KINDS.includes(version.kind)) {
     throw new Error("unsupported file type");
   }
   return {
-    filePath: join(deckVersionDir(deckId, number), `original.${version.ext}`),
+    kind: version.kind,
+    filePath: join(deckVersionDir(deckId, number), `original.${version.kind}`),
     originalName: version.originalName,
     sizeBytes: version.sizeBytes,
     sha256: version.sha256,
@@ -348,9 +351,8 @@ function insertNextVersion(
     .returning()
     .get();
   // The deck shows as the kind of its newest version (html and zip mix).
-  const kind = extname(version.filePath).slice(1) as DeckKind;
   tx.update(deck)
-    .set({ updatedAt: new Date(), kind })
+    .set({ updatedAt: new Date(), kind: version.kind })
     .where(eq(deck.id, deckId))
     .run();
   return version;

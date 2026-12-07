@@ -5,6 +5,7 @@ import type { Db } from "@/db/client";
 import { getVersion } from "@/db/decks";
 import { dataDir } from "@/lib/data-dir";
 import { verifyDeckToken } from "@/lib/deck-token";
+import { FORMATS } from "@/lib/formats/registry";
 import { contentTypeFor, isHtml } from "./content-type";
 import { injectBase, injectNavScript } from "./inject";
 import { NAV_SCRIPT } from "./nav-script";
@@ -33,7 +34,7 @@ export function serveDeckFile(
   }
 
   const versionDir = join(dataDir(), dirname(version.filePath));
-  if (version.filePath.endsWith(".pptx")) {
+  if (FORMATS[version.kind].show === "pdf") {
     return segments.join("/") === "deck.pdf"
       ? sendFile(join(versionDir, "render", "deck.pdf"))
       : notFound();

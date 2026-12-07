@@ -55,7 +55,8 @@ export function Viewer({ data }: { data: ViewerData }) {
     return () => window.removeEventListener("blur", close);
   }, [menuOpen, setMenuOpen]);
 
-  const isPdf = data.pdf !== null;
+  const { stage } = data;
+  const isPdf = stage.show === "pdf" && stage.src !== null;
   const nav = useCallback(
     (dir: "next" | "prev") => {
       if (isPdf) {
@@ -147,18 +148,18 @@ export function Viewer({ data }: { data: ViewerData }) {
       </header>
       <OldVersionBanner data={data} />
       <div className="stagewrap">
-        {data.src ? (
+        {stage.src && stage.show === "site" ? (
           <DeckStage
             key={data.shown}
-            src={data.src}
+            src={stage.src}
             title={data.title}
             frameRef={frame}
             slideKey={slide?.key ?? null}
           />
-        ) : data.pdf ? (
+        ) : stage.src ? (
           <PdfStage
             key={data.shown}
-            src={data.pdf}
+            src={stage.src}
             title={data.title}
             index={page.index}
             onLoad={onPdfLoad}
@@ -170,9 +171,7 @@ export function Viewer({ data }: { data: ViewerData }) {
           </div>
         )}
       </div>
-      {(data.src || data.pdf) && (
-        <ViewerFooter slide={shownSlide} onNav={nav} />
-      )}
+      {stage.src && <ViewerFooter slide={shownSlide} onNav={nav} />}
     </div>
   );
 }

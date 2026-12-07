@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { canAddVersion, kindFromName, titleFromName } from "./file-kind";
+import {
+  ACCEPT,
+  canAddVersion,
+  kindFromName,
+  sameGroup,
+  typesText,
+} from "./registry";
 
 describe("kindFromName", () => {
   it("knows the accepted extensions, in any case", () => {
@@ -16,29 +22,6 @@ describe("kindFromName", () => {
   });
 });
 
-describe("titleFromName", () => {
-  it("drops the extension", () => {
-    expect(titleFromName("KVE pitch.html")).toBe("KVE pitch");
-  });
-
-  it("falls back for an empty name", () => {
-    expect(titleFromName(".html")).toBe("Untitled deck");
-  });
-
-  it("trims", () => {
-    expect(titleFromName("  x  .zip")).toBe("x");
-  });
-
-  it("cuts long names to 120 characters", () => {
-    expect(titleFromName(`${"a".repeat(300)}.html`)).toHaveLength(120);
-  });
-
-  it("does not cut an emoji in half", () => {
-    const title = titleFromName(`${"a".repeat(119)}😀b.html`);
-    expect(title).toBe("a".repeat(119));
-  });
-});
-
 describe("canAddVersion", () => {
   it("treats html and zip as one family", () => {
     expect(canAddVersion("html", "zip")).toBe(true);
@@ -49,5 +32,14 @@ describe("canAddVersion", () => {
     expect(canAddVersion("html", "pptx")).toBe(false);
     expect(canAddVersion("pptx", "zip")).toBe(false);
     expect(canAddVersion("pptx", "pptx")).toBe(true);
+  });
+});
+
+describe("typesText", () => {
+  it("names the types for copy", () => {
+    expect(typesText()).toBe(".html, .zip or .pptx");
+    expect(typesText(sameGroup("zip"))).toBe(".html or .zip");
+    expect(typesText(sameGroup("pptx"))).toBe(".pptx");
+    expect(ACCEPT).toBe(".html,.htm,.zip,.pptx");
   });
 });

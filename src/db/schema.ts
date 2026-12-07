@@ -7,6 +7,7 @@ import {
   text,
   unique,
 } from "drizzle-orm/sqlite-core";
+import { DECK_KINDS } from "../lib/formats/registry";
 
 const id = () =>
   text()
@@ -92,7 +93,7 @@ export const deck = sqliteTable(
     // Null when the owner was removed: the admin reassigns or deletes it.
     ownerId: text().references(() => user.id, { onDelete: "set null" }),
     title: text().notNull(),
-    kind: text({ enum: ["html", "zip", "pptx"] }).notNull(),
+    kind: text({ enum: DECK_KINDS }).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -107,6 +108,9 @@ export const deckVersion = sqliteTable(
       .notNull()
       .references(() => deck.id, { onDelete: "cascade" }),
     number: integer().notNull(),
+    // The default only fills old rows when the column is added; the app
+    // always sets the kind.
+    kind: text({ enum: DECK_KINDS }).notNull().default("html"),
     filePath: text().notNull(),
     originalName: text().notNull(),
     sizeBytes: integer().notNull(),

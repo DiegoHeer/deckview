@@ -10,10 +10,10 @@ import {
   listViewerVersions,
   type ViewerVersion,
 } from "@/db/decks";
-import { user } from "@/db/schema";
+import { type DeckVersion, user } from "@/db/schema";
 import { dataDir } from "@/lib/data-dir";
 import { signDeckToken } from "@/lib/deck-token";
-import type { DeckKind } from "@/lib/upload/file-kind";
+import { type DeckKind, FORMATS, type Show } from "@/lib/formats/registry";
 
 export type ViewerData = {
   deckId: string;
@@ -24,9 +24,11 @@ export type ViewerData = {
   versions: ViewerVersion[];
   current: number;
   shown: number;
-  src: string | null;
-  pdf: string | null;
+  stage: Stage;
 };
+
+// src is null for a pptx version from before slides were made.
+type Stage = { show: Show; src: string | null };
 
 export function loadViewer(
   db: Db,
@@ -46,9 +48,6 @@ export function loadViewer(
     ? Number(requested)
     : current;
   const version = listVersions(db, deckId).find((v) => v.number === shown);
-  const isPptx = version?.filePath.endsWith(".pptx");
-  const link = (file: string) =>
-    version ? `/d/${signDeckToken(version.id, secret, now)}/${file}` : null;
 
   return {
     deckId,
@@ -59,10 +58,17 @@ export function loadViewer(
     versions,
     current,
     shown,
-    src: isPptx ? null : link("index.html"),
-    pdf:
-      isPptx && version && hasPdf(version.filePath) ? link("deck.pdf") : null,
+    stage: version
+      ? stageOf(version, secret, now)
+      : { show: "site", src: null },
   };
+}
+
+function stageOf(version: DeckVersion, secret: string, now?: number): Stage {
+  const show = FORMATS[version.kind].show;
+  if (show === "pdf" && !hasPdf(version.filePath)) return { show, src: null };
+  const file = show === "site" ? "index.html" : "deck.pdf";
+  return { show, src: `/d/${signDeckToken(version.id, secret, now)}/${file}` };
 }
 
 function hasPdf(filePath: string): boolean {

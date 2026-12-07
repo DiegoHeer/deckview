@@ -1,5 +1,5 @@
 import type { DeckAccess, ViewerVersion } from "@/db/decks";
-import type { DeckKind } from "@/lib/upload/file-kind";
+import type { DeckKind } from "@/lib/formats/registry";
 
 export function deckSubtitle(
   kind: DeckKind,
