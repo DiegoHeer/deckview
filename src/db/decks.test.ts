@@ -18,6 +18,7 @@ import {
   renameDeck,
   restoreVersion,
 } from "./decks";
+import { createLink, revokeLink, setLinkOptions } from "./links";
 import { deckShare, user } from "./schema";
 import { createTestDb } from "./test-db";
 
@@ -244,6 +245,22 @@ describe("listWorkspace", () => {
       ownerName: "owner",
     });
     expect(listWorkspace(db, "viewer").sharedWithMe[0].access).toBe("view");
+  });
+
+  it("marks decks with an active public link", () => {
+    const pitch = newDeck("owner");
+    const isPublic = () => listWorkspace(db, "owner").mine[0].isPublic;
+    expect(isPublic()).toBe(false);
+
+    const link = createLink(db, pitch.id);
+    expect(isPublic()).toBe(true);
+
+    setLinkOptions(db, link.id, { expiresAt: new Date(Date.now() - 1000) });
+    expect(isPublic()).toBe(false);
+
+    setLinkOptions(db, link.id, { expiresAt: null });
+    revokeLink(db, link.id);
+    expect(isPublic()).toBe(false);
   });
 });
 

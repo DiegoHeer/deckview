@@ -42,6 +42,7 @@ export type WorkspaceDeck = {
   access: DeckAccess;
   ownerName: string | null;
   shareCount: number;
+  isPublic: boolean;
 };
 
 export type ViewerVersion = {
@@ -221,6 +222,10 @@ export function deckAccess(
 // "id" would then mean deck_version.id inside the subquery.
 const latestNumber = sql<number>`(select max(v.number) from deck_version v where v.deck_id = "deck"."id")`;
 const shareTotal = sql<number>`(select count(*) from deck_share s where s.deck_id = "deck"."id")`;
+const hasActiveLink =
+  sql<boolean>`exists (select 1 from public_link l where l.deck_id = "deck"."id" and l.revoked_at is null and (l.expires_at is null or l.expires_at > (unixepoch('subsec') * 1000)))`.mapWith(
+    Boolean,
+  );
 
 const workspaceFields = {
   id: deck.id,
@@ -229,6 +234,7 @@ const workspaceFields = {
   updatedAt: deck.updatedAt,
   version: latestNumber,
   shareCount: shareTotal,
+  isPublic: hasActiveLink,
   ownerName: sql<
     string | null
   >`coalesce(nullif(${user.name}, ''), ${user.email})`,
