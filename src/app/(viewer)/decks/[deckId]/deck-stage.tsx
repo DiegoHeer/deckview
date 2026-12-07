@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useState } from "react";
+import { type RefObject, useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 
 export function DeckStage({
@@ -15,12 +15,16 @@ export function DeckStage({
   slideKey: string | null;
 }) {
   const [loaded, setLoaded] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
 
   return (
     <div className="stage" data-slide-key={slideKey ?? undefined}>
       <iframe
         ref={frameRef}
-        src={src}
+        // Set after hydration: a load that ends before React listens is lost,
+        // and the cover would stay.
+        src={hydrated ? src : undefined}
         title={title}
         sandbox="allow-scripts allow-popups allow-forms"
         referrerPolicy="no-referrer"
