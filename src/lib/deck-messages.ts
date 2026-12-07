@@ -6,6 +6,7 @@ const MESSAGES: Record<DeckErrorCode, string> = {
   invalid_title: "Enter a title of 1 to 120 characters.",
   not_orphaned: "This deck has an owner again.",
   no_such_user: "This person is no longer in DeckView.",
+  owner_share: "You own this deck already.",
 };
 
 export function deckErrorMessage(code: DeckErrorCode): string {

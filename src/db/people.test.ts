@@ -2,7 +2,9 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { normaliseEmail } from "@/lib/email";
 import type { Db } from "./client";
+import { createDeck } from "./decks";
 import {
+  inviteAndShare,
   inviteMany,
   inviteUser,
   listPeople,
@@ -202,5 +204,98 @@ describe("listPeople", () => {
       "anna@x.io",
       "zed@x.io",
     ]);
+  });
+});
+
+describe("inviteAndShare", () => {
+  function setup() {
+    const db = createTestDb();
+    const admin = addUser(db, "admin@x.io", "admin");
+    const deckId = createDeck(db, {
+      ownerId: admin.id,
+      title: "Pitch",
+      kind: "html",
+      version: {
+        originalName: "pitch.html",
+        kind: "html",
+        sizeBytes: 1,
+        sha256: "x",
+      },
+    }).deck.id;
+    return { db, admin, deckId };
+  }
+
+  it("invites a new email and shares the deck with it", () => {
+    const { db, admin, deckId } = setup();
+
+    const shared = inviteAndShare(db, {
+      email: " New@Example.com ",
+      invitedBy: admin.id,
+      deckId,
+      access: "view",
+    });
+
+    const added = db
+      .select()
+      .from(user)
+      .where(eq(user.email, "new@example.com"))
+      .get();
+    expect(added?.status).toBe("invited");
+    expect(added?.emailVerified).toBe(true);
+    expect(shared).toEqual({
+      userId: added?.id,
+      name: "",
+      email: "new@example.com",
+      access: "view",
+    });
+  });
+
+  it("shares with the user who already has the email", () => {
+    const { db, admin, deckId } = setup();
+    const known = addUser(db, "known@x.io");
+    const before = db.select().from(user).all().length;
+
+    const shared = inviteAndShare(db, {
+      email: "KNOWN@x.io",
+      invitedBy: admin.id,
+      deckId,
+      access: "upload",
+    });
+
+    expect(shared.userId).toBe(known.id);
+    expect(shared.access).toBe("upload");
+    expect(db.select().from(user).all().length).toBe(before);
+  });
+
+  it("refuses a bad email and adds nothing", () => {
+    const { db, admin, deckId } = setup();
+    const before = db.select().from(user).all().length;
+
+    expect(
+      codeOf(() =>
+        inviteAndShare(db, {
+          email: "nope",
+          invitedBy: admin.id,
+          deckId,
+          access: "view",
+        }),
+      ),
+    ).toBe("invalid_email");
+    expect(db.select().from(user).all().length).toBe(before);
+  });
+
+  it("adds no user when the share fails", () => {
+    const { db, admin } = setup();
+    const before = db.select().from(user).all().length;
+
+    expect(() =>
+      inviteAndShare(db, {
+        email: "late@x.io",
+        invitedBy: admin.id,
+        deckId: "gone",
+        access: "view",
+      }),
+    ).toThrow(/not_found/);
+    expect(db.select().from(user).all().length).toBe(before);
   });
 });
