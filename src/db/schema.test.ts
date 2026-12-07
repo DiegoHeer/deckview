@@ -32,6 +32,7 @@ function addVersion(deckId: string, number: number) {
     .values({
       deckId,
       number,
+      kind: "html",
       filePath: `decks/${deckId}/v${number}/original.html`,
       originalName: "deck.html",
       sizeBytes: 10,

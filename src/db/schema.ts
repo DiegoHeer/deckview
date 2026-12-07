@@ -108,6 +108,7 @@ export const deckVersion = sqliteTable(
       .notNull()
       .references(() => deck.id, { onDelete: "cascade" }),
     number: integer().notNull(),
+    kind: text({ enum: DECK_KINDS }).notNull(),
     filePath: text().notNull(),
     originalName: text().notNull(),
     sizeBytes: integer().notNull(),

@@ -47,7 +47,7 @@ export async function storeUpload(
     await buildVersion(staging, kind, file.bytes, convert);
     const version: NewVersion = {
       originalName: file.name,
-      ext: kind,
+      kind,
       sizeBytes: file.bytes.length,
       sha256: createHash("sha256").update(file.bytes).digest("hex"),
     };
