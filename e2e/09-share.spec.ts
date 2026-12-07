@@ -81,9 +81,7 @@ test("the owner shares with a person, who can view only", async () => {
     "aria-selected",
     "true",
   );
-  await expect(card(b, TITLE)).toBeVisible();
-
-  const shared = await sharedWithMe(b);
+  const shared = card(b, TITLE);
   await expect(shared).toBeVisible();
   await expect(shared.getByRole("button", { name: "Share" })).toHaveCount(0);
   await expect(
@@ -92,6 +90,19 @@ test("the owner shares with a person, who can view only", async () => {
   await b.goto(`/decks/${deckId}`);
   await expect(b.getByRole("button", { name: "Full screen" })).toBeVisible();
   await expect(b.getByRole("button", { name: "Share" })).toHaveCount(0);
+});
+
+test("the person's first own deck shows on their own tab", async () => {
+  await b.goto("/");
+  const mine = b.getByRole("tab", { name: /Private and shared by me/ });
+  await expect(mine).toHaveAttribute("aria-selected", "false");
+  await b.getByLabel("Choose a deck file").setInputFiles({
+    name: "B own deck.html",
+    mimeType: "text/html",
+    buffer: Buffer.from("<h1>mine</h1>"),
+  });
+  await expect(mine).toHaveAttribute("aria-selected", "true");
+  await expect(card(b, "B own deck")).toBeVisible();
 });
 
 test("the owner lets the person upload versions", async () => {

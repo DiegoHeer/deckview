@@ -5,7 +5,11 @@ import { useState } from "react";
 import { Logo } from "@/components/logo";
 import type { WorkspaceDeck } from "@/db/decks";
 import { typesText } from "@/lib/formats/registry";
-import { firstTab, type WorkspaceTab as Tab } from "@/lib/workspace-tab";
+import {
+  firstTab,
+  type WorkspaceTab as Tab,
+  tabAfterDecksChange,
+} from "@/lib/workspace-tab";
 import { DeckCard } from "./deck-card";
 
 type Sort = "updated" | "name";
@@ -20,6 +24,11 @@ export function Workspace({
   const [tab, setTab] = useState<Tab>(() =>
     firstTab(mine.length, shared.length),
   );
+  const [mineCount, setMineCount] = useState(mine.length);
+  if (mine.length !== mineCount) {
+    setTab(tabAfterDecksChange(tab, mineCount, mine.length));
+    setMineCount(mine.length);
+  }
   const [sort, setSort] = useState<Sort>("updated");
   const query = useSearchParams().get("q") ?? "";
   const decks = visibleDecks(tab === "mine" ? mine : shared, query, sort);
