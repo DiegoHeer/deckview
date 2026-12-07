@@ -1,0 +1,139 @@
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import { ADMIN, signIn } from "./helpers";
+
+test.describe.configure({ mode: "serial" });
+
+const TITLE = "Share test";
+const B = "b@example.com";
+const MEMBER = "c@example.com";
+const NEW = "share-new@example.com";
+
+let owner: Page;
+let b: Page;
+let deckId: string;
+
+const card = (page: Page, title: string) =>
+  page.getByRole("article", { name: title, exact: true });
+
+async function signedInPage(browser: Browser, email: string) {
+  const page = await (await browser.newContext()).newPage();
+  await signIn(page, email);
+  return page;
+}
+
+async function upload(page: Page, name: string): Promise<string> {
+  const res = await page.request.post("/api/decks", {
+    multipart: {
+      file: {
+        name,
+        mimeType: "text/html",
+        buffer: Buffer.from("<h1>share</h1>"),
+      },
+    },
+  });
+  expect(res.ok()).toBe(true);
+  return (await res.json()).deckId;
+}
+
+async function openShare(page: Page, title: string) {
+  await page.goto("/");
+  await card(page, title).getByRole("button", { name: "Share" }).click();
+  const dialog = page.getByRole("dialog", { name: `Share “${title}”` });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+async function sharedWithMe(page: Page) {
+  await page.goto("/");
+  await page.getByRole("tab", { name: /Shared with me/ }).click();
+  return card(page, TITLE);
+}
+
+test.beforeAll(async ({ browser }) => {
+  owner = await signedInPage(browser, ADMIN);
+  b = await signedInPage(browser, B);
+  deckId = await upload(owner, `${TITLE}.html`);
+});
+
+test("the owner sees the share dialog", async () => {
+  const dialog = await openShare(owner, TITLE);
+  await expect(
+    dialog.getByText("Links always show the newest version."),
+  ).toBeVisible();
+  await expect(dialog.getByText(ADMIN, { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Owner", { exact: true })).toBeVisible();
+});
+
+test("the owner shares with a person, who can view only", async () => {
+  const dialog = await openShare(owner, TITLE);
+  await dialog.getByLabel("Add people").fill("b@");
+  await dialog.getByRole("option", { name: new RegExp(B) }).click();
+  await expect(owner.getByRole("status")).toHaveText(/^Shared with /);
+  await expect(dialog.getByLabel(/^Access for /)).toHaveValue("view");
+
+  const shared = await sharedWithMe(b);
+  await expect(shared).toBeVisible();
+  await expect(shared.getByRole("button", { name: "Share" })).toHaveCount(0);
+  await expect(
+    shared.getByRole("button", { name: "Upload new version" }),
+  ).toHaveCount(0);
+  await b.goto(`/decks/${deckId}`);
+  await expect(b.getByRole("button", { name: "Full screen" })).toBeVisible();
+  await expect(b.getByRole("button", { name: "Share" })).toHaveCount(0);
+});
+
+test("the owner lets the person upload versions", async () => {
+  const dialog = await openShare(owner, TITLE);
+  await dialog.getByLabel(/^Access for /).selectOption("upload");
+  await expect(owner.getByRole("status")).toHaveText("Access changed");
+
+  const shared = await sharedWithMe(b);
+  await expect(
+    shared.getByRole("button", { name: "Upload new version" }),
+  ).toBeVisible();
+});
+
+test("the owner removes the person", async () => {
+  const dialog = await openShare(owner, TITLE);
+  await dialog.getByLabel(/^Access for /).selectOption("remove");
+  await expect(owner.getByRole("status")).toHaveText("Access removed");
+  await expect(dialog.getByLabel(/^Access for /)).toHaveCount(0);
+
+  await expect(await sharedWithMe(b)).toHaveCount(0);
+});
+
+test("an admin invites a new email and shares in one step", async () => {
+  const dialog = await openShare(owner, TITLE);
+  await dialog.getByLabel("Add people").fill(NEW);
+  await dialog.getByRole("button", { name: `Invite ${NEW} and share` }).click();
+  await expect(owner.getByRole("status")).toHaveText(`Shared with ${NEW}`);
+  await expect(
+    dialog.getByRole("button", { name: "Copy sign-in link" }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(dialog).toBeHidden();
+
+  await owner.goto("/people");
+  await expect(owner.locator("[data-row]", { hasText: NEW })).toContainText(
+    "Invited",
+  );
+});
+
+test("the viewer has a Share button for the owner", async () => {
+  await owner.goto(`/decks/${deckId}`);
+  await owner.getByRole("button", { name: "Share" }).click();
+  await expect(
+    owner.getByRole("dialog", { name: `Share “${TITLE}”` }),
+  ).toBeVisible();
+});
+
+test("a member cannot invite a new email", async ({ page }) => {
+  await signIn(page, MEMBER);
+  await upload(page, "Member deck.html");
+  const dialog = await openShare(page, "Member deck");
+  await dialog.getByLabel("Add people").fill("nobody@example.com");
+  await expect(
+    dialog.getByText("Not in DeckView yet. Ask an admin to invite them."),
+  ).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /^Invite / })).toHaveCount(0);
+});

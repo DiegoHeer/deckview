@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { LocalTime } from "@/components/local-time";
+import { ShareButton } from "@/components/share/share-button";
 import { useUpload } from "@/components/upload/upload-provider";
 import type { WorkspaceDeck } from "@/db/decks";
 import { DeckMenu } from "./deck-menu";
@@ -40,6 +41,13 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
       )}
       {canUpload && (
         <div className="deck-acts absolute top-2 right-2 z-[2] flex gap-1">
+          {deck.access === "owner" && (
+            <ShareButton
+              deckId={deck.id}
+              title={deck.title}
+              className="ib size-[30px] shadow-pop"
+            />
+          )}
           <button
             type="button"
             className="ib size-[30px] shadow-pop"

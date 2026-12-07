@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
+import { ShareButton } from "@/components/share/share-button";
 import { usePopupMenu } from "@/components/use-popup-menu";
 import {
   type DeckMessage,
@@ -135,6 +136,13 @@ export function Viewer({ data }: { data: ViewerData }) {
         >
           <Icon name="dl" />
         </a>
+        {data.access === "owner" && (
+          <ShareButton
+            deckId={data.deckId}
+            title={data.title}
+            className="ib hide-sm"
+          />
+        )}
         <button
           type="button"
           className="ib"

@@ -7,7 +7,8 @@ Self-hosted, one Docker container, sign-in with your own SSO.
 everyone after that must be invited. The admin invites people, changes roles and removes
 people on the People page. You can upload decks (button or drag and drop), add versions,
 rename and delete them; the admin gives the decks of a removed person to someone else.
-Viewing and sharing decks come next.
+You open decks in the viewer, and share a deck with people in DeckView: they can view it,
+or also upload versions. Public links come next.
 
 ## Quickstart
 
