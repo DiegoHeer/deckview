@@ -65,7 +65,8 @@ describe("sanitizePptx", () => {
     const big = new Uint8Array(104_857_601);
     const bomb = zipSync({ "big.xml": big }, { level: 9 });
     expect(await codeOf(() => sanitizePptx(bomb))).toBe("pptx_broken");
-  });
+    // Packing 100 MB takes about 4 s on its own.
+  }, 30_000);
 });
 
 describe("makeConvertPptx", () => {
