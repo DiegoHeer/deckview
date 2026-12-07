@@ -88,30 +88,27 @@ describe("loadViewer", () => {
     expect(data?.ownerName).toBe("owner");
   });
 
-  it("gives an iframe src with a token for the shown version", () => {
+  it("shows an html deck as a site, with a token for the shown version", () => {
     const data = loadViewer(db, secret, deckId, "owner", "1");
-    const match = data?.src?.match(/^\/d\/([^/]+)\/index\.html$/);
+    expect(data?.stage.show).toBe("site");
+    const match = data?.stage.src?.match(/^\/d\/([^/]+)\/index\.html$/);
     expect(match).toBeTruthy();
     const v1 = listVersions(db, deckId).find((v) => v.number === 1);
     expect(verifyDeckToken(match?.[1] ?? "", secret)).toBe(v1?.id);
   });
 
-  it("gives a pdf link and no src for a pptx deck", async () => {
+  it("shows a pptx deck as its pdf", async () => {
     const { deck } = await upload("Slides.pptx");
     const data = loadViewer(db, secret, deck.id, "owner", undefined);
     expect(data?.kind).toBe("pptx");
-    expect(data?.src).toBeNull();
-    expect(data?.pdf).toMatch(/^\/d\/[^/]+\/deck\.pdf$/);
+    expect(data?.stage.show).toBe("pdf");
+    expect(data?.stage.src).toMatch(/^\/d\/[^/]+\/deck\.pdf$/);
   });
 
   it("has no pdf link for a pptx version without a pdf", async () => {
     const { deck, version } = await upload("Slides.pptx");
     rmSync(join(dir, dirname(version.filePath), "render"), { recursive: true });
     const data = loadViewer(db, secret, deck.id, "owner", undefined);
-    expect(data?.pdf).toBeNull();
-  });
-
-  it("has no pdf link for an html deck", () => {
-    expect(loadViewer(db, secret, deckId, "owner", undefined)?.pdf).toBeNull();
+    expect(data?.stage).toEqual({ show: "pdf", src: null });
   });
 });
