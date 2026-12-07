@@ -7,6 +7,7 @@ const MESSAGES: Record<DeckErrorCode, string> = {
   not_orphaned: "This deck has an owner again.",
   no_such_user: "This person is no longer in DeckView.",
   owner_share: "You own this deck already.",
+  not_owner: "Only the owner can share this deck.",
 };
 
 export function deckErrorMessage(code: DeckErrorCode): string {

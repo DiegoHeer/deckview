@@ -5,7 +5,8 @@ import { deck, deckShare, user } from "./schema";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-export type ShareAccess = "view" | "upload";
+export const SHARE_ACCESS = ["view", "upload"] as const;
+export type ShareAccess = (typeof SHARE_ACCESS)[number];
 
 export type SharePerson = {
   userId: string;

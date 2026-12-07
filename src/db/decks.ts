@@ -66,7 +66,8 @@ export type DeckErrorCode =
   | "invalid_title"
   | "not_orphaned"
   | "no_such_user"
-  | "owner_share";
+  | "owner_share"
+  | "not_owner";
 
 export class DeckError extends Error {
   readonly code: DeckErrorCode;
