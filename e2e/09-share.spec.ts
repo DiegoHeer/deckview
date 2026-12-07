@@ -66,9 +66,14 @@ test("the owner sees the share dialog", async () => {
 
 test("the owner shares with a person, who can view only", async () => {
   const dialog = await openShare(owner, TITLE);
-  await dialog.getByLabel("Add people").fill("b@");
-  await dialog.getByRole("option", { name: new RegExp(B) }).click();
+  const add = dialog.getByLabel("Add people");
+  await add.fill("b@");
+  await expect(
+    dialog.getByRole("option", { name: new RegExp(B) }),
+  ).toBeVisible();
+  await add.press("Enter");
   await expect(owner.getByRole("status")).toHaveText(/^Shared with /);
+  await expect(add).toBeFocused();
   await expect(dialog.getByLabel(/^Access for /)).toHaveValue("view");
 
   const shared = await sharedWithMe(b);
@@ -104,8 +109,12 @@ test("the owner removes the person", async () => {
 
 test("an admin invites a new email and shares in one step", async () => {
   const dialog = await openShare(owner, TITLE);
-  await dialog.getByLabel("Add people").fill(NEW);
-  await dialog.getByRole("button", { name: `Invite ${NEW} and share` }).click();
+  const add = dialog.getByLabel("Add people");
+  await add.fill(NEW);
+  await expect(
+    dialog.getByRole("button", { name: `Invite ${NEW} and share` }),
+  ).toBeVisible();
+  await add.press("Enter");
   await expect(owner.getByRole("status")).toHaveText(`Shared with ${NEW}`);
   await expect(
     dialog.getByRole("button", { name: "Copy sign-in link" }),
@@ -125,6 +134,10 @@ test("the viewer has a Share button for the owner", async () => {
   await expect(
     owner.getByRole("dialog", { name: `Share “${TITLE}”` }),
   ).toBeVisible();
+  await owner.keyboard.press("f");
+  await expect(
+    owner.getByRole("button", { name: "Full screen" }),
+  ).toHaveAttribute("aria-pressed", "false");
 });
 
 test("a member cannot invite a new email", async ({ page }) => {

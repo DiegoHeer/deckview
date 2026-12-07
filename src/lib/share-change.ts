@@ -28,7 +28,8 @@ export type ShareView = {
   shares: SharePerson[];
   candidates: Candidate[];
   canInvite: boolean;
-  signInUrl: string;
+  // Only admins invite, so only they get the link to send.
+  signInUrl: string | null;
 };
 
 const ADMIN_ONLY = "Only an admin can invite people.";
@@ -78,7 +79,7 @@ export function shareView(
     shares: listShares(db, deckId),
     candidates: listShareCandidates(db, deckId),
     canInvite: actor.role === "admin",
-    signInUrl,
+    signInUrl: actor.role === "admin" ? signInUrl : null,
   };
 }
 

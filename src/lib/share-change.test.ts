@@ -184,6 +184,13 @@ describe("shareView", () => {
     });
   });
 
+  it("gives the sign-in link only to an admin", () => {
+    expect(shareView(db, owner, deckId, "http://x/sign-in")).toMatchObject({
+      canInvite: false,
+      signInUrl: null,
+    });
+  });
+
   it("gives nothing to anyone else", () => {
     expect(
       shareView(db, { id: "uploader", role: "admin" }, deckId, "u"),

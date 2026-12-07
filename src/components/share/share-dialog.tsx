@@ -49,15 +49,16 @@ export function ShareDialog({
 
   function run(action: () => Promise<ActionResult>, after?: () => void) {
     startTransition(async () => {
-      const result = await action();
-      if (result.ok) {
+      try {
+        const result = await action();
+        if (!result.ok) return notify(result.error, true);
         notify(result.message);
         after?.();
-      } else {
-        notify(result.error, true);
+        await reload();
+        router.refresh();
+      } catch {
+        notify("Something went wrong. Try again.", true);
       }
-      await reload();
-      router.refresh();
     });
   }
 
@@ -94,17 +95,22 @@ export function ShareDialog({
             <AddPeople
               view={view}
               disabled={pending}
-              onPick={(person) =>
-                run(() => shareDeckAction(deckId, person.userId, "view"))
+              onPick={(person, clear) =>
+                run(() => shareDeckAction(deckId, person.userId, "view"), clear)
               }
-              onInvite={(email) =>
+              onInvite={(email, clear) =>
                 run(
                   () => inviteAndShareAction(deckId, email, "view"),
-                  () => setInvited(true),
+                  () => {
+                    clear();
+                    setInvited(true);
+                  },
                 )
               }
             />
-            {invited && <SignInLinkLine url={view.signInUrl} />}
+            {invited && view.signInUrl && (
+              <SignInLinkLine url={view.signInUrl} />
+            )}
             <ul className="flex flex-col">
               <PersonRow person={view.owner} note="(you)">
                 <span
@@ -150,25 +156,23 @@ function AddPeople({
 }: {
   view: ShareView;
   disabled: boolean;
-  onPick: (person: Candidate) => void;
-  onInvite: (email: string) => void;
+  // clear empties the field; it runs only when the action worked.
+  onPick: (person: Candidate, clear: () => void) => void;
+  onInvite: (email: string, clear: () => void) => void;
 }) {
   const [query, setQuery] = useState("");
   const matches = matchCandidates(view.candidates, query);
   const newEmail = unknownEmail(view, query);
+  const clear = () => setQuery("");
 
-  function pick(person: Candidate) {
-    setQuery("");
-    onPick(person);
-  }
-
-  function invite(email: string) {
-    setQuery("");
-    onInvite(email);
+  function submit() {
+    if (disabled) return;
+    if (matches[0]) onPick(matches[0], clear);
+    else if (newEmail && view.canInvite) onInvite(newEmail, clear);
   }
 
   return (
-    <div className="relative flex flex-col gap-2">
+    <div className="flex flex-col gap-2">
       <input
         className="inp"
         placeholder="Add people by name or email"
@@ -177,13 +181,13 @@ function AddPeople({
         aria-expanded={matches.length > 0}
         aria-controls="share-options"
         value={query}
-        disabled={disabled}
+        readOnly={disabled}
+        aria-disabled={disabled}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && matches[0]) {
-            e.preventDefault();
-            pick(matches[0]);
-          }
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          submit();
         }}
       />
       {matches.length > 0 && (
@@ -191,7 +195,7 @@ function AddPeople({
           id="share-options"
           role="listbox"
           aria-label="People"
-          className="menu top-[calc(100%+4px)] left-0 w-full"
+          className="flex flex-col rounded-md border border-bd p-1"
         >
           {matches.map((person) => (
             <button
@@ -200,7 +204,7 @@ function AddPeople({
               role="option"
               aria-selected={false}
               className="menu-item flex-col items-start gap-0"
-              onClick={() => pick(person)}
+              onClick={() => !disabled && onPick(person, clear)}
             >
               <span>{displayName(person)}</span>
               {person.name && (
@@ -216,7 +220,7 @@ function AddPeople({
             type="button"
             className="btn btn-secondary self-start"
             disabled={disabled}
-            onClick={() => invite(newEmail)}
+            onClick={() => onInvite(newEmail, clear)}
           >
             Invite {newEmail} and share
           </button>
