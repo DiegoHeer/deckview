@@ -76,6 +76,13 @@ test("the owner shares with a person, who can view only", async () => {
   await expect(add).toBeFocused();
   await expect(dialog.getByLabel(/^Access for /)).toHaveValue("view");
 
+  await b.goto("/");
+  await expect(b.getByRole("tab", { name: /Shared with me/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(card(b, TITLE)).toBeVisible();
+
   const shared = await sharedWithMe(b);
   await expect(shared).toBeVisible();
   await expect(shared.getByRole("button", { name: "Share" })).toHaveCount(0);
