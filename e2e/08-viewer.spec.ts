@@ -62,6 +62,23 @@ test.beforeAll(async ({ browser }) => {
   deckId = await upload("Probe deck.html", Buffer.from(DECK), "text/html");
 });
 
+test("the cover stays until a slow deck has loaded", async () => {
+  await page.route(
+    "**/d/**",
+    async (route) => {
+      await new Promise((done) => setTimeout(done, 1500));
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await page.goto("/");
+  await page.getByRole("link", { name: "Probe deck" }).first().click();
+  await page.waitForURL(`**/decks/${deckId}`);
+  await page.waitForTimeout(500);
+  await expect(page.locator(".loadscr")).toBeVisible({ timeout: 100 });
+  await expect(page.locator(".loadscr")).toBeHidden();
+});
+
 test("a card opens the deck in a sandboxed frame", async () => {
   await page.goto("/");
   await page.getByRole("link", { name: "Probe deck" }).first().click();
