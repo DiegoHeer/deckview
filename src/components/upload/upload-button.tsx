@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/icon";
+import { typesText } from "@/lib/formats/registry";
 import { useUpload } from "./upload-provider";
 
 export function UploadButton() {
@@ -10,7 +11,7 @@ export function UploadButton() {
       type="button"
       className="btn btn-primary"
       aria-label="Upload deck"
-      title="Add a deck: .html, .zip or .pptx, up to 25 MB"
+      title={`Add a deck: ${typesText()}, up to 25 MB`}
       onClick={() => pick()}
     >
       <Icon name="up" />

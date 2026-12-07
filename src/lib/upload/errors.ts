@@ -1,4 +1,9 @@
-import type { DeckKind } from "./file-kind";
+import {
+  type DeckKind,
+  sameGroup,
+  typesText,
+  UNSUPPORTED_TEXT,
+} from "@/lib/formats/registry";
 
 export type UploadErrorCode =
   | "unauthorized"
@@ -34,7 +39,7 @@ const STATUS: Record<UploadErrorCode, number> = {
 const MESSAGE: Record<Exclude<UploadErrorCode, "wrong_kind">, string> = {
   unauthorized: "Sign in again.",
   bad_request: 'Send one file in the field "file".',
-  unsupported_type: "Only .html, .zip or .pptx files",
+  unsupported_type: UNSUPPORTED_TEXT,
   too_large: "The file is larger than 25 MB.",
   not_found: "This deck is gone, or you cannot add versions to it.",
   zip_no_index:
@@ -57,9 +62,7 @@ export function uploadErrorMessage(
   deckKind?: DeckKind,
 ): string {
   if (code !== "wrong_kind") return MESSAGE[code];
-  return deckKind === "pptx"
-    ? "This deck takes .pptx files."
-    : "This deck takes .html or .zip files.";
+  return `This deck takes ${typesText(sameGroup(deckKind ?? "html"))} files.`;
 }
 
 export class UploadError extends Error {

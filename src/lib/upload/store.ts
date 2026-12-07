@@ -11,15 +11,15 @@ import {
 } from "@/db/decks";
 import type { Deck, DeckVersion } from "@/db/schema";
 import { dataDir, stagingDir } from "@/lib/data-dir";
-import { UploadError, uploadErrorMessage } from "./errors";
 import {
   canAddVersion,
   type DeckKind,
   kindFromName,
-  titleFromName,
-} from "./file-kind";
+} from "@/lib/formats/registry";
+import { UploadError, uploadErrorMessage } from "./errors";
 import { MAX_UPLOAD_BYTES } from "./limits";
 import { type ConvertPptx, convertPptx, sanitizePptx } from "./pptx";
+import { titleFromName } from "./title";
 import { extractZip } from "./zip";
 
 type UploadInput = {

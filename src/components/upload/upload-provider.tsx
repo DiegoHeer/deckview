@@ -11,8 +11,8 @@ import {
 } from "react";
 import { useNotify } from "@/components/toast";
 import { formatMb } from "@/lib/format";
+import { ACCEPT } from "@/lib/formats/registry";
 import { checkFile, sendUpload } from "@/lib/upload/client";
-import { ACCEPT } from "@/lib/upload/limits";
 import { DropOverlay } from "./drop-overlay";
 
 export type UploadTarget = {

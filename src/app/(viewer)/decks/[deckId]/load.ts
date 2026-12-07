@@ -13,7 +13,7 @@ import {
 import { user } from "@/db/schema";
 import { dataDir } from "@/lib/data-dir";
 import { signDeckToken } from "@/lib/deck-token";
-import type { DeckKind } from "@/lib/upload/file-kind";
+import type { DeckKind } from "@/lib/formats/registry";
 
 export type ViewerData = {
   deckId: string;

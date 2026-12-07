@@ -1,5 +1,5 @@
 // Browser side of uploads: no Node imports here.
-import { kindFromName } from "./file-kind";
+import { kindFromName, UNSUPPORTED_TEXT } from "@/lib/formats/registry";
 import { MAX_UPLOAD_BYTES } from "./limits";
 
 const FALLBACK_ERROR = "Upload failed. Try again.";
@@ -9,7 +9,7 @@ export type UploadResult =
   | { ok: false; message: string };
 
 export function checkFile(file: { name: string; size: number }): string | null {
-  if (!kindFromName(file.name)) return "Only .html, .zip or .pptx files";
+  if (!kindFromName(file.name)) return UNSUPPORTED_TEXT;
   if (file.size > MAX_UPLOAD_BYTES) {
     // Rounded up, so a file over the limit never reads "25 MB".
     const mb = Math.ceil(file.size / 1_048_576);
