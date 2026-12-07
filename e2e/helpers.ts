@@ -1,11 +1,9 @@
-import type { Page } from "@playwright/test";
+import { type Page, test } from "@playwright/test";
 
 export const ADMIN = "admin@example.com";
 
 export async function signIn(page: Page, email: string, from = "/sign-in") {
-  await page.goto(from);
-  const appOrigin = new URL(page.url()).origin;
-  await page.getByRole("button", { name: /^Sign in with/ }).click();
+  const appOrigin = await startSignIn(page, from);
   await page.locator('input[name="username"]').fill(email);
   await page.locator('[type="submit"]').click();
   await page.waitForURL(
@@ -22,4 +20,23 @@ export async function signOut(page: Page) {
   const menu = await openAccountMenu(page);
   await menu.getByRole("menuitem", { name: "Sign out" }).click();
   await page.waitForURL("**/sign-in");
+}
+
+// The app allows 30 sign-in starts per minute from one address, and the suite
+// can go over that: wait out the limit, without counting it against the test.
+async function startSignIn(page: Page, from: string): Promise<string> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await page.goto(from);
+    const appOrigin = new URL(page.url()).origin;
+    const [res] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/auth/sign-in/")),
+      page.getByRole("button", { name: /^Sign in with/ }).click(),
+    ]);
+    if (res.status() !== 429) return appOrigin;
+    const wait = Number(res.headers()["x-retry-after"] ?? 60) * 1000 + 250;
+    const info = test.info();
+    info.setTimeout(info.timeout + wait);
+    await page.waitForTimeout(wait);
+  }
+  throw new Error("Sign-in stayed rate limited");
 }
