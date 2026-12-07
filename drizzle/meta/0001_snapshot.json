@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "addcb70f-df4c-4051-afc5-6ce6e6d285bd",
+  "id": "3042bbe3-831f-443f-8a5d-58154278f8c4",
   "prevId": "a2014ac9-94c3-4cce-9bcc-72d9ced34abd",
   "tables": {
     "account": {
@@ -303,7 +303,8 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false
+          "autoincrement": false,
+          "default": "'html'"
         },
         "file_path": {
           "name": "file_path",

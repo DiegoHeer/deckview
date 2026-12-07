@@ -108,7 +108,9 @@ export const deckVersion = sqliteTable(
       .notNull()
       .references(() => deck.id, { onDelete: "cascade" }),
     number: integer().notNull(),
-    kind: text({ enum: DECK_KINDS }).notNull(),
+    // The default only fills old rows when the column is added; the app
+    // always sets the kind.
+    kind: text({ enum: DECK_KINDS }).notNull().default("html"),
     filePath: text().notNull(),
     originalName: text().notNull(),
     sizeBytes: integer().notNull(),
