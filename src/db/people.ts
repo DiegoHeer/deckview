@@ -2,6 +2,7 @@ import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
 import { normaliseEmail } from "@/lib/email";
 import type { Db } from "./client";
 import { type User, user } from "./schema";
+import { type ShareAccess, type SharePerson, setShare } from "./shares";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
@@ -52,12 +53,12 @@ function insertInvite(db: Db | Tx, email: string, invitedBy: string): Person {
     .get();
 }
 
-function emailExists(db: Db, email: string): boolean {
-  return !!db
+function userIdByEmail(db: Db | Tx, email: string): string | undefined {
+  return db
     .select({ id: user.id })
     .from(user)
     .where(eq(user.email, email))
-    .get();
+    .get()?.id;
 }
 
 export function inviteUser(
@@ -65,8 +66,26 @@ export function inviteUser(
   input: { email: string; invitedBy: string },
 ): Person {
   const email = requireEmail(input.email);
-  if (emailExists(db, email)) throw new PeopleError("already_exists");
+  if (userIdByEmail(db, email)) throw new PeopleError("already_exists");
   return insertInvite(db, email, input.invitedBy);
+}
+
+// Shares with the existing user when the email is already in DeckView.
+export function inviteAndShare(
+  db: Db,
+  input: {
+    email: string;
+    invitedBy: string;
+    deckId: string;
+    access: ShareAccess;
+  },
+): SharePerson {
+  const email = requireEmail(input.email);
+  return db.transaction((tx) => {
+    const userId =
+      userIdByEmail(tx, email) ?? insertInvite(tx, email, input.invitedBy).id;
+    return setShare(tx, input.deckId, userId, input.access);
+  });
 }
 
 export function inviteMany(

@@ -26,6 +26,15 @@ const PATHS = {
   l: <path d="M10 3L5 8l5 5" />,
   r: <path d="M6 3l5 5-5 5" />,
   check: <path d="M3 8.5l3 3 7-7" />,
+  share: (
+    <>
+      <circle cx="12" cy="3.5" r="1.8" />
+      <circle cx="4" cy="8" r="1.8" />
+      <circle cx="12" cy="12.5" r="1.8" />
+      <path d="M5.6 7.1l4.8-2.7M5.6 8.9l4.8 2.7" />
+    </>
+  ),
+  x: <path d="M4 4l8 8M12 4l-8 8" />,
 };
 
 export function Icon({

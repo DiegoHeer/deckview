@@ -8,8 +8,8 @@ export function useViewerKeys(onAction: (action: ViewerKeyAction) => void) {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement;
-      // Keys in the version menu belong to the menu, not to the deck.
-      if (target.closest('[role="menu"]')) return;
+      // Keys in the version menu or a dialog belong to them, not to the deck.
+      if (target.closest('[role="menu"], dialog[open]')) return;
       // Space on a focused button or link presses it; leave that alone.
       if (e.key === " " && target.closest("button, a")) return;
       const action = viewerKeyAction(e.key, target.tagName);
