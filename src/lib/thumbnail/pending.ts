@@ -16,7 +16,7 @@ export function pendingThumbnails(
   );
 }
 
-// A picture removed by "Redo picture" must be made again, so its deck is no longer "tried".
+// A picture removed by "Redo thumbnail" must be made again, so its deck is no longer "tried".
 export function forgetDecksWithPicture(
   decks: WorkspaceDeck[],
   tried: Set<string>,

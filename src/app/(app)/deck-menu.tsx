@@ -19,13 +19,13 @@ export function DeckMenu({ deck }: { deck: WorkspaceDeck }) {
   const router = useRouter();
   const isOwner = deck.access === "owner";
 
-  async function redoPicture() {
+  async function redoThumbnail() {
     setOpen(false);
     const res = await fetch(thumbnailUrl(deck.id, deck.version), {
       method: "DELETE",
     }).catch(() => null);
     if (res?.ok) router.refresh();
-    else notify("Could not remove the picture", true);
+    else notify("Could not remove the thumbnail", true);
   }
 
   function remove() {
@@ -69,9 +69,9 @@ export function DeckMenu({ deck }: { deck: WorkspaceDeck }) {
               type="button"
               role="menuitem"
               className="menu-item"
-              onClick={redoPicture}
+              onClick={redoThumbnail}
             >
-              Redo picture
+              Redo thumbnail
             </button>
           )}
           {isOwner && (

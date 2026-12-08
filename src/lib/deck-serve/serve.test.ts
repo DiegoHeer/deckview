@@ -55,6 +55,7 @@ describe("serveDeckFile", () => {
     expect(body).toContain("<h1>One</h1>");
     const token = signDeckToken(version.id, secret, now);
     expect(body).toContain(`<script src="/d/${token}/__dv/nav.js"></script>`);
+    expect(body).toContain("<style>#hint{display:none!important}</style>");
   });
 
   it("serves the nav script", async () => {

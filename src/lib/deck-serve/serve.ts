@@ -7,7 +7,7 @@ import { dataDir } from "@/lib/data-dir";
 import { verifyDeckToken } from "@/lib/deck-token";
 import { FORMATS } from "@/lib/formats/registry";
 import { contentTypeFor, isHtml } from "./content-type";
-import { injectBase, injectNavScript } from "./inject";
+import { injectBase, injectNavScript, injectViewerStyle } from "./inject";
 import { NAV_SCRIPT } from "./nav-script";
 import { resolveDeckFile } from "./resolve";
 import { DECK_SANDBOX } from "./sandbox";
@@ -66,7 +66,7 @@ export function serveDeckFile(
 function sendHtml(bytes: Buffer, navSrc: string, base: string | null) {
   let html = bytes.toString("latin1");
   if (base) html = injectBase(html, base);
-  html = injectNavScript(html, navSrc);
+  html = injectViewerStyle(injectNavScript(html, navSrc));
   const type = isUtf8(bytes) ? "text/html; charset=utf-8" : "text/html";
   return send(Buffer.from(html, "latin1"), type);
 }

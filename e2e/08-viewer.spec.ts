@@ -15,7 +15,7 @@ const SANDBOX = "allow-scripts allow-popups allow-forms";
 // Three slides on hashes #1–#3, a click counter, and a probe that tries to
 // reach the app from inside the sandbox.
 const DECK = `<!doctype html><html><head><title>Probe deck</title></head><body>
-<h1>Probe deck</h1><p id="probe"></p><p id="clicks">0</p>
+<h1>Probe deck</h1><p id="probe"></p><p id="clicks">0</p><p id="hint">deck keys</p>
 <script>
   let n = 1;
   addEventListener("keydown", (e) => {
@@ -130,9 +130,23 @@ test("deck files carry the sandbox header and the nav script", async () => {
   expect(await res.text()).toContain("__dv/nav.js");
 });
 
+test("a deck's own key hint is hidden", async () => {
+  await expect(deck().locator("h1")).toBeVisible();
+  await expect(deck().locator("#hint")).toBeHidden();
+});
+
+test("the keys show under the deck, then fade", async () => {
+  await page.reload();
+  const keys = page.locator(".vkeys");
+  await expect(keys).toHaveText("←→moveFfull screen");
+  await expect(keys).toHaveCSS("opacity", "1");
+  await expect(keys).toHaveCSS("opacity", "0", { timeout: 10_000 });
+});
+
 test("F toggles full screen and Escape leaves it", async () => {
   await page.locator("body").press("f");
   await expect(page.locator(".vroot")).toHaveClass(/\bfs\b/);
+  await expect(page.locator(".vkeys")).toBeHidden();
   await page.locator("body").press("Escape");
   await expect(page.locator(".vroot")).not.toHaveClass(/\bfs\b/);
 });
@@ -190,6 +204,7 @@ test("a pptx deck shows its slides", async () => {
   await expect(page.locator(".stage canvas")).toBeVisible();
   await expect(counter()).toHaveText("1 / 3");
   await expect(counter()).toHaveAttribute("aria-live", "polite");
+  await expect(page.locator(".vkeys")).toHaveText("←→moveFfull screen");
   await expect(
     page.getByRole("button", { name: "Previous slide" }),
   ).toBeDisabled();
