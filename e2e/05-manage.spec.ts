@@ -51,7 +51,7 @@ test("the owner deletes a deck after a confirm", async ({ page }) => {
 test("decks of a removed person can be given away or deleted", async ({
   browser,
 }) => {
-  const admin = await signedInPage(browser, ADMIN, "/people");
+  const admin = await signedInPage(browser, ADMIN, "/users");
   await admin.getByLabel("Email to invite").fill(LEAVER);
   await admin.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(admin.getByRole("status")).toHaveText(
