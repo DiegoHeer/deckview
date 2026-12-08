@@ -1,6 +1,6 @@
 # DeckView
 
-Show and share HTML and PowerPoint decks from a short link or QR code.
+Show and share HTML, PowerPoint and PDF decks from a short link or QR code.
 Self-hosted, one Docker container, sign-in with your own SSO.
 
 **Status:** early. You can sign in with OIDC: the first person becomes the admin, and
@@ -81,15 +81,19 @@ has both.
 
 ## Uploads
 
-- Accepted files: `.html` (or `.htm`), `.zip` and `.pptx`, up to 25 MB.
+- Accepted files: `.html` (or `.htm`), `.zip`, `.pptx` and `.pdf`, up to 25 MB. Old
+  `.ppt` files are refused: save them as `.pptx` first.
 - A `.zip` needs `index.html` at the top, or in one folder at the top. It can hold at most
   2,000 files and 100 MB unpacked. Paths with `..`, absolute paths, backslashes, symlinks
   and password-protected files are refused. `__MACOSX/` and `.DS_Store` are skipped.
 - Each version lives in `<DATA_DIR>/decks/<deckId>/v<n>/`: the file as uploaded
   (`original.<kind>`), plus the site to show (`site/`) for HTML and ZIP decks, or the
-  slides as a PDF (`render/deck.pdf`) for PowerPoint decks.
+  slides as a PDF (`render/deck.pdf`) for PowerPoint and PDF decks. For a PDF it is a
+  hard link to the original.
 - A `.pptx` is turned into a PDF at upload. If that fails or takes more than 60 s, the
   upload is refused.
+- A `.pdf` is shown as it is. A PDF that needs a password to open, or that is damaged,
+  is refused. A `.pdf` and a `.pptx` can be versions of the same deck.
 - An upload is built in `<DATA_DIR>/tmp/` first. That folder is emptied at start.
 
 ## Viewer
@@ -103,7 +107,7 @@ has both.
 - Decks run sandboxed: their files come from `/d/<token>/…`, a link that is valid for
   12 hours for one version, with a `sandbox` CSP and no access to cookies or the app API.
   DeckView adds one small script to each page for navigation.
-- PowerPoint decks show as slides, with the same keys, taps and full screen. Animations
+- PowerPoint and PDF decks show as slides, with the same keys, taps and full screen. Animations
   and transitions are not shown. A version uploaded before slides were supported shows
   a download button; upload it again to see the slides.
 
