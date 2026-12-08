@@ -9,11 +9,11 @@
   --bd: light-dark(#e4e4e7, #27272a);
   --bd2: light-dark(#d4d4d8, #3f3f46);
   --ink: light-dark(#09090b, #fafafa);
-  --mu: light-dark(#71717a, #a1a1aa);
+  --mu: light-dark(#6b6b74, #a1a1aa);
   --ac: light-dark(#2563eb, #60a5fa);
   --acs: light-dark(#eff6ff, #172554);
   --bad: light-dark(#dc2626, #f87171);
-  --ok: light-dark(#16a34a, #4ade80);
+  --ok: light-dark(#15803d, #4ade80);
   --oks: light-dark(#f0fdf4, #0f2417);
   --warn: light-dark(#b45309, #fbbf24);
   --warns: light-dark(#fffbeb, #2a1f0a);

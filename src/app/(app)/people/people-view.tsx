@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
+import { Icon } from "@/components/icon";
 import { useNotify } from "@/components/toast";
 import { usePopupMenu } from "@/components/use-popup-menu";
 import type { Person } from "@/db/people";
@@ -218,8 +219,8 @@ function RowMenu({
         onClick={() => setOpen(!open)}
         className="grid size-[34px] cursor-pointer place-items-center rounded-md hover:bg-sf2"
       >
-        <span aria-hidden="true" className="text-mu">
-          ···
+        <span className="text-mu">
+          <Icon name="more" />
         </span>
       </button>
       {open && (

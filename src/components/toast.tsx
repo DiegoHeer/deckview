@@ -7,6 +7,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { Icon } from "./icon";
 
 type Toast = { message: string; bad: boolean; id: number };
 type Notify = (message: string, bad?: boolean) => void;
@@ -38,10 +39,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toast && (
           <div
             key={toast.id}
-            className={`rounded-lg px-3.5 py-2.5 text-sm shadow-pop ${
+            className={`flex items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-sm shadow-pop ${
               toast.bad ? "bg-bad text-white" : "bg-ink text-bg"
             }`}
           >
+            <Icon name={toast.bad ? "x" : "check"} />
             {toast.message}
           </div>
         )}
