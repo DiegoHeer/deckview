@@ -37,6 +37,12 @@ describe("searchHint", () => {
     expect(searchHint(view(), "  ", 0)).toBeNull();
   });
 
+  it("says nothing when the text matches someone who has access", () => {
+    const shared = view({ shares: [{ ...person(2), access: "view" }] });
+    expect(searchHint(shared, "Person 2", 0)).toBeNull();
+    expect(searchHint(shared, "owner", 0)).toBeNull();
+  });
+
   it("says nothing for a full email: the invite line covers it", () => {
     expect(searchHint(view(), "new@example.com", 0)).toBeNull();
   });

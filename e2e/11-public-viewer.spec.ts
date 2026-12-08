@@ -224,6 +224,9 @@ test("an unknown name shows the not-found page", async () => {
   await expect(
     visitor.getByRole("heading", { level: 1, name: "Page not found" }),
   ).toBeVisible();
+  await expect(
+    visitor.getByRole("link", { name: "Back to your workspace" }),
+  ).toHaveCount(0);
 });
 
 test("the team viewer is unchanged", async () => {

@@ -13,10 +13,22 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: { default: "DeckView", template: "%s · DeckView" },
-  description: "Show and share decks.",
-};
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: appUrl(),
+    title: { default: "DeckView", template: "%s · DeckView" },
+    description: "Show and share decks.",
+  };
+}
+
+// Read at request time: APP_URL is a runtime setting, not known at build.
+function appUrl(): URL | undefined {
+  try {
+    return new URL(process.env.APP_URL ?? "");
+  } catch {
+    return undefined;
+  }
+}
 
 export const viewport: Viewport = {
   themeColor: [

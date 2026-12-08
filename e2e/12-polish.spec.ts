@@ -182,6 +182,11 @@ test("the app has a manifest, page titles and a preview image", async () => {
   await page.goto("/");
   await expect(page).toHaveTitle("Decks · DeckView");
 
+  const og = await page
+    .locator('meta[property="og:image"]')
+    .getAttribute("content");
+  expect(og?.startsWith(new URL(page.url()).origin)).toBe(true);
+
   const image = await page.request.get("/opengraph-image");
   expect(image.headers()["content-type"]).toBe("image/png");
 });
