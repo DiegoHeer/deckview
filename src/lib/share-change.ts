@@ -83,7 +83,7 @@ export function shareView(
   };
 }
 
-function requireOwner(db: Db, actor: ShareActor, deckId: string) {
+export function requireOwner(db: Db, actor: ShareActor, deckId: string) {
   const access = deckAccess(db, deckId, actor.id);
   if (!access) throw new DeckError("not_found");
   if (access !== "owner") throw new DeckError("not_owner");

@@ -1,0 +1,191 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import type { Db } from "@/db/client";
+import { createDeck } from "@/db/decks";
+import { createLink, deckLink, renameLink } from "@/db/links";
+import { user } from "@/db/schema";
+import { setShare } from "@/db/shares";
+import { createTestDb } from "@/db/test-db";
+import {
+  checkLinkName,
+  type LinkChange,
+  linkChange,
+  linkView,
+} from "./link-change";
+import type { ShareActor } from "./share-change";
+
+let db: Db;
+let deckId: string;
+
+const owner: ShareActor = { id: "owner" };
+const viewer: ShareActor = { id: "viewer" };
+const APP_URL = "https://deck.example.com";
+const NOW = Date.UTC(2026, 11, 7);
+
+function newDeck(title: string) {
+  return createDeck(db, {
+    ownerId: "owner",
+    title,
+    kind: "html",
+    version: {
+      originalName: "a.html",
+      kind: "html",
+      sizeBytes: 1,
+      sha256: "x",
+    },
+  }).deck.id;
+}
+
+const change = (c: LinkChange, actor = owner) =>
+  linkChange(db, actor, deckId, c, NOW);
+
+beforeEach(() => {
+  db = createTestDb();
+  db.insert(user)
+    .values([
+      { id: "owner", name: "Olga", email: "owner@example.com" },
+      { id: "viewer", name: "Vic", email: "viewer@example.com" },
+    ])
+    .run();
+  deckId = newDeck("Pitch");
+  setShare(db, deckId, "viewer", "view");
+});
+
+describe("linkChange for a non-owner", () => {
+  it("refuses every change", async () => {
+    const changes: LinkChange[] = [
+      { kind: "create" },
+      { kind: "rename", name: "kve-pitch" },
+      { kind: "options", options: { allowDownload: true } },
+      { kind: "revoke" },
+    ];
+    for (const c of changes) {
+      expect(change(c, viewer)).toEqual({
+        ok: false,
+        error: "Only the owner can share this deck.",
+      });
+    }
+    expect(await linkView(db, viewer, deckId, APP_URL)).toBeNull();
+  });
+});
+
+describe("linkChange by the owner", () => {
+  it("creates one link", () => {
+    expect(change({ kind: "create" })).toEqual({
+      ok: true,
+      message: "Public link created",
+    });
+    expect(change({ kind: "create" })).toEqual({
+      ok: false,
+      error: "This deck has a public link already.",
+    });
+  });
+
+  it("renames the link", () => {
+    expect(change({ kind: "rename", name: "kve-pitch" })).toEqual({
+      ok: false,
+      error: "This deck has no public link.",
+    });
+    change({ kind: "create" });
+    expect(change({ kind: "rename", name: "kve-" })).toEqual({
+      ok: false,
+      error: "No hyphen at the start or end.",
+    });
+    expect(change({ kind: "rename", name: "kve-pitch" })).toEqual({
+      ok: true,
+      message: "Link renamed. The old link no longer works.",
+    });
+    expect(deckLink(db, deckId)?.name).toBe("kve-pitch");
+  });
+
+  it("refuses a taken name", () => {
+    const other = createLink(db, newDeck("Other"));
+    renameLink(db, other.id, "kve-pitch");
+    change({ kind: "create" });
+    expect(change({ kind: "rename", name: "kve-pitch" })).toEqual({
+      ok: false,
+      error: "Already taken",
+    });
+  });
+
+  it("saves options and refuses a past expiry", () => {
+    change({ kind: "create" });
+    expect(
+      change({ kind: "options", options: { expiresAt: NOW - 1 } }),
+    ).toEqual({ ok: false, error: "Pick a date in the future." });
+    expect(
+      change({
+        kind: "options",
+        options: { allowDownload: true, expiresAt: NOW + 86_400_000 },
+      }),
+    ).toEqual({ ok: true, message: "Link updated" });
+    expect(deckLink(db, deckId)).toMatchObject({
+      allowDownload: true,
+      expiresAt: new Date(NOW + 86_400_000),
+    });
+    change({ kind: "options", options: { expiresAt: null } });
+    expect(deckLink(db, deckId)?.expiresAt).toBeNull();
+  });
+
+  it("refuses an options change with nothing in it", () => {
+    change({ kind: "create" });
+    expect(change({ kind: "options", options: {} })).toEqual({
+      ok: false,
+      error: "Nothing to change.",
+    });
+  });
+
+  it("revokes the link", async () => {
+    change({ kind: "create" });
+    expect(change({ kind: "revoke" })).toEqual({
+      ok: true,
+      message: "Link revoked. It no longer works.",
+    });
+    expect((await linkView(db, owner, deckId, APP_URL))?.link).toBeNull();
+  });
+});
+
+describe("linkView", () => {
+  it("gives the owner the URL, a QR code and the options", async () => {
+    change({ kind: "create" });
+    change({ kind: "rename", name: "kve-pitch" });
+    const view = await linkView(db, owner, deckId, APP_URL);
+    expect(view?.link).toMatchObject({
+      name: "kve-pitch",
+      url: "https://deck.example.com/s/kve-pitch",
+      requireEmail: false,
+      allowDownload: false,
+      allowOldVersions: false,
+      expiresAt: null,
+    });
+    expect(view?.link?.qrSvg.startsWith("<svg")).toBe(true);
+  });
+});
+
+describe("checkLinkName", () => {
+  it("accepts the deck's own name and refuses another deck's name", () => {
+    change({ kind: "create" });
+    change({ kind: "rename", name: "kve-pitch" });
+    const other = createLink(db, newDeck("Other"));
+    renameLink(db, other.id, "other-pitch");
+
+    expect(checkLinkName(db, owner, deckId, "kve-pitch")).toEqual({ ok: true });
+    expect(checkLinkName(db, owner, deckId, "fresh-name")).toEqual({
+      ok: true,
+    });
+    expect(checkLinkName(db, owner, deckId, "other-pitch")).toEqual({
+      ok: false,
+      error: "Already taken",
+    });
+    expect(checkLinkName(db, owner, deckId, "ab")).toEqual({
+      ok: false,
+      error: "Use 3 to 40 characters.",
+    });
+  });
+
+  it("refuses a non-owner", () => {
+    expect(checkLinkName(db, viewer, deckId, "fresh-name")).toEqual({
+      ok: false,
+      error: "Only the owner can share this deck.",
+    });
+  });
+});

@@ -171,3 +171,4 @@ export const linkVisit = sqliteTable("link_visit", {
 export type User = typeof user.$inferSelect;
 export type Deck = typeof deck.$inferSelect;
 export type DeckVersion = typeof deckVersion.$inferSelect;
+export type PublicLink = typeof publicLink.$inferSelect;
