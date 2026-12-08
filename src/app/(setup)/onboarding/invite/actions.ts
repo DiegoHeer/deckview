@@ -2,17 +2,18 @@
 
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
-import { inviteMany, PeopleError } from "@/db/people";
-import { type ActionResult, peopleErrorMessage } from "@/lib/people-messages";
+import { inviteMany, UserError } from "@/db/users";
+import type { ActionResult } from "@/lib/action-result";
 import { requireAdmin } from "@/lib/session";
+import { userErrorMessage } from "@/lib/user-messages";
 
 export async function sendInvites(emails: string[]): Promise<ActionResult> {
   const admin = await requireAdmin();
   try {
     inviteMany(getDb(), emails, admin.id);
   } catch (e) {
-    if (e instanceof PeopleError) {
-      return { ok: false, error: peopleErrorMessage(e.code) };
+    if (e instanceof UserError) {
+      return { ok: false, error: userErrorMessage(e.code) };
     }
     throw e;
   }

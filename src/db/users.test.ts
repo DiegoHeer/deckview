@@ -3,17 +3,17 @@ import { describe, expect, it } from "vitest";
 import { normaliseEmail } from "@/lib/email";
 import type { Db } from "./client";
 import { createDeck } from "./decks";
+import { deck, session, user } from "./schema";
+import { createTestDb } from "./test-db";
 import {
   inviteAndShare,
   inviteMany,
   inviteUser,
-  listPeople,
-  PeopleError,
+  listUsers,
   removeUser,
   setRole,
-} from "./people";
-import { deck, session, user } from "./schema";
-import { createTestDb } from "./test-db";
+  UserError,
+} from "./users";
 
 function addUser(
   db: Db,
@@ -32,7 +32,7 @@ function codeOf(fn: () => unknown): string | undefined {
   try {
     fn();
   } catch (e) {
-    if (e instanceof PeopleError) return e.code;
+    if (e instanceof UserError) return e.code;
     throw e;
   }
   return undefined;
@@ -87,15 +87,15 @@ describe("inviteUser", () => {
 });
 
 describe("inviteMany", () => {
-  it("skips repeats and people already in DeckView", () => {
+  it("skips repeats and users already in DeckView", () => {
     const db = createTestDb();
     const admin = addUser(db, "admin@x.io", "admin");
-    const people = inviteMany(
+    const invited = inviteMany(
       db,
       ["a@x.io", "B@x.io", "a@x.io", "admin@x.io"],
       admin.id,
     );
-    expect(people.map((p) => p.email)).toEqual(["a@x.io", "b@x.io"]);
+    expect(invited.map((u) => u.email)).toEqual(["a@x.io", "b@x.io"]);
   });
 
   it("inserts nothing when one email is bad", () => {
@@ -182,7 +182,7 @@ describe("removeUser", () => {
   });
 });
 
-describe("a person who is no longer there", () => {
+describe("a user who is no longer there", () => {
   it("cannot get a new role or be removed", () => {
     const db = createTestDb();
     const admin = addUser(db, "admin@x.io", "admin");
@@ -193,13 +193,13 @@ describe("a person who is no longer there", () => {
   });
 });
 
-describe("listPeople", () => {
+describe("listUsers", () => {
   it("lists admins first, then by name or email", () => {
     const db = createTestDb();
     addUser(db, "zed@x.io", "member", "Zed");
     addUser(db, "anna@x.io", "member", "Anna");
     addUser(db, "boss@x.io", "admin", "Boss");
-    expect(listPeople(db).map((p) => p.email)).toEqual([
+    expect(listUsers(db).map((u) => u.email)).toEqual([
       "boss@x.io",
       "anna@x.io",
       "zed@x.io",

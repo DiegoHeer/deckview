@@ -163,7 +163,7 @@ test("an admin invites a new email and shares in one step", async () => {
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(dialog).toBeHidden();
 
-  await owner.goto("/people");
+  await owner.goto("/users");
   await expect(owner.locator("[data-row]", { hasText: NEW })).toContainText(
     "Invited",
   );

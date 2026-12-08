@@ -22,7 +22,7 @@ describe("isPublicPath", () => {
 
   it.each([
     "/",
-    "/people",
+    "/users",
     "/onboarding/invite",
     "/s",
     "/sign-in-x",

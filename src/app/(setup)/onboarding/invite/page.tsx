@@ -11,7 +11,7 @@ export default function OnboardingInvitePage() {
       <h1>You are the admin</h1>
       <p>
         Invite the people who should use DeckView. They sign in with the same
-        SSO. You can do this later under People.
+        SSO. You can do this later under Users.
       </p>
       <InviteChips
         skip={
