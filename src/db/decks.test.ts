@@ -1,5 +1,9 @@
+import { mkdirSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { findThumbnail, saveThumbnail } from "@/lib/thumbnail/files";
 import type { Db } from "./client";
 import {
   addVersion,
@@ -201,6 +205,86 @@ describe("deckAccess", () => {
     expect(deckAccess(db, deck.id, "uploader")).toBe("upload");
     expect(deckAccess(db, deck.id, "viewer")).toBe("view");
     expect(deckAccess(db, deck.id, "stranger")).toBeNull();
+  });
+});
+
+function savePicture(filePath: string) {
+  mkdirSync(join(process.env.DATA_DIR as string, dirname(filePath)), {
+    recursive: true,
+  });
+  saveThumbnail(filePath, Buffer.from("png"), "png");
+}
+
+vi.mock("@/lib/thumbnail/files", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/thumbnail/files")>();
+  return { ...actual, findThumbnail: vi.fn(actual.findThumbnail) };
+});
+
+describe("listWorkspace thumbStamp", () => {
+  beforeEach(() => {
+    vi.stubEnv("DATA_DIR", mkdtempSync(join(tmpdir(), "deckview-workspace-")));
+    addUser("viewer");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const stamps = () => ({
+    mine: listWorkspace(db, "owner").mine[0].thumbStamp,
+    shared: listWorkspace(db, "viewer").sharedWithMe[0].thumbStamp,
+  });
+
+  it("is null without a picture", () => {
+    const { id } = newDeck("owner");
+    share(id, "viewer", "view");
+
+    expect(stamps()).toEqual({ mine: null, shared: null });
+  });
+
+  it("follows the current version", () => {
+    const { id } = newDeck("owner");
+    share(id, "viewer", "view");
+    savePicture(currentVersion(db, id)?.filePath as string);
+    const v2 = addVersion(db, id, "owner", file("sha-2"));
+
+    expect(stamps()).toEqual({ mine: null, shared: null });
+
+    savePicture(v2.filePath);
+
+    expect(stamps().mine).toEqual(expect.any(Number));
+    expect(stamps().shared).toEqual(stamps().mine);
+  });
+
+  it("is null for a deck whose folder cannot be read, others unaffected", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const broken = newDeck("owner", "Broken");
+    const fine = newDeck("owner", "Fine");
+    const finePath = currentVersion(db, fine.id)?.filePath as string;
+    savePicture(finePath);
+    const { findThumbnail: real } = await vi.importActual<
+      typeof import("@/lib/thumbnail/files")
+    >("@/lib/thumbnail/files");
+    vi.mocked(findThumbnail).mockImplementation((path) => {
+      if (path === currentVersion(db, broken.id)?.filePath)
+        throw Object.assign(new Error("denied"), { code: "EACCES" });
+      return real(path);
+    });
+
+    const byTitle = Object.fromEntries(
+      listWorkspace(db, "owner").mine.map((d) => [d.title, d.thumbStamp]),
+    );
+
+    expect(byTitle.Broken).toBeNull();
+    expect(byTitle.Fine).toEqual(expect.any(Number));
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it("does not expose the file path", () => {
+    newDeck("owner");
+
+    expect(listWorkspace(db, "owner").mine[0]).not.toHaveProperty("filePath");
   });
 });
 
