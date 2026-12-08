@@ -125,6 +125,24 @@ test("the owner removes the person", async () => {
   await expect(await sharedWithMe(b)).toHaveCount(0);
 });
 
+test("the arrow keys pick a person from the list", async () => {
+  const dialog = await openShare(owner, TITLE);
+  const add = dialog.getByLabel("Add people");
+  await add.fill("b@");
+  const option = dialog.getByRole("option", { name: new RegExp(B) });
+  await expect(option).toHaveAttribute("aria-selected", "false");
+  await add.press("ArrowDown");
+  await expect(option).toHaveAttribute("aria-selected", "true");
+  const id = await option.getAttribute("id");
+  expect(id).toBeTruthy();
+  await expect(add).toHaveAttribute("aria-activedescendant", id ?? "");
+  await add.press("Enter");
+  await expect(owner.getByRole("status")).toHaveText(/^Shared with /);
+
+  await dialog.getByLabel(/^Access for /).selectOption("remove");
+  await expect(owner.getByRole("status")).toHaveText("Access removed");
+});
+
 test("an admin invites a new email and shares in one step", async () => {
   const dialog = await openShare(owner, TITLE);
   const add = dialog.getByLabel("Add people");

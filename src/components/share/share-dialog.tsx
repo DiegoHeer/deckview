@@ -1,7 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import {
   inviteAndShareAction,
   loadShare,
@@ -15,6 +22,7 @@ import type { Candidate, ShareAccess, SharePerson } from "@/db/shares";
 import { deckErrorMessage } from "@/lib/deck-messages";
 import { normaliseEmail } from "@/lib/email";
 import type { ActionResult } from "@/lib/people-messages";
+import { nextIndex } from "@/lib/roving";
 import type { ShareView } from "@/lib/share-change";
 import { PublicLinkPanel } from "./public-link-panel";
 
@@ -199,14 +207,35 @@ function AddPeople({
   onInvite: (email: string, clear: () => void) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [active, setActive] = useState(-1);
   const matches = matchCandidates(view.candidates, query);
   const newEmail = unknownEmail(view, query);
-  const clear = () => setQuery("");
+  const listId = useId();
+  const optionId = (i: number) => `${listId}-${i}`;
+  const clear = () => type("");
+
+  function type(next: string) {
+    setQuery(next);
+    setActive(-1);
+  }
 
   function submit() {
     if (disabled) return;
-    if (matches[0]) onPick(matches[0], clear);
+    const person = matches[active] ?? matches[0];
+    if (person) onPick(person, clear);
     else if (newEmail && view.canInvite) onInvite(newEmail, clear);
+  }
+
+  function onKey(e: React.KeyboardEvent) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      return submit();
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const next = nextIndex(active, matches.length, e.key);
+    if (next === null) return;
+    e.preventDefault();
+    setActive(next);
   }
 
   return (
@@ -217,31 +246,30 @@ function AddPeople({
         aria-label="Add people"
         role="combobox"
         aria-expanded={matches.length > 0}
-        aria-controls="share-options"
+        aria-controls={listId}
+        aria-activedescendant={matches[active] ? optionId(active) : undefined}
         value={query}
         readOnly={disabled}
         aria-disabled={disabled}
-        onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key !== "Enter") return;
-          e.preventDefault();
-          submit();
-        }}
+        onChange={(e) => type(e.target.value)}
+        onKeyDown={onKey}
       />
       {matches.length > 0 && (
         <div
-          id="share-options"
+          id={listId}
           role="listbox"
           aria-label="People"
           className="flex flex-col rounded-md border border-bd p-1"
         >
-          {matches.map((person) => (
+          {matches.map((person, i) => (
             <button
               key={person.userId}
+              id={optionId(i)}
               type="button"
               role="option"
-              aria-selected={false}
-              className="menu-item flex-col items-start gap-0"
+              aria-selected={i === active}
+              tabIndex={-1}
+              className="menu-item flex-col items-start gap-0 aria-selected:bg-sf2"
               onClick={() => !disabled && onPick(person, clear)}
             >
               <span>{displayName(person)}</span>
