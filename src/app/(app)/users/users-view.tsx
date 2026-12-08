@@ -7,7 +7,7 @@ import { useNotify } from "@/components/toast";
 import { usePopupMenu } from "@/components/use-popup-menu";
 import type { UserSummary } from "@/db/users";
 import type { ActionResult } from "@/lib/action-result";
-import { changeRole, invite, remove } from "./actions";
+import { changeRole, inviteUserAction, removeUserAction } from "./actions";
 
 type Notify = (result: ActionResult) => void;
 
@@ -76,7 +76,7 @@ function InviteForm({ onInvited }: { onInvited: (message: string) => void }) {
   function submit(e: FormEvent) {
     e.preventDefault();
     startTransition(async () => {
-      const result = await invite(email);
+      const result = await inviteUserAction(email);
       if (!result.ok) return setError(result.error);
       setError(null);
       setEmail("");
@@ -188,11 +188,11 @@ function RowMenu({
     startTransition(async () => notify(await action()));
   }
 
-  function confirmRemove() {
+  function remove() {
     const ok = confirm(
       `Remove ${user.email}? Their decks stay, under Decks without an owner.`,
     );
-    if (ok) run(() => remove(user.id));
+    if (ok) run(() => removeUserAction(user.id));
   }
 
   async function copyLink() {
@@ -245,7 +245,7 @@ function RowMenu({
             type="button"
             role="menuitem"
             className="menu-item text-bad"
-            onClick={confirmRemove}
+            onClick={remove}
           >
             Remove
           </button>

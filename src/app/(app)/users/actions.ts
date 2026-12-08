@@ -35,7 +35,7 @@ async function asAdmin(
   }
 }
 
-export async function invite(email: string): Promise<ActionResult> {
+export async function inviteUserAction(email: string): Promise<ActionResult> {
   return asAdmin((actorId) => {
     const invited = inviteUser(getDb(), { email, invitedBy: actorId });
     return `Invite sent to ${invited.email}`;
@@ -58,7 +58,7 @@ export async function giveOrphan(
 ): Promise<ActionResult> {
   await requireAdmin();
   return deckChange(() => {
-    const heir = listUsers(getDb()).find((p) => p.id === String(userId));
+    const heir = listUsers(getDb()).find((u) => u.id === String(userId));
     if (!heir) throw new DeckError("no_such_user");
     reassignDeck(getDb(), String(deckId), heir.id);
     return `Given to ${heir.name || heir.email}`;
@@ -77,7 +77,7 @@ export async function deleteOrphan(deckId: string): Promise<ActionResult> {
   }, ORPHAN_PATHS);
 }
 
-export async function remove(userId: string): Promise<ActionResult> {
+export async function removeUserAction(userId: string): Promise<ActionResult> {
   return asAdmin((actorId) => {
     removeUser(getDb(), actorId, userId);
     return "Removed";

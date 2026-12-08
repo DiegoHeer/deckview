@@ -87,15 +87,15 @@ describe("inviteUser", () => {
 });
 
 describe("inviteMany", () => {
-  it("skips repeats and people already in DeckView", () => {
+  it("skips repeats and users already in DeckView", () => {
     const db = createTestDb();
     const admin = addUser(db, "admin@x.io", "admin");
-    const people = inviteMany(
+    const invited = inviteMany(
       db,
       ["a@x.io", "B@x.io", "a@x.io", "admin@x.io"],
       admin.id,
     );
-    expect(people.map((p) => p.email)).toEqual(["a@x.io", "b@x.io"]);
+    expect(invited.map((u) => u.email)).toEqual(["a@x.io", "b@x.io"]);
   });
 
   it("inserts nothing when one email is bad", () => {
@@ -182,7 +182,7 @@ describe("removeUser", () => {
   });
 });
 
-describe("a person who is no longer there", () => {
+describe("a user who is no longer there", () => {
   it("cannot get a new role or be removed", () => {
     const db = createTestDb();
     const admin = addUser(db, "admin@x.io", "admin");
@@ -199,7 +199,7 @@ describe("listUsers", () => {
     addUser(db, "zed@x.io", "member", "Zed");
     addUser(db, "anna@x.io", "member", "Anna");
     addUser(db, "boss@x.io", "admin", "Boss");
-    expect(listUsers(db).map((p) => p.email)).toEqual([
+    expect(listUsers(db).map((u) => u.email)).toEqual([
       "boss@x.io",
       "anna@x.io",
       "zed@x.io",
