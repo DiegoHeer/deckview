@@ -1,5 +1,6 @@
 import {
   type DeckKind,
+  isOldPowerPoint,
   sameGroup,
   typesText,
   UNSUPPORTED_TEXT,
@@ -9,6 +10,7 @@ export type UploadErrorCode =
   | "unauthorized"
   | "bad_request"
   | "unsupported_type"
+  | "ppt_old"
   | "too_large"
   | "not_found"
   | "wrong_kind"
@@ -26,6 +28,7 @@ const STATUS: Record<UploadErrorCode, number> = {
   unauthorized: 401,
   bad_request: 400,
   unsupported_type: 415,
+  ppt_old: 415,
   too_large: 413,
   not_found: 404,
   wrong_kind: 400,
@@ -44,6 +47,8 @@ const MESSAGE: Record<Exclude<UploadErrorCode, "wrong_kind">, string> = {
   unauthorized: "Sign in again.",
   bad_request: 'Send one file in the field "file".',
   unsupported_type: UNSUPPORTED_TEXT,
+  ppt_old:
+    "Old .ppt files are not supported. Open it in PowerPoint and save it as .pptx.",
   too_large: "The file is larger than 25 MB.",
   not_found: "This deck is gone, or you cannot add versions to it.",
   zip_no_index:
@@ -59,6 +64,10 @@ const MESSAGE: Record<Exclude<UploadErrorCode, "wrong_kind">, string> = {
   pdf_broken: "This PDF is damaged. Check that it opens, or save it again.",
   server_error: "Upload failed. Try again.",
 };
+
+export function refusedTypeCode(name: string): "ppt_old" | "unsupported_type" {
+  return isOldPowerPoint(name) ? "ppt_old" : "unsupported_type";
+}
 
 export function uploadErrorStatus(code: UploadErrorCode): number {
   return STATUS[code];

@@ -185,6 +185,16 @@ describe("storeUpload, new deck", () => {
     expect(stagingIsEmpty()).toBe(true);
   });
 
+  it("refuses an old .ppt with its own code", async () => {
+    const refused = storeUpload(db, { userId: "owner", file: file("old.ppt") });
+    await expect(refused).rejects.toMatchObject({
+      code: "ppt_old",
+      status: 415,
+      message:
+        "Old .ppt files are not supported. Open it in PowerPoint and save it as .pptx.",
+    });
+  });
+
   it("leaves nothing behind for a broken zip", async () => {
     const junk = Buffer.from("not a zip");
     expect(

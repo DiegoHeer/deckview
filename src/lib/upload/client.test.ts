@@ -8,6 +8,12 @@ describe("checkFile", () => {
     );
   });
 
+  it("asks for a .pptx instead of a .ppt", () => {
+    expect(checkFile({ name: "deck.ppt", size: 10 })).toBe(
+      "Old .ppt files are not supported. Open it in PowerPoint and save it as .pptx.",
+    );
+  });
+
   it("names a file over the limit and its size", () => {
     expect(checkFile({ name: "Big.pptx", size: 63_963_136 })).toBe(
       "Big.pptx is 61 MB. The limit is 25 MB.",

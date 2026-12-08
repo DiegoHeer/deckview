@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ACCEPT,
   canAddVersion,
+  isOldPowerPoint,
   kindFromName,
   sameGroup,
   typesText,
@@ -21,6 +22,14 @@ describe("kindFromName", () => {
     expect(kindFromName("a.txt")).toBeNull();
     expect(kindFromName("html")).toBeNull();
     expect(kindFromName("a.html.exe")).toBeNull();
+  });
+});
+
+describe("isOldPowerPoint", () => {
+  it("knows the .ppt ending, in any case", () => {
+    expect(isOldPowerPoint("Deck.PPT")).toBe(true);
+    expect(isOldPowerPoint("a.pptx")).toBe(false);
+    expect(isOldPowerPoint("ppt")).toBe(false);
   });
 });
 

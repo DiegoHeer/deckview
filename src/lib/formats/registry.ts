@@ -26,6 +26,11 @@ export function kindFromName(name: string): DeckKind | null {
   return DECK_KINDS.find((k) => FORMATS[k].endings.includes(ending)) ?? null;
 }
 
+// office2pdf cannot read the old binary format, so it gets its own message.
+export function isOldPowerPoint(name: string): boolean {
+  return /\.ppt$/i.test(name);
+}
+
 export function sameGroup(kind: DeckKind): DeckKind[] {
   return DECK_KINDS.filter((k) => FORMATS[k].group === FORMATS[kind].group);
 }
