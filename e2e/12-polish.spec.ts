@@ -62,6 +62,37 @@ test("a tooltip shows in a dialog and goes when the dialog closes", async () => 
   await expect(tip).toBeHidden();
 });
 
+test("tabs and menus work by keyboard", async () => {
+  await page.goto("/");
+  const mine = page.getByRole("tab", { name: /Private and shared by me/ });
+  const shared = page.getByRole("tab", { name: /Shared with me/ });
+  await mine.click();
+  await page.keyboard.press("ArrowRight");
+  await expect(shared).toBeFocused();
+  await expect(shared).toHaveAttribute("aria-selected", "true");
+  await expect(mine).toHaveAttribute("tabindex", "-1");
+  await expect(
+    page.getByRole("tabpanel", { name: /Shared with me/ }),
+  ).toBeVisible();
+  await page.keyboard.press("Home");
+  await expect(mine).toHaveAttribute("aria-selected", "true");
+
+  await page.getByRole("button", { name: "Account" }).focus();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("menu");
+  const people = menu.getByRole("menuitem", { name: "People" });
+  const signOut = menu.getByRole("menuitem", { name: "Sign out" });
+  await expect(people).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(signOut).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(people).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(signOut).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(menu).toHaveCount(0);
+});
+
 test("no element keeps a native title tooltip", async () => {
   await page.goto(`/decks/${deckId}`);
   await expect(
