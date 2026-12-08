@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { hashPassword, passwordError, verifyPassword } from "./link-password";
-import { suggestPassword } from "./password-suggest";
+import { hashPassword, verifyPassword } from "./link-password";
+import { passwordError, suggestPassword } from "./password-rules";
 
 describe("link password", () => {
   it("verifies the right password and refuses a wrong one", () => {

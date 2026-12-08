@@ -1,16 +1,7 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
-export const PASSWORD_MIN = 6;
-export const PASSWORD_MAX = 128;
-
 const SALT_BYTES = 16;
 const KEY_BYTES = 32;
-
-export function passwordError(password: string): string | null {
-  if (password.length < PASSWORD_MIN) return "Use at least 6 characters.";
-  if (password.length > PASSWORD_MAX) return "Use at most 128 characters.";
-  return null;
-}
 
 // scrypt$<salt>$<key>, both base64url.
 export function hashPassword(password: string): string {

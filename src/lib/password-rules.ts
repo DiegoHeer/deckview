@@ -1,4 +1,14 @@
 // Runs in the browser too: Web Crypto only, no node: imports.
+
+export const PASSWORD_MIN = 6;
+export const PASSWORD_MAX = 128;
+
+export function passwordError(password: string): string | null {
+  if (password.length < PASSWORD_MIN) return "Use at least 6 characters.";
+  if (password.length > PASSWORD_MAX) return "Use at most 128 characters.";
+  return null;
+}
+
 // No look-alikes (0/o, 1/l/i), so a password reads well over the phone.
 const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 const GROUPS = 3;
