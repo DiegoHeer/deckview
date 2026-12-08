@@ -37,7 +37,10 @@ ${part("theme/theme1.xml", "application/vnd.openxmlformats-officedocument.theme+
 ${slides}</Types>`;
 }
 
-function presentation(count: number): string {
+const SLIDE_WIDTH = { "16:9": 12192000, "4:3": 9144000 };
+type Ratio = keyof typeof SLIDE_WIDTH;
+
+function presentation(count: number, ratio: Ratio): string {
   const ids = Array.from(
     { length: count },
     (_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 2}"/>`,
@@ -45,7 +48,7 @@ function presentation(count: number): string {
   return `${XML}<p:presentation ${ROOT_NS}>
 <p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>
 <p:sldIdLst>${ids}</p:sldIdLst>
-<p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/>
+<p:sldSz cx="${SLIDE_WIDTH[ratio]}" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/>
 </p:presentation>`;
 }
 
@@ -85,11 +88,14 @@ function slide(title: string): string {
 }
 
 // A small but valid deck: one master, one layout, one theme, one title per slide.
-export function buildPptx(slides: string[]): Buffer {
+export function buildPptx(
+  slides: string[],
+  { ratio = "16:9" }: { ratio?: Ratio } = {},
+): Buffer {
   const files: Record<string, string> = {
     "[Content_Types].xml": contentTypes(slides.length),
     "_rels/.rels": rels([["rId1", "officeDocument", "ppt/presentation.xml"]]),
-    "ppt/presentation.xml": presentation(slides.length),
+    "ppt/presentation.xml": presentation(slides.length, ratio),
     "ppt/_rels/presentation.xml.rels": rels([
       ["rId1", "slideMaster", "slideMasters/slideMaster1.xml"],
       ...slides.map(

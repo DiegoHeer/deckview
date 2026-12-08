@@ -70,7 +70,7 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
           <DeckMenu deck={deck} />
         </div>
       )}
-      <div className="grid aspect-video place-items-center border-b border-bd bg-sf2 font-mono text-sm tracking-widest text-mu">
+      <div className="relative box-content grid aspect-video place-items-center border-b border-bd bg-sf2 font-mono text-sm tracking-widest text-mu">
         {!showPicture ? (
           kind
         ) : (
@@ -79,7 +79,7 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
             src={pictureSrc}
             alt=""
             loading="lazy"
-            className="size-full object-cover"
+            className="absolute inset-0 size-full object-contain"
             onError={() => setFailedSrc(pictureSrc)}
           />
         )}
