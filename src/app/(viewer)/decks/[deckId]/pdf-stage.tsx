@@ -32,6 +32,7 @@ export function PdfStage({
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [failed, setFailed] = useState(false);
   const [shown, setShown] = useState<number | null>(null);
+  const [brokenSlide, setBrokenSlide] = useState<number | null>(null);
   const [ratio, setRatio] = useState<string | null>(null);
   const ahead = useRef<{ key: string; picture: HTMLCanvasElement } | null>(
     null,
@@ -90,6 +91,7 @@ export function PdfStage({
       if (!gone) {
         show(target, picture);
         setShown(index);
+        setBrokenSlide(null);
       }
       release(picture);
       // Drawing ahead only saves time: when it fails, the slide on screen stays.
@@ -114,7 +116,8 @@ export function PdfStage({
     showSlide().catch((error: unknown) => {
       if (gone || isCancelled(error)) return;
       console.error("Could not draw the slide", error);
-      setFailed(true);
+      release(target);
+      setBrokenSlide(index);
     });
     return () => {
       gone = true;
@@ -158,20 +161,45 @@ export function PdfStage({
             : `${title}, loading`
         }
       />
-      {failed ? (
-        <div className="stage-note">
-          <p>The slides could not be loaded. Reload the page to try again.</p>
-        </div>
-      ) : (
-        shown === null && (
-          <div className="loadscr">
-            <div>
-              <Logo size={44} loading />
-              Opening deck…
-            </div>
-          </div>
-        )
-      )}
+      <StageCover
+        failed={failed}
+        slideBroken={brokenSlide === index}
+        loading={shown === null}
+      />
+    </div>
+  );
+}
+
+function StageCover({
+  failed,
+  slideBroken,
+  loading,
+}: {
+  failed: boolean;
+  slideBroken: boolean;
+  loading: boolean;
+}) {
+  if (failed) {
+    return (
+      <div className="stage-note">
+        <p>The slides could not be loaded. Reload the page to try again.</p>
+      </div>
+    );
+  }
+  if (slideBroken) {
+    return (
+      <div className="stage-note">
+        <p>This slide could not be shown.</p>
+      </div>
+    );
+  }
+  if (!loading) return null;
+  return (
+    <div className="loadscr">
+      <div>
+        <Logo size={44} loading />
+        Opening deck…
+      </div>
     </div>
   );
 }
