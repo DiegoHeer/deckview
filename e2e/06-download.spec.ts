@@ -4,7 +4,7 @@ import {
   request,
   test,
 } from "@playwright/test";
-import { ADMIN, signIn } from "./helpers";
+import { ADMIN, openAs } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -14,7 +14,7 @@ let deckId: string;
 
 test.beforeAll(async ({ browser }) => {
   const page = await browser.newPage();
-  await signIn(page, ADMIN);
+  await openAs(page, ADMIN);
   api = page.request;
   const res = await api.post("/api/decks", {
     multipart: {
