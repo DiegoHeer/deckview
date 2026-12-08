@@ -203,8 +203,10 @@ describe("thumbnail stamp in the database", () => {
     const stamps = db
       .select({ stamp: deckVersion.thumbStamp })
       .from(deckVersion)
+      .orderBy(deckVersion.number)
       .all()
       .map((row) => row.stamp);
+    expect(onDisk()).toEqual(expect.any(Number));
     expect(stamps).toEqual([onDisk(), onDisk()]);
   });
 
