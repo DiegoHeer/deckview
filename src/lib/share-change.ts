@@ -14,6 +14,7 @@ import {
 } from "@/db/shares";
 import { inviteAndShare, type Role, UserError } from "@/db/users";
 import type { ActionResult } from "@/lib/action-result";
+import { emailShare } from "@/lib/mail";
 import { deckErrorMessage } from "./deck-messages";
 import { userErrorMessage } from "./user-messages";
 
@@ -105,18 +106,41 @@ function apply(
         (s) => s.userId === change.userId,
       );
       const person = setShare(db, deckId, change.userId, change.access);
-      return isNew ? `Shared with ${displayName(person)}` : "Access changed";
+      if (!isNew) return "Access changed";
+      const emailed = emailShare(db, {
+        to: person.email,
+        sharerId: actor.id,
+        deckId,
+        invited: false,
+      });
+      return sharedMessage(person, emailed);
     }
     case "invite": {
-      const { person } = inviteAndShare(db, {
+      const { person, invited, isNewShare } = inviteAndShare(db, {
         email: change.email,
         invitedBy: actor.id,
         deckId,
         access: change.access,
       });
-      return `Shared with ${displayName(person)}`;
+      const emailed =
+        isNewShare &&
+        emailShare(db, {
+          to: person.email,
+          sharerId: actor.id,
+          deckId,
+          invited,
+        });
+      return sharedMessage(person, emailed);
     }
   }
+}
+
+function sharedMessage(
+  person: { name: string; email: string },
+  emailed: boolean,
+): string {
+  const shared = `Shared with ${displayName(person)}`;
+  return emailed ? `${shared} and emailed` : shared;
 }
 
 function displayName(person: { name: string; email: string }): string {

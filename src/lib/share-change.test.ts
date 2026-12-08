@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db/client";
 import { createDeck } from "@/db/decks";
-import { user } from "@/db/schema";
+import { emailOutbox, user } from "@/db/schema";
 import { listShares, setShare } from "@/db/shares";
 import { createTestDb } from "@/db/test-db";
 import { type ShareActor, shareChange, shareView } from "./share-change";
@@ -195,5 +195,90 @@ describe("shareView", () => {
     expect(
       shareView(db, { id: "uploader", role: "admin" }, deckId, "u"),
     ).toBeNull();
+  });
+});
+
+describe("shareChange emails", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("SMTP_HOST", "mail.example.com");
+    vi.stubEnv("SMTP_FROM", "dv@example.com");
+    vi.stubEnv("APP_URL", "http://localhost:3917");
+    vi.stubEnv("AUTH_SECRET", "x".repeat(32));
+    vi.stubEnv("OIDC_ISSUER", "http://localhost:8917/default");
+    vi.stubEnv("OIDC_CLIENT_ID", "deckview");
+    vi.stubEnv("OIDC_CLIENT_SECRET", "secret");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  const outbox = () => db.select().from(emailOutbox).all();
+  const shareWithBea = () =>
+    shareChange(db, owner, deckId, {
+      kind: "set",
+      userId: "b",
+      access: "view",
+    });
+
+  it("emails a person a new share with a link to the deck", () => {
+    expect(shareWithBea()).toEqual({
+      ok: true,
+      message: "Shared with Bea and emailed",
+    });
+    expect(outbox()).toHaveLength(1);
+    expect(outbox()[0]).toMatchObject({
+      kind: "share",
+      to: "b@example.com",
+      subject: "Olga shared “Pitch” with you",
+    });
+    expect(outbox()[0].text).toContain(`http://localhost:3917/decks/${deckId}`);
+  });
+
+  it("sends nothing when only the access changes", () => {
+    expect(
+      shareChange(db, owner, deckId, {
+        kind: "set",
+        userId: "viewer",
+        access: "upload",
+      }),
+    ).toEqual({ ok: true, message: "Access changed" });
+    expect(outbox()).toHaveLength(0);
+  });
+
+  it("emails an invited person a link to the sign-in page", () => {
+    expect(
+      shareChange(db, admin, deckId, {
+        kind: "invite",
+        email: "new@example.com",
+        access: "view",
+      }),
+    ).toEqual({ ok: true, message: "Shared with new@example.com and emailed" });
+    expect(outbox()).toHaveLength(1);
+    expect(outbox()[0].to).toBe("new@example.com");
+    expect(outbox()[0].text).toContain("http://localhost:3917/sign-in");
+  });
+
+  it("sends nothing when an invite hits an existing share", () => {
+    shareChange(db, admin, deckId, {
+      kind: "invite",
+      email: "viewer@example.com",
+      access: "upload",
+    });
+    expect(outbox()).toHaveLength(0);
+  });
+
+  it("keeps today's messages and sends nothing while SMTP is off", () => {
+    vi.stubEnv("SMTP_HOST", "");
+    expect(shareWithBea()).toEqual({ ok: true, message: "Shared with Bea" });
+    expect(outbox()).toHaveLength(0);
+  });
+
+  it("still shares when the email cannot be queued", () => {
+    vi.stubEnv("APP_URL", "");
+    expect(shareWithBea()).toEqual({ ok: true, message: "Shared with Bea" });
+    expect(listShares(db, deckId).map((s) => s.userId)).toContain("b");
   });
 });

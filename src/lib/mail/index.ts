@@ -7,6 +7,7 @@ import { mailEnabled } from "./config";
 import { enqueueEmail } from "./queue";
 import { inviteEmail } from "./templates/invite";
 import { linkOpenedEmail } from "./templates/link-opened";
+import { shareEmail } from "./templates/share";
 
 const ALERT_GAP_MS = 15 * 60_000;
 
@@ -64,6 +65,25 @@ export function emailInvite(
   });
 }
 
+export function emailShare(
+  db: Db,
+  input: { to: string; sharerId: string; deckId: string; invited: boolean },
+): boolean {
+  return neverThrow("share", () => {
+    const found = sharedDeck(db, input.deckId, input.sharerId);
+    if (!found) return false;
+    const email = shareEmail({
+      sharerName: found.sharerName || found.sharerEmail,
+      deckTitle: found.deckTitle,
+      url: input.invited
+        ? `${appUrl()}/sign-in`
+        : `${appUrl()}/decks/${input.deckId}`,
+      invited: input.invited,
+    });
+    return enqueueEmail(db, { kind: "share", to: input.to, ...email });
+  });
+}
+
 // An email must never fail the action that caused it.
 function neverThrow(label: string, queue: () => boolean): boolean {
   if (!mailEnabled()) return false;
@@ -77,6 +97,19 @@ function neverThrow(label: string, queue: () => boolean): boolean {
 
 function appUrl(): string {
   return readAuthEnv().appUrl;
+}
+
+function sharedDeck(db: Db, deckId: string, sharerId: string) {
+  return db
+    .select({
+      deckTitle: deck.title,
+      sharerName: user.name,
+      sharerEmail: user.email,
+    })
+    .from(deck)
+    .innerJoin(user, eq(user.id, sharerId))
+    .where(eq(deck.id, deckId))
+    .get();
 }
 
 function openedLink(db: Db, linkId: string) {
