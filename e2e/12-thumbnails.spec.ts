@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { ADMIN, signIn } from "./helpers";
+import { ADMIN, openAs } from "./helpers";
 import { buildPptx } from "./pptx-fixture";
 
 test.describe.configure({ mode: "serial" });
@@ -21,7 +21,7 @@ async function upload(name: string, buffer: Buffer, mimeType: string) {
 
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage();
-  await signIn(page, ADMIN);
+  await openAs(page, ADMIN);
   await upload("Thumbs.pptx", buildPptx(["Cover"]), "application/octet-stream");
   await upload("Plain page.html", Buffer.from("<h1>x</h1>"), "text/html");
   await page.goto("/");
