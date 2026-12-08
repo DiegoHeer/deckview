@@ -1,0 +1,71 @@
+import { eq } from "drizzle-orm";
+import { type Db, getDb } from "@/db/client";
+import { hasRecentOutbox } from "@/db/outbox";
+import { deck, publicLink, user } from "@/db/schema";
+import { readAuthEnv } from "@/lib/env";
+import { mailEnabled } from "./config";
+import { enqueueEmail } from "./queue";
+import { linkOpenedEmail } from "./templates/link-opened";
+
+const ALERT_GAP_MS = 15 * 60_000;
+
+type LinkOpened = { linkId: string; viewerEmail: string | null };
+
+// For link analytics: call it when a device opens a public link for the first
+// time. Never throws; does nothing while SMTP is off.
+export function notifyLinkOpened(input: LinkOpened): void {
+  try {
+    queueLinkOpened(getDb(), input);
+  } catch (e) {
+    console.error("Could not queue the link-opened email:", e);
+  }
+}
+
+export function queueLinkOpened(
+  db: Db,
+  input: LinkOpened,
+  now = new Date(),
+): boolean {
+  if (!mailEnabled()) return false;
+  try {
+    const found = openedLink(db, input.linkId);
+    if (!found) return false;
+    const since = new Date(now.getTime() - ALERT_GAP_MS);
+    if (hasRecentOutbox(db, "link_opened", input.linkId, since)) return false;
+    const email = linkOpenedEmail({
+      deckTitle: found.deckTitle,
+      linkName: found.label || found.name,
+      viewerEmail: input.viewerEmail,
+      deckUrl: `${readAuthEnv().appUrl}/decks/${found.deckId}`,
+    });
+    return enqueueEmail(
+      db,
+      {
+        kind: "link_opened",
+        to: found.ownerEmail,
+        refKey: input.linkId,
+        ...email,
+      },
+      now,
+    );
+  } catch (e) {
+    console.error("Could not queue the link-opened email:", e);
+    return false;
+  }
+}
+
+function openedLink(db: Db, linkId: string) {
+  return db
+    .select({
+      name: publicLink.name,
+      label: publicLink.label,
+      deckId: deck.id,
+      deckTitle: deck.title,
+      ownerEmail: user.email,
+    })
+    .from(publicLink)
+    .innerJoin(deck, eq(deck.id, publicLink.deckId))
+    .innerJoin(user, eq(user.id, deck.ownerId))
+    .where(eq(publicLink.id, linkId))
+    .get();
+}

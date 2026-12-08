@@ -1,0 +1,16 @@
+import { type RenderedEmail, renderEmail } from "./layout";
+
+export function linkOpenedEmail(input: {
+  deckTitle: string;
+  linkName: string;
+  viewerEmail: string | null;
+  deckUrl: string;
+}): RenderedEmail {
+  const who = input.viewerEmail ?? "Someone on a new device";
+  const subject = `${who} opened “${input.deckTitle}”`;
+  return renderEmail(subject, {
+    heading: subject,
+    paragraphs: [`Your link “${input.linkName}” was opened.`],
+    button: { label: "Open the deck", url: input.deckUrl },
+  });
+}
