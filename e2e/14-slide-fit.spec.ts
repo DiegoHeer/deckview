@@ -100,6 +100,33 @@ test("on a phone the portrait page fits the screen", async () => {
   }
 });
 
+test("on a phone an old version keeps the portrait page above the footer", async () => {
+  const res = await api.post(`/api/decks/${mixedId}/versions`, {
+    multipart: {
+      file: {
+        name: "Mixed.pdf",
+        mimeType: "application/pdf",
+        buffer: mixedPdf,
+      },
+    },
+  });
+  expect(res.ok()).toBe(true);
+  await page.setViewportSize({ width: 320, height: 568 });
+  try {
+    await page.goto(`/decks/${mixedId}?v=1`);
+    await expect(page.locator(".vbanner")).toBeVisible();
+    await expect(page.locator(".stage")).toHaveAttribute("data-drawn", "0");
+    await page.locator("body").press("ArrowRight");
+    await expect(counter()).toHaveText("2 / 2");
+    await expect.poll(stageRatio).toBeCloseTo(450 / 800, 1);
+    const [stage, footer] = await Promise.all([box(".stage"), box(".vfoot")]);
+    expect(stage.y + stage.height).toBeLessThanOrEqual(footer.y);
+    expect(footer.y + footer.height).toBeLessThanOrEqual(568);
+  } finally {
+    await page.setViewportSize({ width: 1280, height: 720 });
+  }
+});
+
 test("an html deck keeps the 16:9 box", async () => {
   const id = await upload(
     "Plain.html",
