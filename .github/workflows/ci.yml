@@ -8,7 +8,8 @@ on:
 permissions:
   contents: read
 
-# PRs cancel stale runs. On main, runs queue so the newest merge publishes :latest last.
+# PRs cancel stale runs. On main, :latest ends on the newest merge: a run still pending when a
+# newer merge lands is dropped, and its sha tag is never pushed.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -44,14 +45,15 @@ jobs:
           context: .
           tags: deckview:ci
           outputs: type=docker,dest=${{ runner.temp }}/image.tar
+          # Only publish writes the cache: PR caches would push main's out of the 10 GB limit.
           cache-from: type=gha
-          cache-to: type=gha,mode=max
       - uses: actions/upload-artifact@v7
         with:
           name: image
           path: ${{ runner.temp }}/image.tar
-          retention-days: 1
+          retention-days: 7
           compression-level: 0
+          overwrite: true
 
   smoke:
     needs: image
@@ -102,14 +104,12 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - id: playwright
-        run: echo "version=$(pnpm exec playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      # No --with-deps: the runner ships Chrome and its libraries, and the apt step is slow and flaky.
-      - run: pnpm exec playwright install --only-shell chromium
+      # No --with-deps: the apt step is slow and flaky, and the runner usually has the libraries.
+      - name: Install Chromium
+        run: |
+          pnpm exec playwright install --only-shell chromium
+          node -e 'require("@playwright/test").chromium.launch().then((b) => b.close())' \
+            || pnpm exec playwright install-deps chromium
       - uses: actions/download-artifact@v8
         with:
           name: image
