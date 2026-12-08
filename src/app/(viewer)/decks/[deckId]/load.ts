@@ -103,7 +103,7 @@ function hasPdf(filePath: string): boolean {
   return existsSync(join(dataDir(), dirname(filePath), "render", "deck.pdf"));
 }
 
-function ownerName(db: Db, ownerId: string | null): string | null {
+export function ownerName(db: Db, ownerId: string | null): string | null {
   if (!ownerId) return null;
   const row = db
     .select({
