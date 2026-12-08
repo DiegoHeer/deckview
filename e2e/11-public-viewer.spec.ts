@@ -134,6 +134,27 @@ test("the email gate", async () => {
   ).toBeVisible();
 });
 
+test("the gate turned off while the form is open", async ({ browser }) => {
+  const late = await (await browser.newContext()).newPage();
+  await late.goto(`/s/${name}`);
+  await expect(late.getByLabel("Your email")).toBeVisible();
+
+  const dialog = await openLinkTab();
+  const gate = dialog.getByRole("switch", { name: /Ask for email/ });
+  await gate.click();
+  await expect(gate).toHaveAttribute("aria-checked", "false");
+
+  await late.getByLabel("Your email").fill("late@customer.com");
+  await late.getByRole("button", { name: "View deck" }).click();
+  await expect(
+    late.frameLocator("iframe").getByRole("heading", { name: "v2" }),
+  ).toBeVisible();
+
+  await gate.click();
+  await expect(gate).toHaveAttribute("aria-checked", "true");
+  await late.context().close();
+});
+
 test("a renamed link stops at once", async () => {
   const dialog = await openLinkTab();
   await dialog.getByLabel("Link name").fill(`${name}-2`);
@@ -175,10 +196,12 @@ test("the team viewer is unchanged", async () => {
 test("unknown names are rate-limited", async () => {
   // Earlier tests already spent a miss (the renamed link), so count up to
   // the block instead of assuming a fresh IP; the unit test pins the number.
+  // Every other try goes through the download route: it must count too.
   let misses = 0;
   let status = 404;
   while (status === 404 && misses < 25) {
-    status = (await visitor.request.get(`/s/nope-${misses}`)).status();
+    const path = misses % 2 ? "/download?v=1" : "";
+    status = (await visitor.request.get(`/s/nope-${misses}${path}`)).status();
     if (status === 404) misses++;
   }
   expect(status).toBe(429);

@@ -6,6 +6,7 @@ import { findLinkByName, isLinkActive, recordVisit } from "@/db/links";
 import { normaliseEmail } from "@/lib/email";
 import { readAuthEnv } from "@/lib/env";
 import { GATE_COOKIE, signGate } from "@/lib/link-gate";
+import { clientIp, recordLinkMiss } from "@/lib/link-limit";
 
 const THIRTY_DAYS_S = 30 * 24 * 3600;
 
@@ -21,12 +22,16 @@ export async function passGateAction(
   if (!address) return { ok: false, error: "Enter a full email address." };
 
   const db = getDb();
+  const requestHeaders = await headers();
   const link = findLinkByName(db, String(name));
-  if (!link || !isLinkActive(link) || !link.requireEmail) {
+  if (!link) recordLinkMiss(clientIp(requestHeaders));
+  if (!link || !isLinkActive(link)) {
     return { ok: false, error: "This link is not active" };
   }
+  // The owner turned the gate off while the form was open: just show it.
+  if (!link.requireEmail) return { ok: true };
 
-  recordVisit(db, link.id, address, (await headers()).get("user-agent"));
+  recordVisit(db, link.id, address, requestHeaders.get("user-agent"));
   const { secret, appUrl } = readAuthEnv();
   (await cookies()).set(GATE_COOKIE, signGate(link.id, secret), {
     httpOnly: true,

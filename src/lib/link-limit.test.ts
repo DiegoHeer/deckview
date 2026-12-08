@@ -38,8 +38,8 @@ describe("link miss limit", () => {
 });
 
 describe("clientIp", () => {
-  it("takes the first forwarded address", () => {
-    const headers = new Headers({ "x-forwarded-for": "1.2.3.4, 10.0.0.1" });
+  it("takes the last forwarded address, which the client cannot fake", () => {
+    const headers = new Headers({ "x-forwarded-for": "6.6.6.6, 1.2.3.4" });
     expect(clientIp(headers)).toBe("1.2.3.4");
   });
 

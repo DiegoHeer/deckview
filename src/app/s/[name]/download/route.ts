@@ -5,6 +5,7 @@ import { findLinkByName, isLinkActive } from "@/db/links";
 import { sendVersion } from "@/lib/deck-download";
 import { readAuthEnv } from "@/lib/env";
 import { GATE_COOKIE, gatePassed } from "@/lib/link-gate";
+import { clientIp, recordLinkMiss } from "@/lib/link-limit";
 
 export const runtime = "nodejs";
 
@@ -18,6 +19,7 @@ export async function GET(
   const number = new URL(request.url).searchParams.get("v") ?? "";
   const db = getDb();
   const link = findLinkByName(db, name);
+  if (!link) recordLinkMiss(clientIp(request.headers));
   if (!link || !isLinkActive(link) || !link.allowDownload) return notFound();
 
   const gate = (await cookies()).get(GATE_COOKIE)?.value;
