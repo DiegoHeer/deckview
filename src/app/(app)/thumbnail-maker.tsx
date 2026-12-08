@@ -44,12 +44,7 @@ export function ThumbnailMaker({ decks }: { decks: WorkspaceDeck[] }) {
 
   useEffect(() => () => abort.current?.abort("unmounted"), []);
 
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed top-0 -left-[10000px] h-[720px] w-[1280px] opacity-0"
-    />
-  );
+  return null;
 }
 
 type Outcome = { saved: boolean; unmounted: boolean };

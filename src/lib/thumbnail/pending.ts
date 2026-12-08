@@ -5,7 +5,7 @@ export function thumbnailKey(deck: WorkspaceDeck): string {
   return `${deck.id}:${deck.version}`;
 }
 
-// PR B widens the shown kinds to "site" once HTML decks can capture themselves.
+// Only a deck shown as a PDF can be captured in the page today.
 export function pendingThumbnails(
   decks: WorkspaceDeck[],
   tried: ReadonlySet<string>,
