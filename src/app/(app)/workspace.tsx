@@ -11,6 +11,7 @@ import {
   tabAfterDecksChange,
 } from "@/lib/workspace-tab";
 import { DeckCard } from "./deck-card";
+import { ThumbnailMaker } from "./thumbnail-maker";
 
 type Sort = "updated" | "name";
 
@@ -35,6 +36,7 @@ export function Workspace({
 
   return (
     <>
+      <ThumbnailMaker decks={[...mine, ...shared]} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="tabs" role="tablist" aria-label="Decks">
           <TabButton

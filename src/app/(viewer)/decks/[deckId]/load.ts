@@ -86,13 +86,17 @@ export function buildViewerData(
     current,
     shown,
     stage: version
-      ? stageOf(version, secret, now)
+      ? deckStage(version, secret, now)
       : { show: "site", src: null },
     links: links(shown),
   };
 }
 
-function stageOf(version: DeckVersion, secret: string, now?: number): Stage {
+export function deckStage(
+  version: DeckVersion,
+  secret: string,
+  now?: number,
+): Stage {
   const show = FORMATS[version.kind].show;
   if (show === "pdf" && !hasPdf(version.filePath)) return { show, src: null };
   const file = show === "site" ? "index.html" : "deck.pdf";
