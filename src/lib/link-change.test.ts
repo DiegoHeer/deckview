@@ -150,7 +150,7 @@ describe("linkChange by the owner", () => {
 describe("linkChange for the password", () => {
   beforeEach(() => change({ kind: "create" }));
 
-  it("saves a hash that verifies, never the password", () => {
+  it("saves a hash that verifies, never the password", async () => {
     expect(change({ kind: "password", password: "secret1" })).toEqual({
       ok: true,
       message: "Password saved",
@@ -158,7 +158,9 @@ describe("linkChange for the password", () => {
     const link = deckLink(db, deckId);
     expect(link?.passwordSetAt?.getTime()).toBe(NOW);
     expect(link?.passwordHash).not.toContain("secret1");
-    expect(verifyPassword("secret1", link?.passwordHash ?? "")).toBe(true);
+    expect(await verifyPassword("secret1", link?.passwordHash ?? "")).toBe(
+      true,
+    );
   });
 
   it("refuses a short password", () => {

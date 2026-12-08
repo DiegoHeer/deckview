@@ -20,14 +20,14 @@ class GateRefusal extends Error {}
 
 // Public: anyone with the link may call this, so it trusts nothing but the
 // link row. The email is collected, not verified.
-export function passGate(
+export async function passGate(
   db: Db,
   secret: string,
   name: string,
   input: GateInput,
   client: Client,
   now = Date.now(),
-): GatePass {
+): Promise<GatePass> {
   const link = findLinkByName(db, name);
   if (!link) recordLinkMiss(client.ip, now);
   if (!link?.deckId || !isLinkActive(link, now)) {
@@ -38,7 +38,7 @@ export function passGate(
 
   try {
     const email = checkEmail(link, input.email);
-    checkPassword(link, input.password, client.ip, now);
+    await checkPassword(link, input.password, client.ip, now);
     recordVisit(db, link.id, email, client.userAgent);
     return { ok: true, cookie: signGate(link, secret), linkName: link.name };
   } catch (e) {
@@ -54,7 +54,7 @@ function checkEmail(link: PublicLink, input: string | undefined) {
   return email;
 }
 
-function checkPassword(
+async function checkPassword(
   link: PublicLink,
   input: string | undefined,
   ip: string,
@@ -64,7 +64,7 @@ function checkPassword(
   if (isPasswordLimited(ip, link.id, now)) {
     throw new GateRefusal("Too many tries. Try again in an hour.");
   }
-  if (!verifyPassword(String(input ?? ""), link.passwordHash)) {
+  if (!(await verifyPassword(String(input ?? ""), link.passwordHash))) {
     recordPasswordMiss(ip, link.id, now);
     throw new GateRefusal("Wrong password. Try again.");
   }

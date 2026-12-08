@@ -17,10 +17,16 @@ export async function passGateAction(
 ): Promise<GateResult> {
   const requestHeaders = await headers();
   const { secret, appUrl } = readAuthEnv();
-  const result = passGate(getDb(), secret, String(name), cleanInput(input), {
-    ip: clientIp(requestHeaders),
-    userAgent: requestHeaders.get("user-agent"),
-  });
+  const result = await passGate(
+    getDb(),
+    secret,
+    String(name),
+    cleanInput(input),
+    {
+      ip: clientIp(requestHeaders),
+      userAgent: requestHeaders.get("user-agent"),
+    },
+  );
   if (!result.ok) return result;
   if (result.cookie) {
     (await cookies()).set(GATE_COOKIE, result.cookie, {

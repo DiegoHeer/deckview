@@ -3,10 +3,16 @@ import { hashPassword, verifyPassword } from "./link-password";
 import { passwordError, suggestPassword } from "./password-rules";
 
 describe("link password", () => {
-  it("verifies the right password and refuses a wrong one", () => {
+  it("verifies the right password and refuses a wrong one", async () => {
     const stored = hashPassword("k7pm-x2qa-9fdz");
-    expect(verifyPassword("k7pm-x2qa-9fdz", stored)).toBe(true);
-    expect(verifyPassword("k7pm-x2qa-9fdx", stored)).toBe(false);
+    expect(await verifyPassword("k7pm-x2qa-9fdz", stored)).toBe(true);
+    expect(await verifyPassword("k7pm-x2qa-9fdx", stored)).toBe(false);
+  });
+
+  it("refuses a password longer than 128 characters without hashing it", async () => {
+    const stored = hashPassword("a".repeat(128));
+    expect(await verifyPassword("a".repeat(128), stored)).toBe(true);
+    expect(await verifyPassword("a".repeat(1_000_000), stored)).toBe(false);
   });
 
   it("salts: the same password hashes twice to different strings", () => {
@@ -17,9 +23,9 @@ describe("link password", () => {
     expect(hashPassword("secret1")).not.toContain("secret1");
   });
 
-  it("refuses a malformed stored value", () => {
-    expect(verifyPassword("x", "nope")).toBe(false);
-    expect(verifyPassword("x", "scrypt$a$b")).toBe(false);
+  it("refuses a malformed stored value", async () => {
+    expect(await verifyPassword("x", "nope")).toBe(false);
+    expect(await verifyPassword("x", "scrypt$a$b")).toBe(false);
   });
 
   it("checks the length", () => {
