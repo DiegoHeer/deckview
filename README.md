@@ -34,8 +34,8 @@ Until the required vars are set, every page answers `503` with the names of the 
 vars. `/api/health` always answers.
 
 Open `APP_URL`. The first visit shows the onboarding page; whoever signs in first becomes
-the admin and can invite people right away. DeckView sends no email: use "Copy sign-in link"
-on the Users page and send the link yourself.
+the admin and can invite people right away. With [email](#email) set up, an invite is emailed;
+without it, use "Copy sign-in link" on the Users page and send the link yourself.
 
 ## Set up your OIDC provider
 
@@ -90,6 +90,9 @@ the app writes each email to the `email_outbox` table, and a mail worker sends i
 process in the same container, started next to the server. A failed send is tried again after
 1, 5 and 30 minutes, then marked failed and logged. A missing or wrong SMTP var never stops
 the app: it logs `Email is off …` at start and sends nothing.
+
+Invites (Users page and onboarding) send the new person a sign-in link. "Copy sign-in link"
+stays, as a fallback when an email bounces.
 
 Link analytics can alert a deck owner when one of their public links is opened on a new
 device (`notifyLinkOpened` in `src/lib/mail/`; at most one email per link every 15 minutes).
