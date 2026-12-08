@@ -11,10 +11,11 @@ import {
   setRole,
   UserError,
 } from "@/db/users";
+import type { ActionResult } from "@/lib/action-result";
 import { deckChange } from "@/lib/deck-change";
 import { requireAdmin } from "@/lib/session";
 import { removeDeckFiles } from "@/lib/upload/store";
-import { type ActionResult, userErrorMessage } from "@/lib/user-messages";
+import { userErrorMessage } from "@/lib/user-messages";
 
 const ORPHAN_PATHS = ["/users", "/"];
 

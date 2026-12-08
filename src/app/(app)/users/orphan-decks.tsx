@@ -5,8 +5,8 @@ import { LocalTime } from "@/components/local-time";
 import { useNotify } from "@/components/toast";
 import type { OrphanDeck } from "@/db/decks";
 import type { UserSummary } from "@/db/users";
+import type { ActionResult } from "@/lib/action-result";
 import { deleteConfirmText } from "@/lib/deck-messages";
-import type { ActionResult } from "@/lib/user-messages";
 import { deleteOrphan, giveOrphan } from "./actions";
 
 export function OrphanDecks({

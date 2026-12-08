@@ -1,9 +1,5 @@
 import type { UserErrorCode } from "@/db/users";
 
-export type ActionResult =
-  | { ok: true; message: string }
-  | { ok: false; error: string };
-
 const MESSAGES: Record<UserErrorCode, string> = {
   invalid_email: "Enter a valid email address",
   already_exists: "Already in DeckView",

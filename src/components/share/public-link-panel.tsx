@@ -12,6 +12,7 @@ import {
 } from "@/app/(app)/link-actions";
 import { Icon } from "@/components/icon";
 import { useNotify } from "@/components/toast";
+import type { ActionResult } from "@/lib/action-result";
 import { deckErrorMessage } from "@/lib/deck-messages";
 import type {
   LinkOptionsInput,
@@ -25,7 +26,6 @@ import {
   firstExpiryDay,
 } from "@/lib/link-expiry";
 import { normaliseLinkName } from "@/lib/link-name";
-import type { ActionResult } from "@/lib/user-messages";
 
 const CHECK_DELAY_MS = 300;
 

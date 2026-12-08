@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
+import type { ActionResult } from "@/lib/action-result";
 import { readAuthEnv } from "@/lib/env";
 import {
   checkLinkName,
@@ -13,7 +14,6 @@ import {
   type PublicLinkInfo,
 } from "@/lib/link-change";
 import { requireUser } from "@/lib/session";
-import type { ActionResult } from "@/lib/user-messages";
 
 // Null unless the caller owns the deck.
 export async function loadLink(

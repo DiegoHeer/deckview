@@ -6,7 +6,7 @@ import { Icon } from "@/components/icon";
 import { useNotify } from "@/components/toast";
 import { usePopupMenu } from "@/components/use-popup-menu";
 import type { UserSummary } from "@/db/users";
-import type { ActionResult } from "@/lib/user-messages";
+import type { ActionResult } from "@/lib/action-result";
 import { changeRole, invite, remove } from "./actions";
 
 type Notify = (result: ActionResult) => void;

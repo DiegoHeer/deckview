@@ -8,10 +8,10 @@ import {
   getDeck,
   renameDeck,
 } from "@/db/decks";
+import type { ActionResult } from "@/lib/action-result";
 import { deckChange } from "@/lib/deck-change";
 import { requireUser } from "@/lib/session";
 import { removeDeckFiles } from "@/lib/upload/store";
-import type { ActionResult } from "@/lib/user-messages";
 
 export async function renameDeckAction(
   deckId: string,

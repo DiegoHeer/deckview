@@ -12,10 +12,10 @@ import {
   setLinkOptions,
 } from "@/db/links";
 import type { PublicLink } from "@/db/schema";
+import type { ActionResult } from "@/lib/action-result";
 import { deckErrorMessage } from "./deck-messages";
 import { linkNameError } from "./link-name";
 import { requireOwner, type ShareActor } from "./share-change";
-import type { ActionResult } from "./user-messages";
 
 // The client sends the expiry as ms since the epoch, or null for none.
 export type LinkOptionsInput = Partial<Omit<LinkOptions, "expiresAt">> & {

@@ -19,12 +19,12 @@ import { Icon } from "@/components/icon";
 import { TabList, useTabs } from "@/components/tabs";
 import { useNotify } from "@/components/toast";
 import type { Candidate, ShareAccess, SharePerson } from "@/db/shares";
+import type { ActionResult } from "@/lib/action-result";
 import { deckErrorMessage } from "@/lib/deck-messages";
 import { normaliseEmail } from "@/lib/email";
 import { nextIndex } from "@/lib/roving";
 import type { ShareView } from "@/lib/share-change";
 import { listHint, searchHint } from "@/lib/share-hints";
-import type { ActionResult } from "@/lib/user-messages";
 import { PublicLinkPanel } from "./public-link-panel";
 
 const MAX_OPTIONS = 6;

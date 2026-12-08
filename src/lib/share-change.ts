@@ -13,8 +13,9 @@ import {
   setShare,
 } from "@/db/shares";
 import { inviteAndShare, type Role, UserError } from "@/db/users";
+import type { ActionResult } from "@/lib/action-result";
 import { deckErrorMessage } from "./deck-messages";
-import { type ActionResult, userErrorMessage } from "./user-messages";
+import { userErrorMessage } from "./user-messages";
 
 export type ShareActor = { id: string; role?: Role | null };
 
