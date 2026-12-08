@@ -87,9 +87,21 @@ jobs:
           timeout 30 sh -c 'until curl -fsS localhost:3000/api/health; do sleep 1; done'
           [ "$(docker exec sut node -e "$SQL" "select count(*) from verification where id = 'ci-marker'")" = 1 ]
         env: *sql
+      - name: No mail worker without SMTP
+        run: "! docker top sut | grep -q mailer.js"
+      - name: Mail worker starts with SMTP set and the container still stops in under 5 s
+        run: |
+          docker run -d --name sut-mail -e SMTP_HOST=127.0.0.1 -e SMTP_FROM=dv@example.com deckview:ci
+          sleep 3
+          docker top sut-mail | grep -q mailer.js
+          start=$(date +%s%3N)
+          docker stop sut-mail
+          [ $(( $(date +%s%3N) - start )) -lt 5000 ]
       - name: Container logs
         if: failure()
-        run: docker logs sut || true
+        run: |
+          docker logs sut || true
+          docker logs sut-mail || true
 
   e2e:
     needs: image
