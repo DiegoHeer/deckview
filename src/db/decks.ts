@@ -10,6 +10,7 @@ import {
   deck,
   deckShare,
   deckVersion,
+  publicLink,
   user,
 } from "./schema";
 
@@ -280,8 +281,14 @@ export function renameDeck(db: Db, deckId: string, title: string): void {
 }
 
 export function deleteDeck(db: Db, deckId: string): void {
-  const result = db.delete(deck).where(eq(deck.id, deckId)).run();
-  if (result.changes === 0) throw new DeckError("not_found");
+  db.transaction((tx) => {
+    tx.update(publicLink)
+      .set({ revokedAt: new Date() })
+      .where(and(eq(publicLink.deckId, deckId), isNull(publicLink.revokedAt)))
+      .run();
+    const result = tx.delete(deck).where(eq(deck.id, deckId)).run();
+    if (result.changes === 0) throw new DeckError("not_found");
+  });
 }
 
 export function listOrphanedDecks(db: Db): OrphanDeck[] {

@@ -20,7 +20,9 @@ export async function GET(
   const db = getDb();
   const link = findLinkByName(db, name);
   if (!link) recordLinkMiss(clientIp(request.headers));
-  if (!link || !isLinkActive(link) || !link.allowDownload) return notFound();
+  if (!link?.deckId || !isLinkActive(link) || !link.allowDownload) {
+    return notFound();
+  }
 
   const gate = (await cookies()).get(GATE_COOKIE)?.value;
   if (link.requireEmail && !gatePassed(gate, link.id, readAuthEnv().secret)) {

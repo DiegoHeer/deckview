@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db/client";
+import { deleteDeck } from "@/db/decks";
 import { createLink, renameLink, revokeLink, setLinkOptions } from "@/db/links";
 import { user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
@@ -61,6 +62,11 @@ describe("loadPublicView", () => {
 
   it("is inactive after a revoke", () => {
     revokeLink(db, linkId);
+    expect(load()).toEqual({ kind: "inactive", reason: "revoked" });
+  });
+
+  it("is inactive after the deck is deleted", () => {
+    deleteDeck(db, deckId);
     expect(load()).toEqual({ kind: "inactive", reason: "revoked" });
   });
 
