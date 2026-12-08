@@ -121,6 +121,8 @@ export const deckVersion = sqliteTable(
     restoredFrom: text().references((): AnySQLiteColumn => deckVersion.id, {
       onDelete: "set null",
     }),
+    // Mirrors the thumbnail file's mtime, so the deck list needs no disk reads.
+    thumbStamp: integer(),
   },
   (t) => [unique("deck_version_number_uq").on(t.deckId, t.number)],
 );

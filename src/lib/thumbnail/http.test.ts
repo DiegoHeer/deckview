@@ -3,10 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db/client";
-import { restoreVersion } from "@/db/decks";
-import { deckShare, user } from "@/db/schema";
+import { listWorkspace, restoreVersion, setThumbStamp } from "@/db/decks";
+import { deckShare, deckVersion, user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
 import { storeUpload } from "@/lib/upload/store";
+import { findThumbnail } from "./files";
 import {
   deleteThumbnail,
   getThumbnail,
@@ -169,6 +170,50 @@ describe("thumbnail http", () => {
     restoreVersion(db, deckId, 1, "owner");
     await post("owner", png);
     expect(getThumbnail(db, "owner", deckId, "2").status).toBe(200);
+  });
+});
+
+describe("thumbnail stamp in the database", () => {
+  const v1 = () => ({ deckId, filePath: `decks/${deckId}/v1/original.html` });
+  const listed = () => listWorkspace(db, "owner").mine[0].thumbStamp;
+  const onDisk = () => findThumbnail(v1().filePath)?.stamp;
+
+  it("POST records the stamp of the saved file", async () => {
+    await post("owner", png);
+    expect(listed()).toBe(onDisk());
+    expect(listed()).toEqual(expect.any(Number));
+  });
+
+  it("a 409 heals a missing stamp", async () => {
+    await post("owner", png);
+    setThumbStamp(db, v1(), null);
+    expect((await post("owner", png)).status).toBe(409);
+    expect(listed()).toBe(onDisk());
+  });
+
+  it("DELETE clears the stamp", async () => {
+    await post("owner", png);
+    deleteThumbnail(db, "owner", deckId, "1");
+    expect(listed()).toBeNull();
+  });
+
+  it("a POST on a restored version stamps its source too", async () => {
+    restoreVersion(db, deckId, 1, "owner");
+    await post("owner", png, "2");
+    const stamps = db
+      .select({ stamp: deckVersion.thumbStamp })
+      .from(deckVersion)
+      .orderBy(deckVersion.number)
+      .all()
+      .map((row) => row.stamp);
+    expect(onDisk()).toEqual(expect.any(Number));
+    expect(stamps).toEqual([onDisk(), onDisk()]);
+  });
+
+  it("a GET that finds no file clears the stamp", () => {
+    setThumbStamp(db, v1(), 123);
+    expect(getThumbnail(db, "viewer", deckId, "1").status).toBe(404);
+    expect(listed()).toBeNull();
   });
 });
 

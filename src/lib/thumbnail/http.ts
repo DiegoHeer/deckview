@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import type { Db } from "@/db/client";
-import { type DeckAccess, deckAccess, listVersions } from "@/db/decks";
+import {
+  type DeckAccess,
+  deckAccess,
+  listVersions,
+  setThumbStamp,
+} from "@/db/decks";
 import type { DeckVersion } from "@/db/schema";
 import { findThumbnail, removeThumbnail, saveThumbnail } from "./files";
 import { checkThumbnail, MAX_THUMB_BYTES } from "./image";
@@ -24,9 +29,8 @@ export function getThumbnail(
   const found = findVersion(db, userId, deckId, number);
   if (found instanceof Response) return found;
   const thumb = findThumbnail(found.version.filePath);
-  if (!thumb) return notFound();
-  const bytes = readUnlessGone(thumb.path);
-  if (!bytes) return notFound();
+  const bytes = thumb && readUnlessGone(thumb.path);
+  if (!thumb || !bytes) return missingPicture(db, found.version);
   return new Response(bytes, {
     headers: {
       "content-type": `image/${thumb.type}`,
@@ -34,6 +38,12 @@ export function getThumbnail(
       "x-content-type-options": "nosniff",
     },
   });
+}
+
+// A stamp without its file (backup restore, manual delete) would show a broken picture for good.
+function missingPicture(db: Db, version: DeckVersion): Response {
+  if (version.thumbStamp !== null) setThumbStamp(db, version, null);
+  return notFound();
 }
 
 // A Redo can remove the file between the lookup and the read.
@@ -59,7 +69,11 @@ export async function postThumbnail(
   if (!bytes) return invalidImage();
   const type = checkThumbnail(bytes);
   if (!type) return invalidImage();
-  if (saveThumbnail(found.version.filePath, bytes, type) === "exists")
+  const outcome = saveThumbnail(found.version.filePath, bytes, type);
+  // Also on "exists": heals a stamp lost when a save stopped before the database write.
+  const stamp = findThumbnail(found.version.filePath)?.stamp ?? null;
+  setThumbStamp(db, found.version, stamp);
+  if (outcome === "exists")
     return Response.json({ error: "exists" }, { status: 409 });
   return new Response(null, { status: 201 });
 }
@@ -93,6 +107,8 @@ export function deleteThumbnail(
 ): Response {
   const found = findEditableVersion(db, userId, deckId, number);
   if (found instanceof Response) return found;
+  // Database first: a stop in between leaves a file that the next POST stamps again.
+  setThumbStamp(db, found.version, null);
   removeThumbnail(found.version.filePath);
   return new Response(null, { status: 204 });
 }
