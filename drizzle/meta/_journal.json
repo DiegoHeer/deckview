@@ -50,6 +50,13 @@
       "when": 1796768621222,
       "tag": "0006_version_thumb_stamp",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796772810696,
+      "tag": "0007_freezing_squirrel_girl",
+      "breakpoints": true
     }
   ]
 }
