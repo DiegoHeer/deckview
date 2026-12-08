@@ -108,7 +108,7 @@ function apply(
       return isNew ? `Shared with ${displayName(person)}` : "Access changed";
     }
     case "invite": {
-      const person = inviteAndShare(db, {
+      const { person } = inviteAndShare(db, {
         email: change.email,
         invitedBy: actor.id,
         deckId,

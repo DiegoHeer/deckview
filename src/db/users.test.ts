@@ -243,10 +243,14 @@ describe("inviteAndShare", () => {
     expect(added?.status).toBe("invited");
     expect(added?.emailVerified).toBe(true);
     expect(shared).toEqual({
-      userId: added?.id,
-      name: "",
-      email: "new@example.com",
-      access: "view",
+      person: {
+        userId: added?.id,
+        name: "",
+        email: "new@example.com",
+        access: "view",
+      },
+      invited: true,
+      isNewShare: true,
     });
   });
 
@@ -262,9 +266,24 @@ describe("inviteAndShare", () => {
       access: "upload",
     });
 
-    expect(shared.userId).toBe(known.id);
-    expect(shared.access).toBe("upload");
+    expect(shared.person.userId).toBe(known.id);
+    expect(shared.person.access).toBe("upload");
+    expect(shared.invited).toBe(false);
+    expect(shared.isNewShare).toBe(true);
     expect(db.select().from(user).all().length).toBe(before);
+  });
+
+  it("reports an existing share as not new", () => {
+    const { db, admin, deckId } = setup();
+    addUser(db, "known@x.io");
+    const input = { email: "known@x.io", invitedBy: admin.id, deckId };
+
+    inviteAndShare(db, { ...input, access: "view" });
+    const again = inviteAndShare(db, { ...input, access: "upload" });
+
+    expect(again.isNewShare).toBe(false);
+    expect(again.invited).toBe(false);
+    expect(again.person.access).toBe("upload");
   });
 
   it("refuses a bad email and adds nothing", () => {

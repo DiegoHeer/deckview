@@ -1,7 +1,7 @@
 import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
 import { normaliseEmail } from "@/lib/email";
 import type { Db } from "./client";
-import { type User, user } from "./schema";
+import { deckShare, type User, user } from "./schema";
 import { type ShareAccess, type SharePerson, setShare } from "./shares";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -86,13 +86,24 @@ export function inviteAndShare(
     deckId: string;
     access: ShareAccess;
   },
-): SharePerson {
+): { person: SharePerson; invited: boolean; isNewShare: boolean } {
   const email = requireEmail(input.email);
   return db.transaction((tx) => {
-    const userId =
-      userIdByEmail(tx, email) ?? insertInvite(tx, email, input.invitedBy).id;
-    return setShare(tx, input.deckId, userId, input.access);
+    const knownId = userIdByEmail(tx, email);
+    const userId = knownId ?? insertInvite(tx, email, input.invitedBy).id;
+    const isNewShare = !hasShare(tx, input.deckId, userId);
+    const person = setShare(tx, input.deckId, userId, input.access);
+    return { person, invited: !knownId, isNewShare };
   });
+}
+
+function hasShare(db: Db | Tx, deckId: string, userId: string): boolean {
+  const row = db
+    .select({ userId: deckShare.userId })
+    .from(deckShare)
+    .where(and(eq(deckShare.deckId, deckId), eq(deckShare.userId, userId)))
+    .get();
+  return row !== undefined;
 }
 
 export function inviteMany(
