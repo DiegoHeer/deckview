@@ -32,6 +32,19 @@ describe("checkPdf", () => {
     });
   });
 
+  it("refuses a pdf without pages", async () => {
+    await expect(checkPdf(fixture("empty.pdf"))).rejects.toMatchObject({
+      code: "pdf_broken",
+    });
+  });
+
+  it("leaves a node buffer whole", async () => {
+    const bytes = readFileSync(join(process.cwd(), "e2e/fixtures/slides.pdf"));
+    const before = sha(bytes);
+    await checkPdf(bytes);
+    expect(sha(bytes)).toBe(before);
+  });
+
   it("leaves the bytes whole", async () => {
     const bytes = fixture("slides.pdf");
     const before = sha(bytes);

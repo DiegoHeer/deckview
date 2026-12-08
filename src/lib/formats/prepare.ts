@@ -1,4 +1,10 @@
-import { linkSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  linkSync,
+  mkdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { checkPdf } from "@/lib/upload/pdf";
 import { type ConvertPptx, sanitizePptx } from "@/lib/upload/pptx";
@@ -23,11 +29,11 @@ export const PREPARE: Record<DeckKind, Prepare> = {
     await extractZip(bytes, join(dir, "site"));
   },
   pptx: (dir, bytes, ctx) => renderPptx(join(dir, "render"), bytes, ctx),
-  // The original is already in dir; the render is a link to it, not a copy.
+  // The original is already in dir; the render links to it, not a copy.
   pdf: async (dir, bytes) => {
     await checkPdf(bytes);
     mkdirSync(join(dir, "render"));
-    linkSync(join(dir, "original.pdf"), join(dir, "render", "deck.pdf"));
+    linkOrCopy(join(dir, "original.pdf"), join(dir, "render", "deck.pdf"));
   },
 };
 
@@ -43,5 +49,14 @@ async function renderPptx(
     await convertPptx(source, join(dir, "deck.pdf"));
   } finally {
     rmSync(source, { force: true });
+  }
+}
+
+// Some mounts (SMB, exFAT, FUSE) have no hard links.
+function linkOrCopy(from: string, to: string): void {
+  try {
+    linkSync(from, to);
+  } catch {
+    copyFileSync(from, to);
   }
 }
