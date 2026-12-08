@@ -61,7 +61,7 @@ export default async function PublicLinkPage({
     );
   }
 
-  // A gated link records its visit when the email is sent; a version
+  // A gated link records its visit when the gate is passed; a version
   // switch is the same visit.
   if (!page.gated && requested === undefined) {
     recordVisit(getDb(), page.linkId, null, requestHeaders.get("user-agent"));

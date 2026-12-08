@@ -21,6 +21,8 @@ export function GateForm({ name, ask }: { name: string; ask: GateAsk }) {
         if (result.ok) return router.refresh();
         setError(result.error);
         setPassword("");
+        // The owner may have changed the gates: show the fields asked now.
+        router.refresh();
       } catch {
         setError("Something went wrong. Try again.");
       }
