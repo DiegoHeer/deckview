@@ -33,7 +33,7 @@ export async function passGateAction(
 
   recordVisit(db, link.id, address, requestHeaders.get("user-agent"));
   const { secret, appUrl } = readAuthEnv();
-  (await cookies()).set(GATE_COOKIE, signGate(link.id, secret), {
+  (await cookies()).set(GATE_COOKIE, signGate(link, secret), {
     httpOnly: true,
     sameSite: "lax",
     secure: appUrl.startsWith("https:"),
