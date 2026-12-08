@@ -88,7 +88,7 @@ export function PdfStage({
       if (cached) ahead.current = null;
       const picture = cached ?? (await paint(page, fit, track));
       if (!gone) {
-        show(target, picture, fit);
+        show(target, picture);
         setShown(index);
       }
       release(picture);
@@ -209,15 +209,9 @@ async function paint(
 }
 
 // Resize and copy in one task, so the browser never paints the wiped canvas.
-function show(
-  target: HTMLCanvasElement,
-  picture: HTMLCanvasElement,
-  fit: Size,
-) {
+function show(target: HTMLCanvasElement, picture: HTMLCanvasElement) {
   target.width = picture.width;
   target.height = picture.height;
-  target.style.width = `${fit.width}px`;
-  target.style.height = `${fit.height}px`;
   target.getContext("2d")?.drawImage(picture, 0, 0);
 }
 

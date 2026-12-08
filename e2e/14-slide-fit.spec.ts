@@ -84,6 +84,39 @@ test("a portrait page gets a portrait box", async () => {
   await expectCanvasFillsStage();
 });
 
+test("a shape change never shows a stretched slide", async () => {
+  await page.goto(`/decks/${mixedId}`);
+  await expect(page.locator(".stage")).toHaveAttribute("data-drawn", "0");
+  await page.evaluate(() => {
+    const w = window as unknown as { stretched: number; watching: boolean };
+    w.stretched = 0;
+    w.watching = true;
+    const tick = () => {
+      const shown = document.querySelector<HTMLCanvasElement>(".stage canvas");
+      if (!w.watching || !shown) return;
+      // With object-fit: contain the picture keeps its own shape; otherwise it takes the box's.
+      const box = shown.getBoundingClientRect();
+      const fit = getComputedStyle(shown).objectFit;
+      const drawnShape =
+        fit === "contain" ? shown.width / shown.height : box.width / box.height;
+      if (Math.abs(drawnShape / (shown.width / shown.height) - 1) > 0.02) {
+        w.stretched += 1;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await page.locator("body").press("ArrowRight");
+  await expect(page.locator(".stage")).toHaveAttribute("data-drawn", "1");
+  await page.waitForTimeout(300);
+  const stretched = await page.evaluate(() => {
+    const w = window as unknown as { stretched: number; watching: boolean };
+    w.watching = false;
+    return w.stretched;
+  });
+  expect(stretched).toBe(0);
+});
+
 test("on a phone the portrait page fits the screen", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
   try {
@@ -230,4 +263,36 @@ test("full screen keeps the canvas fitted", async () => {
   await expect(page.locator(".stage")).toHaveAttribute("data-drawn", "1");
   await expectCanvasFillsStage();
   await page.locator("body").press("Escape");
+});
+
+// A box that is not a whole number of pixels wide must not show a white edge.
+// Own page: after real full screen the window cannot be resized back.
+test("the slide covers its box with no edge, also in full screen", async ({
+  browser,
+}) => {
+  const wide = await browser.newPage({
+    viewport: { width: 1366, height: 768 },
+  });
+  try {
+    await openAs(wide, ADMIN, `/decks/${fiveId}`);
+    const gap = () =>
+      wide.evaluate(() => {
+        const stage = document.querySelector(".stage")?.getBoundingClientRect();
+        const canvas = document
+          .querySelector(".stage canvas")
+          ?.getBoundingClientRect();
+        if (!stage || !canvas) return Number.POSITIVE_INFINITY;
+        return Math.max(
+          Math.abs(stage.width - canvas.width),
+          Math.abs(stage.height - canvas.height),
+        );
+      });
+    await expect(wide.locator(".stage")).toHaveAttribute("data-drawn", "0");
+    await expect.poll(gap).toBeLessThan(0.1);
+    await wide.locator("body").press("f");
+    await expect(wide.locator(".vroot.fs")).toHaveCount(1);
+    await expect.poll(gap).toBeLessThan(0.1);
+  } finally {
+    await wide.close();
+  }
 });
