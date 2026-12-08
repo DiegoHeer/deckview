@@ -84,14 +84,16 @@ export function PdfStage({
       if (!hasShape(size, base)) return;
       const fit = fitInto(base, size);
       const key = slideKey(index, fit);
-      const picture =
-        ahead.current?.key === key
-          ? ahead.current.picture
-          : await paint(page, fit, track);
-      if (gone) return;
-      show(target, picture, fit);
-      setShown(index);
-      await drawNextAhead(shape);
+      const cached = ahead.current?.key === key ? ahead.current.picture : null;
+      if (cached) ahead.current = null;
+      const picture = cached ?? (await paint(page, fit, track));
+      if (!gone) {
+        show(target, picture, fit);
+        setShown(index);
+      }
+      release(picture);
+      // Drawing ahead only saves time: when it fails, the slide on screen stays.
+      if (!gone) await drawNextAhead(shape).catch(() => {});
     };
 
     const drawNextAhead = async (shape: string) => {
@@ -104,7 +106,9 @@ export function PdfStage({
       const key = slideKey(index + 1, fit);
       if (ahead.current?.key === key) return;
       const picture = await paint(next, fit, track);
-      if (!gone) ahead.current = { key, picture };
+      if (gone) return release(picture);
+      if (ahead.current) release(ahead.current.picture);
+      ahead.current = { key, picture };
     };
 
     showSlide().catch((error: unknown) => {
@@ -215,6 +219,12 @@ function show(
   target.style.width = `${fit.width}px`;
   target.style.height = `${fit.height}px`;
   target.getContext("2d")?.drawImage(picture, 0, 0);
+}
+
+// Safari caps the total canvas memory; a zero-size canvas gives its share back at once.
+function release(picture: HTMLCanvasElement) {
+  picture.width = 0;
+  picture.height = 0;
 }
 
 function isCancelled(error: unknown): boolean {
