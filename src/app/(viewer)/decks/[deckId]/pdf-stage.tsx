@@ -1,12 +1,17 @@
 "use client";
 
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
-import { type TouchEvent, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type TouchEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Logo } from "@/components/logo";
 import { type Point, type TouchAction, touchAction } from "@/lib/pdf-nav";
 import { loadPdf } from "@/lib/pdfjs";
-
-type Size = { width: number; height: number };
+import { fitInto, pageRatio, type Size } from "@/lib/slide-fit";
 
 export function PdfStage({
   src,
@@ -27,6 +32,7 @@ export function PdfStage({
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [failed, setFailed] = useState(false);
   const [drawn, setDrawn] = useState(false);
+  const [ratio, setRatio] = useState<string | null>(null);
   const size = useSize(stage);
   const onLoadRef = useRef(onLoad);
   onLoadRef.current = onLoad;
@@ -65,17 +71,21 @@ export function PdfStage({
       .then(async (page) => {
         if (gone) return;
         const base = page.getViewport({ scale: 1 });
-        const fit = Math.min(
-          size.width / base.width,
-          size.height / base.height,
-        );
+        const shape = pageRatio(base);
+        if (shape !== ratio) {
+          setRatio(shape);
+          return;
+        }
+        // Wait for the box to take the new shape, so the slide is not drawn at the old size.
+        if (!hasShape(size, base)) return;
+        const fit = fitInto(base, size);
         const viewport = page.getViewport({
-          scale: fit * (window.devicePixelRatio || 1),
+          scale: (fit.width / base.width) * (window.devicePixelRatio || 1),
         });
         target.width = Math.floor(viewport.width);
         target.height = Math.floor(viewport.height);
-        target.style.width = `${base.width * fit}px`;
-        target.style.height = `${base.height * fit}px`;
+        target.style.width = `${fit.width}px`;
+        target.style.height = `${fit.height}px`;
         render = page.render({ canvas: target, viewport });
         try {
           await render.promise;
@@ -93,7 +103,7 @@ export function PdfStage({
       gone = true;
       render?.cancel();
     };
-  }, [doc, index, size]);
+  }, [doc, index, size, ratio]);
 
   const touchStart = (e: TouchEvent) => {
     const t = e.touches.length === 1 ? e.touches[0] : null;
@@ -115,6 +125,7 @@ export function PdfStage({
     <div
       ref={stage}
       className="stage pdf"
+      style={ratio ? ({ "--ratio": ratio } as CSSProperties) : undefined}
       data-pdf={src}
       data-slide-key={doc ? String(index) : undefined}
       onTouchStart={touchStart}
@@ -145,6 +156,11 @@ export function PdfStage({
       )}
     </div>
   );
+}
+
+function hasShape(box: Size, page: Size): boolean {
+  const want = page.width / page.height;
+  return Math.abs(box.width / box.height - want) < want * 0.02;
 }
 
 function isCancelled(error: unknown): boolean {

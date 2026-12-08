@@ -108,7 +108,8 @@ has both.
   12 hours for one version, with a `sandbox` CSP and no access to cookies or the app API.
   DeckView adds one small script to each page for navigation.
 - PowerPoint and PDF decks show as slides, with the same keys, taps and full screen. Animations
-  and transitions are not shown. A version uploaded before slides were supported shows
+  and transitions are not shown. Slides keep their own shape: a 4:3 slide or a portrait
+  page gets a box of that shape. A version uploaded before slides were supported shows
   a download button; upload it again to see the slides.
 
 ## Licence
