@@ -207,6 +207,12 @@ describe("thumbnail stamp in the database", () => {
       .map((row) => row.stamp);
     expect(stamps).toEqual([onDisk(), onDisk()]);
   });
+
+  it("a GET that finds no file clears the stamp", () => {
+    setThumbStamp(db, v1(), 123);
+    expect(getThumbnail(db, "viewer", deckId, "1").status).toBe(404);
+    expect(listed()).toBeNull();
+  });
 });
 
 describe("isDeclaredTooLarge", () => {

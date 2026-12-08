@@ -29,9 +29,8 @@ export function getThumbnail(
   const found = findVersion(db, userId, deckId, number);
   if (found instanceof Response) return found;
   const thumb = findThumbnail(found.version.filePath);
-  if (!thumb) return notFound();
-  const bytes = readUnlessGone(thumb.path);
-  if (!bytes) return notFound();
+  const bytes = thumb && readUnlessGone(thumb.path);
+  if (!thumb || !bytes) return missingPicture(db, found.version);
   return new Response(bytes, {
     headers: {
       "content-type": `image/${thumb.type}`,
@@ -39,6 +38,12 @@ export function getThumbnail(
       "x-content-type-options": "nosniff",
     },
   });
+}
+
+// A stamp without its file (backup restore, manual delete) would show a broken picture for good.
+function missingPicture(db: Db, version: DeckVersion): Response {
+  if (version.thumbStamp !== null) setThumbStamp(db, version, null);
+  return notFound();
 }
 
 // A Redo can remove the file between the lookup and the read.
