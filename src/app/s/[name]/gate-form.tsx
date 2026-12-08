@@ -14,7 +14,7 @@ export function GateForm({ name }: { name: string }) {
     e.preventDefault();
     startTransition(async () => {
       try {
-        const result = await passGateAction(name, email);
+        const result = await passGateAction(name, { email });
         if (!result.ok) return setError(result.error);
         router.refresh();
       } catch {
