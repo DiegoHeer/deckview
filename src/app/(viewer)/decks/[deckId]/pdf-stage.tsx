@@ -38,6 +38,7 @@ export function PdfStage({
     null,
   );
   const size = useSize(stage);
+  const dpr = useDevicePixelRatio();
   const onLoadRef = useRef(onLoad);
   onLoadRef.current = onLoad;
   const loaded = useRef<ReturnType<typeof loadPdf> | null>(null);
@@ -84,10 +85,10 @@ export function PdfStage({
       // Wait for the box to take the new shape, so the slide is not drawn at the old size.
       if (!hasShape(size, base)) return;
       const fit = fitInto(base, size);
-      const key = slideKey(index, fit);
+      const key = slideKey(index, fit, dpr);
       const cached = ahead.current?.key === key ? ahead.current.picture : null;
       if (cached) ahead.current = null;
-      const picture = cached ?? (await paint(page, fit, track));
+      const picture = cached ?? (await paint(page, fit, dpr, track));
       if (!gone) {
         show(target, picture);
         setShown(index);
@@ -105,9 +106,9 @@ export function PdfStage({
       const base = next.getViewport({ scale: 1 });
       if (pageRatio(base) !== shape) return;
       const fit = fitInto(base, size);
-      const key = slideKey(index + 1, fit);
+      const key = slideKey(index + 1, fit, dpr);
       if (ahead.current?.key === key) return;
-      const picture = await paint(next, fit, track);
+      const picture = await paint(next, fit, dpr, track);
       if (gone) return release(picture);
       if (ahead.current) release(ahead.current.picture);
       ahead.current = { key, picture };
@@ -123,7 +124,7 @@ export function PdfStage({
       gone = true;
       for (const task of renders) task.cancel();
     };
-  }, [doc, index, size, ratio]);
+  }, [doc, index, size, ratio, dpr]);
 
   const touchStart = (e: TouchEvent) => {
     const t = e.touches.length === 1 ? e.touches[0] : null;
@@ -209,19 +210,20 @@ function hasShape(box: Size, page: Size): boolean {
   return Math.abs(box.width / box.height - want) < want * 0.02;
 }
 
-function slideKey(index: number, fit: Size): string {
-  return `${index}@${fit.width}x${fit.height}@${window.devicePixelRatio || 1}`;
+function slideKey(index: number, fit: Size, dpr: number): string {
+  return `${index}@${fit.width}x${fit.height}@${dpr}`;
 }
 
 // pdf.js draws in steps; drawing off-screen keeps a half-drawn slide out of view.
 async function paint(
   page: PDFPageProxy,
   fit: Size,
+  dpr: number,
   track: (task: RenderTask) => void,
 ): Promise<HTMLCanvasElement> {
   const base = page.getViewport({ scale: 1 });
   const viewport = page.getViewport({
-    scale: (fit.width / base.width) * (window.devicePixelRatio || 1),
+    scale: (fit.width / base.width) * dpr,
   });
   const picture = document.createElement("canvas");
   picture.width = Math.floor(viewport.width);
@@ -265,6 +267,24 @@ function useSize(ref: React.RefObject<HTMLElement | null>): Size | null {
     return () => observer.disconnect();
   }, [ref]);
   return size;
+}
+
+// A sharper screen or a zoom can keep the box size, so the ResizeObserver misses it.
+function useDevicePixelRatio(): number {
+  const [dpr, setDpr] = useState(1);
+  useEffect(() => {
+    // A resolution query matches one value only, so each change watches the new one.
+    let query: MediaQueryList;
+    const watch = () => {
+      const current = window.devicePixelRatio || 1;
+      setDpr(current);
+      query = window.matchMedia(`(resolution: ${current}dppx)`);
+      query.addEventListener("change", watch, { once: true });
+    };
+    watch();
+    return () => query.removeEventListener("change", watch);
+  }, []);
+  return dpr;
 }
 
 function relative(
