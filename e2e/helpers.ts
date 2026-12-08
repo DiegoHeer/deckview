@@ -1,6 +1,27 @@
-import { type Page, test } from "@playwright/test";
+import { type Cookie, type Page, test } from "@playwright/test";
 
 export const ADMIN = "admin@example.com";
+
+const sessions = new Map<string, Cookie[]>();
+
+// Opens a page as this user. The first call signs in through OIDC; later calls
+// reuse that session, so the suite stays under the sign-in rate limit.
+export async function openAs(page: Page, email: string, path = "/") {
+  if (await resumeSession(page, email, path)) return;
+  await signIn(page, email, signInPathFor(path));
+  sessions.set(email, await page.context().cookies());
+}
+
+async function resumeSession(page: Page, email: string, path: string) {
+  const cookies = sessions.get(email);
+  if (!cookies) return false;
+  await page.context().addCookies(cookies);
+  await page.goto(path);
+  return !new URL(page.url()).pathname.startsWith("/sign-in");
+}
+
+const signInPathFor = (path: string) =>
+  path === "/" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(path)}`;
 
 export async function signIn(page: Page, email: string, from = "/sign-in") {
   const appOrigin = await startSignIn(page, from);
