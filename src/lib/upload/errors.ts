@@ -18,6 +18,8 @@ export type UploadErrorCode =
   | "zip_too_large"
   | "zip_broken"
   | "pptx_broken"
+  | "pdf_locked"
+  | "pdf_broken"
   | "server_error";
 
 const STATUS: Record<UploadErrorCode, number> = {
@@ -33,6 +35,8 @@ const STATUS: Record<UploadErrorCode, number> = {
   zip_too_large: 400,
   zip_broken: 400,
   pptx_broken: 422,
+  pdf_locked: 422,
+  pdf_broken: 422,
   server_error: 500,
 };
 
@@ -50,6 +54,9 @@ const MESSAGE: Record<Exclude<UploadErrorCode, "wrong_kind">, string> = {
   zip_broken: "The .zip is damaged or has a password.",
   pptx_broken:
     "This PowerPoint could not be turned into slides. Check that it opens in PowerPoint, or download and re-save it.",
+  pdf_locked:
+    "This PDF has a password. Remove the password, then upload it again.",
+  pdf_broken: "This PDF is damaged. Check that it opens, or save it again.",
   server_error: "Upload failed. Try again.",
 };
 
