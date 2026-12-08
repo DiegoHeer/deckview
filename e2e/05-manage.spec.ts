@@ -57,6 +57,16 @@ test("decks of a removed person can be given away or deleted", async ({
   await expect(admin.getByRole("status")).toHaveText(
     `Invite sent to ${LEAVER}`,
   );
+  await admin.getByLabel("Email to invite").fill(LEAVER);
+  await admin.getByRole("button", { name: "Invite", exact: true }).click();
+  const error = admin
+    .getByRole("alert")
+    .filter({ hasText: "Already in DeckView" });
+  await expect(error).toBeVisible();
+  await expect(admin.getByLabel("Email to invite")).toHaveAttribute(
+    "aria-describedby",
+    (await error.getAttribute("id")) ?? "no id",
+  );
 
   const leaver = await signedInPage(browser, LEAVER);
   for (const name of ["Leaver one.html", "Leaver two.html"]) {

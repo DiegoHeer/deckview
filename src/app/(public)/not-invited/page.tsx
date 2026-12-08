@@ -11,7 +11,7 @@ export default async function NotInvitedPage({
   return (
     <AuthCard centered>
       <Logo size={40} />
-      <h2>{copy.title}</h2>
+      <h1>{copy.title}</h1>
       <p>{copy.body}</p>
       <Link href="/sign-in" className="btn btn-secondary">
         Back to sign-in

@@ -15,6 +15,8 @@ export function ViewerFooter({
 }) {
   const count = slide?.count;
   const index = slide?.index ?? 0;
+  const atFirst = count !== undefined && index === 0;
+  const atLast = count !== undefined && index >= count - 1;
 
   return (
     <footer className="vfoot">
@@ -24,13 +26,14 @@ export function ViewerFooter({
         aria-label="Previous slide"
         data-tip="Previous slide"
         data-k="←"
+        disabled={atFirst}
         onClick={() => onNav("prev")}
       >
         <Icon name="l" />
       </button>
       {count !== undefined && count > 0 && (
         <>
-          <span className="vcount">
+          <span className="vcount" aria-live="polite">
             {index + 1} / {count}
           </span>
           {count <= MAX_DOTS && (
@@ -49,6 +52,7 @@ export function ViewerFooter({
         aria-label="Next slide"
         data-tip="Next slide"
         data-k="→"
+        disabled={atLast}
         onClick={() => onNav("next")}
       >
         <Icon name="r" />

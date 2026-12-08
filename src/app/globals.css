@@ -127,7 +127,7 @@
     flex-direction: column;
     gap: 14px;
   }
-  .card h2 {
+  .card h1 {
     font-size: 24px;
     letter-spacing: -0.02em;
     line-height: 1.15;

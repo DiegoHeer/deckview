@@ -167,7 +167,7 @@ export function Viewer({ data }: { data: ViewerData }) {
         </button>
       </header>
       <OldVersionBanner data={data} />
-      <div className="stagewrap">
+      <main className="stagewrap">
         {stage.src && stage.show === "site" ? (
           <DeckStage
             key={data.shown}
@@ -190,7 +190,7 @@ export function Viewer({ data }: { data: ViewerData }) {
             <PptxNote download={download} />
           </div>
         )}
-      </div>
+      </main>
       {stage.src && <ViewerFooter slide={shownSlide} onNav={nav} />}
     </div>
   );

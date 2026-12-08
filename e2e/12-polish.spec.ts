@@ -93,6 +93,22 @@ test("tabs and menus work by keyboard", async () => {
   await expect(menu).toHaveCount(0);
 });
 
+test("pages have one main heading and a main landmark", async ({ browser }) => {
+  await page.goto("/people");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "People" }),
+  ).toBeVisible();
+  await page.goto(`/decks/${deckId}`);
+  await expect(page.getByRole("main")).toBeVisible();
+
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto("/sign-in");
+  await expect(
+    guest.getByRole("heading", { level: 1, name: "Sign in to DeckView" }),
+  ).toBeVisible();
+  await guest.context().close();
+});
+
 test("no element keeps a native title tooltip", async () => {
   await page.goto(`/decks/${deckId}`);
   await expect(

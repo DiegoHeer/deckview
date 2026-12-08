@@ -102,7 +102,7 @@ test("keys and buttons move through the slides", async () => {
 });
 
 test("arrow keys in the version menu stay in the menu", async () => {
-  await page.getByRole("button", { name: "v1 ▾" }).click();
+  await page.getByRole("button", { name: "Version 1, switch version" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("PageDown");
@@ -116,7 +116,7 @@ test("arrow keys in the version menu stay in the menu", async () => {
 });
 
 test("a click in the deck closes the version menu", async () => {
-  await page.getByRole("button", { name: "v1 ▾" }).click();
+  await page.getByRole("button", { name: "Version 1, switch version" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
   await deck().locator("h1").click();
   await expect(page.getByRole("menu")).toHaveCount(0);
@@ -145,7 +145,7 @@ test("an old version can be viewed and made current", async () => {
     deckId,
   );
   await page.goto(`/decks/${deckId}`);
-  const chip = page.getByRole("button", { name: "v2 ▾" });
+  const chip = page.getByRole("button", { name: "Version 2, switch version" });
   await chip.click();
   await page.getByRole("menuitem", { name: /^v1/ }).click();
   await page.waitForURL(`**/decks/${deckId}?v=1`);
@@ -161,7 +161,9 @@ test("an old version can be viewed and made current", async () => {
 
   await page.getByRole("button", { name: "Make current" }).click();
   await expect(page.getByText("v1 restored as v3")).toBeVisible();
-  await expect(page.getByRole("button", { name: "v3 ▾" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Version 3, switch version" }),
+  ).toBeVisible();
   await expect(page.getByText(/Older version/)).toHaveCount(0);
 });
 
@@ -187,12 +189,17 @@ test("a pptx deck shows its slides", async () => {
   await page.goto(`/decks/${pptxId}`);
   await expect(page.locator(".stage canvas")).toBeVisible();
   await expect(counter()).toHaveText("1 / 3");
+  await expect(counter()).toHaveAttribute("aria-live", "polite");
+  await expect(
+    page.getByRole("button", { name: "Previous slide" }),
+  ).toBeDisabled();
   await page.locator("body").press("ArrowRight");
   await expect(counter()).toHaveText("2 / 3");
   await page.getByRole("button", { name: "Next slide" }).click();
   await expect(counter()).toHaveText("3 / 3");
   await page.locator("body").press("ArrowRight");
   await expect(counter()).toHaveText("3 / 3");
+  await expect(page.getByRole("button", { name: "Next slide" })).toBeDisabled();
   await expect(page.getByRole("img", { name: /slide 3 of 3/ })).toBeVisible();
 });
 
@@ -215,7 +222,9 @@ test("a restored pptx version shows its slides", async () => {
   await expect(counter()).toHaveText("1 / 1");
   await page.goto(`/decks/${pptxId}?v=1`);
   await page.getByRole("button", { name: "Make current" }).click();
-  await expect(page.getByRole("button", { name: "v3 ▾" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Version 3, switch version" }),
+  ).toBeVisible();
   await expect(counter()).toHaveText("1 / 3");
 });
 

@@ -228,7 +228,7 @@ function LinkAddress({ link }: { link: PublicLinkInfo }) {
         dangerouslySetInnerHTML={{ __html: link.qrSvg }}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex h-9 overflow-hidden rounded-md border border-bd">
+        <div className="flex h-9 overflow-hidden rounded-md border border-bd has-[input:focus-visible]:border-ac has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-ac/20">
           <input
             readOnly
             aria-label="Link address"
