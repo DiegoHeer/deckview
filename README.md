@@ -8,7 +8,8 @@ everyone after that must be invited. The admin invites people, changes roles and
 people on the People page. You can upload decks (button or drag and drop), add versions,
 rename and delete them; the admin gives the decks of a removed person to someone else.
 You open decks in the viewer, and share a deck with people in DeckView: they can view it,
-or also upload versions. Public links come next.
+or also upload versions. The owner can make a public link with a two-word name, a QR code,
+options and an expiry date; the page that opens it for visitors comes next.
 
 ## Quickstart
 

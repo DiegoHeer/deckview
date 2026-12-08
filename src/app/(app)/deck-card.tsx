@@ -82,6 +82,15 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
             )}
           </span>
           <span className="flex gap-1">
+            {deck.isPublic && (
+              <span
+                className="chip gap-1 border border-bd text-ok"
+                title="Anyone with the public link can view"
+              >
+                <Icon name="globe" size={13} />
+                Public
+              </span>
+            )}
             {deck.shareCount > 0 && (
               <span
                 className="chip gap-1 border border-bd text-mu"

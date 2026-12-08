@@ -15,8 +15,11 @@ import { deckErrorMessage } from "@/lib/deck-messages";
 import { normaliseEmail } from "@/lib/email";
 import type { ActionResult } from "@/lib/people-messages";
 import type { ShareView } from "@/lib/share-change";
+import { PublicLinkPanel } from "./public-link-panel";
 
 const MAX_OPTIONS = 6;
+
+type Tab = "people" | "link";
 
 const displayName = (p: { name: string; email: string }) => p.name || p.email;
 
@@ -33,6 +36,7 @@ export function ShareDialog({
   // undefined while loading; null when the caller may not share this deck.
   const [view, setView] = useState<ShareView | null>();
   const [invited, setInvited] = useState(false);
+  const [tab, setTab] = useState<Tab>("people");
   const [pending, startTransition] = useTransition();
   const notify = useNotify();
   const router = useRouter();
@@ -88,9 +92,24 @@ export function ShareDialog({
         </button>
       </header>
       <div className="flex flex-col gap-3 px-5 py-4">
-        {view === undefined && <p className="text-mu">Loading…</p>}
-        {view === null && <p>{deckErrorMessage("not_found")}</p>}
-        {view && (
+        <div className="tabs" role="tablist" aria-label="Share by">
+          <TabButton current={tab} tab="people" onSelect={setTab}>
+            <Icon name="users" size={14} />
+            People
+          </TabButton>
+          <TabButton current={tab} tab="link" onSelect={setTab}>
+            <Icon name="globe" size={14} />
+            Public link
+          </TabButton>
+        </div>
+        {tab === "link" && <PublicLinkPanel deckId={deckId} />}
+        {tab === "people" && view === undefined && (
+          <p className="text-mu">Loading…</p>
+        )}
+        {tab === "people" && view === null && (
+          <p>{deckErrorMessage("not_found")}</p>
+        )}
+        {tab === "people" && view && (
           <>
             <AddPeople
               view={view}
@@ -145,6 +164,34 @@ export function ShareDialog({
         </button>
       </footer>
     </dialog>
+  );
+}
+
+function TabButton({
+  tab,
+  current,
+  onSelect,
+  children,
+}: {
+  tab: Tab;
+  current: Tab;
+  onSelect: (tab: Tab) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={tab === current}
+      title={
+        tab === "people"
+          ? "Share with people who use DeckView"
+          : "A read-only link for anyone, like a customer"
+      }
+      onClick={() => onSelect(tab)}
+    >
+      {children}
+    </button>
   );
 }
 
