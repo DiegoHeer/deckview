@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { Icon } from "@/components/icon";
 import { LocalTime } from "@/components/local-time";
 import { ShareButton } from "@/components/share/share-button";
 import { useUpload } from "@/components/upload/upload-provider";
 import type { WorkspaceDeck } from "@/db/decks";
+import { thumbnailUrl } from "@/lib/thumbnail/url";
 import { DeckMenu } from "./deck-menu";
 
 export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
@@ -13,6 +15,12 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
   const kind = deck.kind.toUpperCase();
   const canUpload = deck.access === "owner" || deck.access === "upload";
   const nextVersion = deck.version + 1;
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const pictureSrc =
+    deck.thumbStamp === null
+      ? null
+      : thumbnailUrl(deck.id, deck.version, deck.thumbStamp);
+  const showPicture = pictureSrc !== null && pictureSrc !== failedSrc;
   const dropping = canUpload && dropDeckId === deck.id;
   const dropData = canUpload
     ? {
@@ -63,7 +71,18 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
         </div>
       )}
       <div className="grid aspect-video place-items-center border-b border-bd bg-sf2 font-mono text-sm tracking-widest text-mu">
-        {kind}
+        {!showPicture ? (
+          kind
+        ) : (
+          // biome-ignore lint/performance/noImgElement: authenticated dynamic route, next/image cannot optimise it
+          <img
+            src={pictureSrc}
+            alt=""
+            loading="lazy"
+            className="size-full object-cover"
+            onError={() => setFailedSrc(pictureSrc)}
+          />
+        )}
       </div>
       <div className="flex flex-col gap-1.5 px-3 py-2.5">
         <Link

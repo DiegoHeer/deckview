@@ -28,6 +28,7 @@ src/app/api/health/   health endpoint, probed by CI and the homelab
 src/app/api/decks/    upload routes: new deck, new version (multipart field "file")
 src/lib/upload/       limits, file kinds, zip reader, version storage, upload handler;
                       client.ts is the browser side (file check, XHR with progress)
+src/lib/thumbnail/    slide-1 picture: pdf.js capture, file paths, image checks, route helpers
 src/components/upload/  upload provider (button, drop overlay, progress), one per (app) layout
 src/proxy.ts          Next 16 proxy: 503 while unconfigured, cookie check, public paths
 src/lib/auth.ts       Better Auth config, lazy getAuth(); invite gate in auth-gate.ts
@@ -102,6 +103,8 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
 19. office2pdf reads the last extra colour scheme of a theme, not the main one; `sanitizePptx`
     strips them (developer0hye/office2pdf#2508). Drop it when a fixed release is pinned.
 20. The image needs `office2pdf` and the crosextra fonts; the e2e pptx tests fail without them.
+21. Thumbnails are `thumb.webp` or `thumb.png` in `dirname(version.filePath)`; a restored version
+    shares its source's picture.
 
 ## Conventions
 
