@@ -1,5 +1,5 @@
 // Shared by server and browser code: no Node imports here.
-export const DECK_KINDS = ["html", "zip", "pptx"] as const;
+export const DECK_KINDS = ["html", "zip", "pptx", "pdf"] as const;
 export type DeckKind = (typeof DECK_KINDS)[number];
 
 export type Show = "site" | "pdf";
@@ -16,6 +16,7 @@ export const FORMATS: Record<DeckKind, Format> = {
   html: { endings: ["html", "htm"], group: "web", show: "site" },
   zip: { endings: ["zip"], group: "web", show: "site" },
   pptx: { endings: ["pptx"], group: "slides", show: "pdf" },
+  pdf: { endings: ["pdf"], group: "slides", show: "pdf" },
 };
 
 export function kindFromName(name: string): DeckKind | null {

@@ -3,8 +3,8 @@ import { checkFile } from "./client";
 
 describe("checkFile", () => {
   it("refuses other file types", () => {
-    expect(checkFile({ name: "a.pdf", size: 1 })).toBe(
-      "Only .html, .zip or .pptx files",
+    expect(checkFile({ name: "a.txt", size: 1 })).toBe(
+      "Only .html, .zip, .pptx or .pdf files",
     );
   });
 
