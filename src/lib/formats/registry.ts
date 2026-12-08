@@ -1,5 +1,5 @@
 // Shared by server and browser code: no Node imports here.
-export const DECK_KINDS = ["html", "zip", "pptx"] as const;
+export const DECK_KINDS = ["html", "zip", "pptx", "pdf"] as const;
 export type DeckKind = (typeof DECK_KINDS)[number];
 
 export type Show = "site" | "pdf";
@@ -16,6 +16,7 @@ export const FORMATS: Record<DeckKind, Format> = {
   html: { endings: ["html", "htm"], group: "web", show: "site" },
   zip: { endings: ["zip"], group: "web", show: "site" },
   pptx: { endings: ["pptx"], group: "slides", show: "pdf" },
+  pdf: { endings: ["pdf"], group: "slides", show: "pdf" },
 };
 
 export function kindFromName(name: string): DeckKind | null {
@@ -23,6 +24,11 @@ export function kindFromName(name: string): DeckKind | null {
   if (dot === -1) return null;
   const ending = name.slice(dot + 1).toLowerCase();
   return DECK_KINDS.find((k) => FORMATS[k].endings.includes(ending)) ?? null;
+}
+
+// office2pdf cannot read the old binary format, so it gets its own message.
+export function isOldPowerPoint(name: string): boolean {
+  return /\.ppt$/i.test(name);
 }
 
 export function sameGroup(kind: DeckKind): DeckKind[] {

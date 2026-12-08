@@ -6,6 +6,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -42,6 +43,8 @@ let dir: string;
 
 const html = Buffer.from("<h1>Pitch</h1>");
 const pptx = makeZip([{ name: "ppt/presentation.xml", data: "<p/>" }]);
+const fixture = (name: string) =>
+  new Uint8Array(readFileSync(join(process.cwd(), "e2e/fixtures", name)));
 const file = (name: string, bytes: Uint8Array = html) => ({ name, bytes });
 const at = (...parts: string[]) => join(dir, ...parts);
 
@@ -144,13 +147,52 @@ describe("storeUpload, new deck", () => {
   it("rejects other files and big files", async () => {
     const big = new Uint8Array(MAX_UPLOAD_BYTES + 1);
     expect(
-      await codeOf(storeUpload(db, { userId: "owner", file: file("a.pdf") })),
+      await codeOf(storeUpload(db, { userId: "owner", file: file("a.txt") })),
     ).toBe("unsupported_type");
     expect(
       await codeOf(
         storeUpload(db, { userId: "owner", file: file("a.html", big) }),
       ),
     ).toBe("too_large");
+  });
+
+  it("stores a pdf as original and a linked render", async () => {
+    const pdf = fixture("slides.pdf");
+    const { deck, version } = await storeUpload(db, {
+      userId: "owner",
+      file: file("Deck.pdf", pdf),
+    });
+    expect(deck).toMatchObject({ title: "Deck", kind: "pdf" });
+    expect(version.sha256).toBe(createHash("sha256").update(pdf).digest("hex"));
+    const v1 = at("decks", deck.id, "v1");
+    const original = statSync(join(v1, "original.pdf"));
+    expect(statSync(join(v1, "render/deck.pdf")).ino).toBe(original.ino);
+    expect(readFileSync(join(v1, "render/deck.pdf"))).toEqual(Buffer.from(pdf));
+    expect(stagingIsEmpty()).toBe(true);
+  });
+
+  it("leaves nothing behind for a locked pdf", async () => {
+    expect(
+      await codeOf(
+        storeUpload(db, {
+          userId: "owner",
+          file: file("locked.pdf", fixture("locked.pdf")),
+        }),
+      ),
+    ).toBe("pdf_locked");
+    expect(listWorkspace(db, "owner").mine).toHaveLength(0);
+    expect(existsSync(at("decks"))).toBe(false);
+    expect(stagingIsEmpty()).toBe(true);
+  });
+
+  it("refuses an old .ppt with its own code", async () => {
+    const refused = storeUpload(db, { userId: "owner", file: file("old.ppt") });
+    await expect(refused).rejects.toMatchObject({
+      code: "ppt_old",
+      status: 415,
+      message:
+        "Old .ppt files are not supported. Open it in PowerPoint and save it as .pptx.",
+    });
   });
 
   it("leaves nothing behind for a broken zip", async () => {
@@ -246,6 +288,36 @@ describe("storeUpload, new version", () => {
         storeUpload(db, { userId: "owner", file: file("x.pptx"), deckId }),
       ),
     ).toBe("wrong_kind");
+  });
+
+  it("takes a pdf as a version of a pptx deck", async () => {
+    const convertPptx: ConvertPptx = async (_input, output) => {
+      writeFileSync(output, "%PDF-1.7");
+    };
+    const { deck } = await storeUpload(
+      db,
+      { userId: "owner", file: file("slides.pptx", pptx) },
+      { convertPptx },
+    );
+    const added = await storeUpload(db, {
+      userId: "owner",
+      file: file("slides.pdf", fixture("slides.pdf")),
+      deckId: deck.id,
+    });
+    expect(added.version).toMatchObject({ number: 2, kind: "pdf" });
+  });
+
+  it("keeps pdf apart from html", async () => {
+    const deckId = await existing();
+    const refused = storeUpload(db, {
+      userId: "owner",
+      file: file("x.pdf", fixture("slides.pdf")),
+      deckId,
+    });
+    await expect(refused).rejects.toMatchObject({
+      code: "wrong_kind",
+      message: "This deck takes .html or .zip files.",
+    });
   });
 
   it("replaces a stray folder left by a crash", async () => {

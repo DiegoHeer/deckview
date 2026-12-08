@@ -1,5 +1,6 @@
 // Browser side of uploads: no Node imports here.
-import { kindFromName, UNSUPPORTED_TEXT } from "@/lib/formats/registry";
+import { kindFromName } from "@/lib/formats/registry";
+import { refusedTypeCode, uploadErrorMessage } from "./errors";
 import { MAX_UPLOAD_BYTES } from "./limits";
 
 const FALLBACK_ERROR = "Upload failed. Try again.";
@@ -9,7 +10,9 @@ export type UploadResult =
   | { ok: false; message: string };
 
 export function checkFile(file: { name: string; size: number }): string | null {
-  if (!kindFromName(file.name)) return UNSUPPORTED_TEXT;
+  if (!kindFromName(file.name)) {
+    return uploadErrorMessage(refusedTypeCode(file.name));
+  }
   if (file.size > MAX_UPLOAD_BYTES) {
     // Rounded up, so a file over the limit never reads "25 MB".
     const mb = Math.ceil(file.size / 1_048_576);

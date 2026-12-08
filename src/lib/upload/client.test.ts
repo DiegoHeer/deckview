@@ -3,8 +3,14 @@ import { checkFile } from "./client";
 
 describe("checkFile", () => {
   it("refuses other file types", () => {
-    expect(checkFile({ name: "a.pdf", size: 1 })).toBe(
-      "Only .html, .zip or .pptx files",
+    expect(checkFile({ name: "a.txt", size: 1 })).toBe(
+      "Only .html, .zip, .pptx or .pdf files",
+    );
+  });
+
+  it("asks for a .pptx instead of a .ppt", () => {
+    expect(checkFile({ name: "deck.ppt", size: 10 })).toBe(
+      "Old .ppt files are not supported. Open it in PowerPoint and save it as .pptx.",
     );
   });
 

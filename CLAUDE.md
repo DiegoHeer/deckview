@@ -109,6 +109,8 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
 20. The image needs `office2pdf` and the crosextra fonts; the e2e pptx tests fail without them.
 21. Thumbnails are `thumb.webp` or `thumb.png` in `dirname(version.filePath)`; a restored version
     shares its source's picture.
+22. pdf.js runs on the server to check uploaded PDFs (`src/lib/upload/pdf.ts`). It detaches
+    the buffer it gets, so pass it a copy; `pdfjs-dist` stays in `serverExternalPackages`.
 
 ## Conventions
 
