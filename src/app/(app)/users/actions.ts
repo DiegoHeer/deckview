@@ -5,18 +5,19 @@ import { getDb } from "@/db/client";
 import { DeckError, deleteDeck, getDeck, reassignDeck } from "@/db/decks";
 import {
   inviteUser,
-  listPeople,
-  PeopleError,
+  listUsers,
   type Role,
   removeUser,
   setRole,
-} from "@/db/people";
+  UserError,
+} from "@/db/users";
+import type { ActionResult } from "@/lib/action-result";
 import { deckChange } from "@/lib/deck-change";
-import { type ActionResult, peopleErrorMessage } from "@/lib/people-messages";
 import { requireAdmin } from "@/lib/session";
 import { removeDeckFiles } from "@/lib/upload/store";
+import { userErrorMessage } from "@/lib/user-messages";
 
-const ORPHAN_PATHS = ["/people", "/"];
+const ORPHAN_PATHS = ["/users", "/"];
 
 async function asAdmin(
   change: (actorId: string) => string,
@@ -24,20 +25,20 @@ async function asAdmin(
   const admin = await requireAdmin();
   try {
     const message = change(admin.id);
-    revalidatePath("/people");
+    revalidatePath("/users");
     return { ok: true, message };
   } catch (e) {
-    if (e instanceof PeopleError) {
-      return { ok: false, error: peopleErrorMessage(e.code) };
+    if (e instanceof UserError) {
+      return { ok: false, error: userErrorMessage(e.code) };
     }
     throw e;
   }
 }
 
-export async function invitePerson(email: string): Promise<ActionResult> {
+export async function inviteUserAction(email: string): Promise<ActionResult> {
   return asAdmin((actorId) => {
-    const person = inviteUser(getDb(), { email, invitedBy: actorId });
-    return `Invite sent to ${person.email}`;
+    const invited = inviteUser(getDb(), { email, invitedBy: actorId });
+    return `Invite sent to ${invited.email}`;
   });
 }
 
@@ -57,7 +58,7 @@ export async function giveOrphan(
 ): Promise<ActionResult> {
   await requireAdmin();
   return deckChange(() => {
-    const heir = listPeople(getDb()).find((p) => p.id === String(userId));
+    const heir = listUsers(getDb()).find((u) => u.id === String(userId));
     if (!heir) throw new DeckError("no_such_user");
     reassignDeck(getDb(), String(deckId), heir.id);
     return `Given to ${heir.name || heir.email}`;
@@ -76,7 +77,7 @@ export async function deleteOrphan(deckId: string): Promise<ActionResult> {
   }, ORPHAN_PATHS);
 }
 
-export async function removePerson(userId: string): Promise<ActionResult> {
+export async function removeUserAction(userId: string): Promise<ActionResult> {
   return asAdmin((actorId) => {
     removeUser(getDb(), actorId, userId);
     return "Removed";

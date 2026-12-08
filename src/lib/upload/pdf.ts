@@ -1,9 +1,23 @@
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { UploadError } from "./errors";
+import { withoutCanvasWarnings } from "./quiet-pdfjs";
+
+type Pdfjs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 
 const CHECK_TIMEOUT_MS = 20_000;
 
+let pdfjsReady: Promise<Pdfjs> | undefined;
 let workerReady: Promise<void> | undefined;
+
+// A dynamic import, so the filter is in place before pdf.js runs its load-time checks.
+function loadPdfjs(): Promise<Pdfjs> {
+  pdfjsReady ??= withoutCanvasWarnings(
+    () => import("pdfjs-dist/legacy/build/pdf.mjs"),
+  ).catch((error) => {
+    pdfjsReady = undefined;
+    throw error;
+  });
+  return pdfjsReady;
+}
 
 // pdf.js looks for a worker module; handing it one keeps the standalone
 // trace complete and skips its own file lookup.
@@ -21,6 +35,7 @@ function loadWorker(): Promise<void> {
 }
 
 export async function checkPdf(bytes: Uint8Array): Promise<void> {
+  const { getDocument } = await loadPdfjs();
   await loadWorker();
   // pdf.js detaches the buffer it gets, so it reads a copy.
   const task = getDocument({ data: new Uint8Array(bytes), verbosity: 0 });
@@ -43,7 +58,7 @@ export async function checkPdf(bytes: Uint8Array): Promise<void> {
 }
 
 async function firstPage(
-  loading: ReturnType<typeof getDocument>["promise"],
+  loading: ReturnType<Pdfjs["getDocument"]>["promise"],
 ): Promise<void> {
   const doc = await loading;
   if (doc.numPages < 1) throw new Error("pdf has no pages");

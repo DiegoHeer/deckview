@@ -7,23 +7,26 @@ import { type ShareAccess, type SharePerson, setShare } from "./shares";
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 export type Role = User["role"];
-export type Person = Pick<User, "id" | "name" | "email" | "role" | "status">;
+export type UserSummary = Pick<
+  User,
+  "id" | "name" | "email" | "role" | "status"
+>;
 
-export type PeopleErrorCode =
+export type UserErrorCode =
   | "invalid_email"
   | "already_exists"
   | "last_admin"
   | "self"
   | "not_found";
 
-export class PeopleError extends Error {
-  constructor(readonly code: PeopleErrorCode) {
+export class UserError extends Error {
+  constructor(readonly code: UserErrorCode) {
     super(code);
-    this.name = "PeopleError";
+    this.name = "UserError";
   }
 }
 
-const personColumns = {
+const userColumns = {
   id: user.id,
   name: user.name,
   email: user.email,
@@ -33,12 +36,16 @@ const personColumns = {
 
 function requireEmail(input: string): string {
   const email = normaliseEmail(input);
-  if (!email) throw new PeopleError("invalid_email");
+  if (!email) throw new UserError("invalid_email");
   return email;
 }
 
 // emailVerified: true lets Better Auth link the first OIDC login to this row.
-function insertInvite(db: Db | Tx, email: string, invitedBy: string): Person {
+function insertInvite(
+  db: Db | Tx,
+  email: string,
+  invitedBy: string,
+): UserSummary {
   return db
     .insert(user)
     .values({
@@ -49,7 +56,7 @@ function insertInvite(db: Db | Tx, email: string, invitedBy: string): Person {
       status: "invited",
       invitedBy,
     })
-    .returning(personColumns)
+    .returning(userColumns)
     .get();
 }
 
@@ -64,9 +71,9 @@ function userIdByEmail(db: Db | Tx, email: string): string | undefined {
 export function inviteUser(
   db: Db,
   input: { email: string; invitedBy: string },
-): Person {
+): UserSummary {
   const email = requireEmail(input.email);
-  if (userIdByEmail(db, email)) throw new PeopleError("already_exists");
+  if (userIdByEmail(db, email)) throw new UserError("already_exists");
   return insertInvite(db, email, input.invitedBy);
 }
 
@@ -92,7 +99,7 @@ export function inviteMany(
   db: Db,
   emails: string[],
   invitedBy: string,
-): Person[] {
+): UserSummary[] {
   const wanted = [...new Set(emails.map(requireEmail))];
   return db.transaction((tx) => {
     const known = new Set(
@@ -109,9 +116,9 @@ export function inviteMany(
   });
 }
 
-export function listPeople(db: Db): Person[] {
+export function listUsers(db: Db): UserSummary[] {
   return db
-    .select(personColumns)
+    .select(userColumns)
     .from(user)
     .orderBy(
       asc(sql`case when ${user.role} = 'admin' then 0 else 1 end`),
@@ -146,11 +153,11 @@ function guardChange(
   userId: string,
   losesAdmin: boolean,
 ) {
-  if (actorId === userId) throw new PeopleError("self");
+  if (actorId === userId) throw new UserError("self");
   const role = roleOf(db, userId);
-  if (!role) throw new PeopleError("not_found");
+  if (!role) throw new UserError("not_found");
   if (losesAdmin && role === "admin" && otherAdminCount(db, userId) === 0) {
-    throw new PeopleError("last_admin");
+    throw new UserError("last_admin");
   }
 }
 

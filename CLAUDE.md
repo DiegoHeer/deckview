@@ -33,7 +33,7 @@ src/components/upload/  upload provider (button, drop overlay, progress), one pe
 src/proxy.ts          Next 16 proxy: 503 while unconfigured, cookie check, public paths
 src/lib/auth.ts       Better Auth config, lazy getAuth(); invite gate in auth-gate.ts
 src/lib/session.ts    getSessionUser, requireUser, requireAdmin
-src/db/               schema, client, migrate, deck and people helpers (+ test-db for tests)
+src/db/               schema, client, migrate, deck and user helpers (+ test-db for tests)
 src/instrumentation.ts  runs the migrations once when the server starts
 drizzle/              generated SQL migrations; commit them, never edit them
 e2e/                  Playwright smoke tests, run against a running server

@@ -50,15 +50,15 @@ test("onboarding is closed once someone has signed in", async ({ page }) => {
 test("the account menu closes with Escape", async ({ page }) => {
   await signIn(page, ADMIN);
   const menu = await openAccountMenu(page);
-  await expect(menu.getByRole("menuitem", { name: "People" })).toBeFocused();
+  await expect(menu.getByRole("menuitem", { name: "Users" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await expect(page.getByRole("button", { name: "Account" })).toBeFocused();
 });
 
 test("a signed-out visit keeps the page to return to", async ({ page }) => {
-  await page.goto("/people?tab=invited");
-  await expect(page).toHaveURL(/\/sign-in\?next=%2Fpeople%3Ftab%3Dinvited$/);
+  await page.goto("/users?tab=invited");
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fusers%3Ftab%3Dinvited$/);
 });
 
 test("a signed-out API call gets 401, not the sign-in page", async ({
@@ -87,51 +87,51 @@ test("an email that is not invited gets no session", async ({ page }) => {
 
 const INVITEE = "invitee@example.com";
 
-function personRow(page: Page, email: string) {
+function userRow(page: Page, email: string) {
   return page.locator("[data-row]", { hasText: email });
 }
 
-test("the admin opens People from the account menu", async ({ page }) => {
+test("the admin opens Users from the account menu", async ({ page }) => {
   await signIn(page, ADMIN);
   const menu = await openAccountMenu(page);
-  await menu.getByRole("menuitem", { name: "People" }).click();
-  await expect(page).toHaveURL(/\/people$/);
-  await expect(page.getByRole("heading", { name: "People" })).toBeVisible();
-  await expect(personRow(page, ADMIN)).toContainText("Active");
-  await expect(personRow(page, "b@example.com")).toContainText("Invited");
-  await expect(personRow(page, "c@example.com")).toContainText("Invited");
-  await expect(personRow(page, "a@example.com")).toHaveCount(0);
+  await menu.getByRole("menuitem", { name: "Users" }).click();
+  await expect(page).toHaveURL(/\/users$/);
+  await expect(page.getByRole("heading", { name: "Users" })).toBeVisible();
+  await expect(userRow(page, ADMIN)).toContainText("Active");
+  await expect(userRow(page, "b@example.com")).toContainText("Invited");
+  await expect(userRow(page, "c@example.com")).toContainText("Invited");
+  await expect(userRow(page, "a@example.com")).toHaveCount(0);
 });
 
 test("the admin invites someone once", async ({ page }) => {
-  await signIn(page, ADMIN, "/sign-in?next=%2Fpeople");
-  await expect(page).toHaveURL(/\/people$/);
+  await signIn(page, ADMIN, "/sign-in?next=%2Fusers");
+  await expect(page).toHaveURL(/\/users$/);
   const email = page.getByLabel("Email to invite");
   await email.fill("Invitee@Example.com");
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText(
     `Invite sent to ${INVITEE}`,
   );
-  await expect(personRow(page, INVITEE)).toContainText("Invited");
+  await expect(userRow(page, INVITEE)).toContainText("Invited");
 
   await email.fill(INVITEE);
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(page.getByText("Already in DeckView")).toBeVisible();
 });
 
-test("an invited member gets in, without People", async ({ page }) => {
+test("an invited member gets in, without Users", async ({ page }) => {
   await signIn(page, INVITEE);
   await expect(page).toHaveURL(/\/$/);
   const menu = await openAccountMenu(page);
   await expect(menu).toContainText(`Member · ${INVITEE}`);
-  await expect(menu.getByRole("menuitem", { name: "People" })).toHaveCount(0);
-  const res = await page.goto("/people");
+  await expect(menu.getByRole("menuitem", { name: "Users" })).toHaveCount(0);
+  const res = await page.goto("/users");
   expect(res?.status()).toBe(404);
 });
 
 test("the admin promotes and then removes the member", async ({ page }) => {
-  await signIn(page, ADMIN, "/sign-in?next=%2Fpeople");
-  const row = personRow(page, INVITEE);
+  await signIn(page, ADMIN, "/sign-in?next=%2Fusers");
+  const row = userRow(page, INVITEE);
   await expect(row).toContainText("Active");
   await expect(row).toContainText(`Test ${INVITEE}`);
 
