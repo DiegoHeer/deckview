@@ -74,8 +74,8 @@ describe("createFirstAdminClaim", () => {
 
 describe("safeNextPath", () => {
   it.each([
-    ["/people", "/people"],
-    ["/people?tab=invited", "/people?tab=invited"],
+    ["/users", "/users"],
+    ["/users?tab=invited", "/users?tab=invited"],
   ])("keeps the same-site path %s", (input, expected) => {
     expect(safeNextPath(input)).toBe(expected);
   });
@@ -83,7 +83,7 @@ describe("safeNextPath", () => {
   it.each([
     undefined,
     "",
-    "people",
+    "users",
     "//evil.example.com",
     "/\\evil.example.com",
     "https://evil.example.com/",

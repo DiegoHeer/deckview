@@ -4,17 +4,17 @@ import { useState, useTransition } from "react";
 import { LocalTime } from "@/components/local-time";
 import { useNotify } from "@/components/toast";
 import type { OrphanDeck } from "@/db/decks";
-import type { Person } from "@/db/people";
+import type { UserSummary } from "@/db/users";
+import type { ActionResult } from "@/lib/action-result";
 import { deleteConfirmText } from "@/lib/deck-messages";
-import type { ActionResult } from "@/lib/people-messages";
 import { deleteOrphan, giveOrphan } from "./actions";
 
 export function OrphanDecks({
   decks,
-  people,
+  users,
 }: {
   decks: OrphanDeck[];
-  people: Person[];
+  users: UserSummary[];
 }) {
   if (decks.length === 0) return null;
   return (
@@ -27,15 +27,21 @@ export function OrphanDecks({
       </p>
       <div className="rounded-lg border border-bd">
         {decks.map((deck) => (
-          <OrphanRow key={deck.id} deck={deck} people={people} />
+          <OrphanRow key={deck.id} deck={deck} users={users} />
         ))}
       </div>
     </section>
   );
 }
 
-function OrphanRow({ deck, people }: { deck: OrphanDeck; people: Person[] }) {
-  const [heir, setHeir] = useState(people[0]?.id ?? "");
+function OrphanRow({
+  deck,
+  users,
+}: {
+  deck: OrphanDeck;
+  users: UserSummary[];
+}) {
+  const [heir, setHeir] = useState(users[0]?.id ?? "");
   const [pending, startTransition] = useTransition();
   const notify = useNotify();
 
@@ -65,9 +71,9 @@ function OrphanRow({ deck, people }: { deck: OrphanDeck; people: Person[] }) {
         value={heir}
         onChange={(e) => setHeir(e.target.value)}
       >
-        {people.map((person) => (
-          <option key={person.id} value={person.id}>
-            {person.name || person.email}
+        {users.map((user) => (
+          <option key={user.id} value={user.id}>
+            {user.name || user.email}
           </option>
         ))}
       </select>

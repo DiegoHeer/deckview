@@ -8,8 +8,8 @@ import {
   getDeck,
   renameDeck,
 } from "@/db/decks";
+import type { ActionResult } from "@/lib/action-result";
 import { deckChange } from "@/lib/deck-change";
-import type { ActionResult } from "@/lib/people-messages";
 import { requireUser } from "@/lib/session";
 import { removeDeckFiles } from "@/lib/upload/store";
 

@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
 import type { ShareAccess } from "@/db/shares";
+import type { ActionResult } from "@/lib/action-result";
 import { readAuthEnv } from "@/lib/env";
-import type { ActionResult } from "@/lib/people-messages";
 import { requireUser } from "@/lib/session";
 import {
   type ShareChange,
