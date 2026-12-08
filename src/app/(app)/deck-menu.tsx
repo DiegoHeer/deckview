@@ -33,7 +33,7 @@ export function DeckMenu({ deck }: { deck: WorkspaceDeck }) {
         type="button"
         className="ib size-[30px] shadow-pop"
         aria-label="More"
-        title="Rename or delete"
+        data-tip="Rename or delete"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >

@@ -86,6 +86,8 @@ export function ShareDialog({
           type="button"
           className="ib border-transparent"
           aria-label="Close"
+          data-tip="Close"
+          data-k="Esc"
           onClick={onClose}
         >
           <Icon name="x" />
@@ -134,7 +136,7 @@ export function ShareDialog({
               <PersonRow person={view.owner} note="(you)">
                 <span
                   className="chip border border-bd text-mu"
-                  title="Only the owner can share or delete"
+                  data-tip="Only the owner can share or delete"
                 >
                   Owner
                 </span>
@@ -183,7 +185,7 @@ function TabButton({
       type="button"
       role="tab"
       aria-selected={tab === current}
-      title={
+      data-tip={
         tab === "people"
           ? "Share with people who use DeckView"
           : "A read-only link for anyone, like a customer"
@@ -323,6 +325,7 @@ function AccessSelect({
     <select
       className="inp w-auto text-sm"
       aria-label={`Access for ${displayName(share)}`}
+      data-tip="View only, or also upload new versions"
       value={share.access}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value as ShareAccess | "remove")}

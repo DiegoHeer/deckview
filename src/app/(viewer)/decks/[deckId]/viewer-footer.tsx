@@ -22,7 +22,8 @@ export function ViewerFooter({
         type="button"
         className="ib"
         aria-label="Previous slide"
-        title="Previous slide (←)"
+        data-tip="Previous slide"
+        data-k="←"
         onClick={() => onNav("prev")}
       >
         <Icon name="l" />
@@ -33,7 +34,7 @@ export function ViewerFooter({
             {index + 1} / {count}
           </span>
           {count <= MAX_DOTS && (
-            <span className="vdots" title="Where you are in the deck">
+            <span className="vdots" data-tip="Where you are in the deck">
               {Array.from({ length: count }, (_, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: dots have no identity
                 <i key={i} className={i === index ? "on" : undefined} />
@@ -46,7 +47,8 @@ export function ViewerFooter({
         type="button"
         className="ib"
         aria-label="Next slide"
-        title="Next slide (→)"
+        data-tip="Next slide"
+        data-k="→"
         onClick={() => onNav("next")}
       >
         <Icon name="r" />

@@ -59,7 +59,7 @@ export function Workspace({
             sort="updated"
             current={sort}
             onSelect={setSort}
-            title="Newest changes first"
+            tip="Newest changes first"
           >
             Last updated
           </SortButton>
@@ -67,7 +67,7 @@ export function Workspace({
             sort="name"
             current={sort}
             onSelect={setSort}
-            title="A to Z"
+            tip="A to Z"
           >
             Name
           </SortButton>
@@ -133,20 +133,20 @@ function SortButton({
   sort,
   current,
   onSelect,
-  title,
+  tip,
   children,
 }: {
   sort: Sort;
   current: Sort;
   onSelect: (sort: Sort) => void;
-  title: string;
+  tip: string;
   children: React.ReactNode;
 }) {
   return (
     <button
       type="button"
       aria-pressed={sort === current}
-      title={title}
+      data-tip={tip}
       onClick={() => onSelect(sort)}
     >
       {children}

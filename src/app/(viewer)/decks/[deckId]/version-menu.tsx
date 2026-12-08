@@ -30,7 +30,7 @@ export function VersionMenu({
         className="chip chip-cur cursor-pointer"
         aria-haspopup="menu"
         aria-expanded={menu.open}
-        title="Switch to an older version"
+        data-tip="Switch to an older version"
         onClick={() => menu.setOpen(!menu.open)}
       >
         v{shown} ▾

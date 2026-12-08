@@ -31,7 +31,7 @@ export function AccountMenu({
         ref={trigger}
         type="button"
         aria-label="Account"
-        title="Your account, people and sign out"
+        data-tip="Your account, people and sign out"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="cursor-pointer rounded-full"

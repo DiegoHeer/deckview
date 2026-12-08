@@ -11,7 +11,7 @@ export function UploadButton() {
       type="button"
       className="btn btn-primary"
       aria-label="Upload deck"
-      title={`Add a deck: ${typesText()}, up to 25 MB`}
+      data-tip={`Add a deck: ${typesText()}, up to 25 MB`}
       onClick={() => pick()}
     >
       <Icon name="up" />

@@ -77,7 +77,7 @@ export function InviteChips({ skip }: { skip: ReactNode }) {
               <button
                 type="button"
                 aria-label="Remove this email"
-                title="Remove this email"
+                data-tip="Remove this email"
                 className="cursor-pointer px-0.5"
                 onClick={() => setEmails(emails.filter((e) => e !== email))}
               >

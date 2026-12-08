@@ -295,6 +295,35 @@
     border-radius: 50%;
     animation: dv-spin 0.8s linear infinite;
   }
+  .tip {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    border: 0;
+    background: var(--ink);
+    color: var(--bg);
+    font:
+      500 12px / 1.35 var(--font-geist-sans),
+      sans-serif;
+    padding: 5px 8px;
+    border-radius: 5px;
+    pointer-events: none;
+    max-width: 240px;
+    box-shadow: var(--sh);
+    transition: opacity 0.12s;
+  }
+  @starting-style {
+    .tip:popover-open {
+      opacity: 0;
+    }
+  }
+  .tip kbd {
+    font:
+      11px var(--font-geist-mono),
+      monospace;
+    opacity: 0.7;
+    margin-left: 6px;
+  }
   @media (prefers-reduced-motion: reduce) {
     .spin {
       animation: none;
