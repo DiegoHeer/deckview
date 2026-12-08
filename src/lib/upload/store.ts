@@ -17,7 +17,7 @@ import {
   type DeckKind,
   kindFromName,
 } from "@/lib/formats/registry";
-import { UploadError, uploadErrorMessage } from "./errors";
+import { refusedTypeCode, UploadError, uploadErrorMessage } from "./errors";
 import { MAX_UPLOAD_BYTES } from "./limits";
 import { type ConvertPptx, convertPptx } from "./pptx";
 import { titleFromName } from "./title";
@@ -37,7 +37,7 @@ export async function storeUpload(
 ): Promise<{ deck: Deck; version: DeckVersion }> {
   const { userId, file, deckId } = input;
   const kind = kindFromName(file.name);
-  if (!kind) throw new UploadError("unsupported_type");
+  if (!kind) throw new UploadError(refusedTypeCode(file.name));
   if (file.bytes.length > MAX_UPLOAD_BYTES) throw new UploadError("too_large");
   if (deckId) checkTarget(db, deckId, userId, kind);
 
