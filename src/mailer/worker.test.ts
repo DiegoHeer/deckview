@@ -80,6 +80,15 @@ describe("deliverDue", () => {
     expect(rowFor("b@example.com")?.status).toBe("sent");
   });
 
+  it("counts the retry wait from the failed send, not the batch start", async () => {
+    insertOutbox(db, message("a@example.com"), now);
+    const { transport } = fakeTransport(() => new Error("down"));
+    const before = Date.now();
+    await deliverDue(db, transport, FROM, now);
+    const retryAt = rowFor("a@example.com")?.nextAttemptAt.getTime() ?? 0;
+    expect(retryAt).toBeGreaterThanOrEqual(before + 60_000);
+  });
+
   it("leaves rows that are not due yet", async () => {
     insertOutbox(db, message("later@example.com"), new Date(now.getTime() + 1));
     const { transport, sent } = fakeTransport();

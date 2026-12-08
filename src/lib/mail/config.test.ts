@@ -55,6 +55,12 @@ describe("readSmtpEnv", () => {
     expect(smtpEnvIssues(env)).toEqual(["SMTP_PASSWORD"]);
   });
 
+  it("needs a user with a password", () => {
+    const env = { ...minimal, SMTP_PASSWORD: "pw" };
+    expect(readSmtpEnv(env)).toBeNull();
+    expect(smtpEnvIssues(env)).toEqual(["SMTP_USER"]);
+  });
+
   it("treats empty strings as unset", () => {
     const env = { SMTP_HOST: " ", SMTP_FROM: "", SMTP_PORT: "" };
     expect(readSmtpEnv(env)).toBeNull();

@@ -35,6 +35,13 @@ const schema = z
         message: "required with SMTP_USER",
       });
     }
+    if (e.SMTP_PASSWORD && !e.SMTP_USER) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SMTP_USER"],
+        message: "required with SMTP_PASSWORD",
+      });
+    }
   });
 
 const varOrder = Object.keys(schema.shape);

@@ -101,6 +101,14 @@ describe("launch", () => {
     await waitFor(() => children().every((c) => !alive(c.pid)));
   });
 
+  it("resolves exited only after a slow mailer is gone", async () => {
+    const app = launch({ serverPath: OK, mailerPath: HANG, killAfterMs: 300 });
+    await waitFor(() => children().length === 2);
+    void app.stop("SIGTERM");
+    await app.exited;
+    for (const { pid } of children()) expect(alive(pid)).toBe(false);
+  });
+
   it("starts only the server without a mailer path", async () => {
     const app = launch({ serverPath: OK });
     await waitFor(() => children().length === 1);

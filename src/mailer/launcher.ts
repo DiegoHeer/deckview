@@ -37,7 +37,8 @@ export function launch(opts: LaunchOptions): Launched {
   };
   if (opts.mailerPath) startMailer(opts.mailerPath);
 
-  const stop = async (signal: NodeJS.Signals): Promise<number> => {
+  let stopped: Promise<number> | undefined;
+  const stopChildren = async (signal: NodeJS.Signals): Promise<number> => {
     stopping = true;
     clearTimeout(restartTimer);
     const live = [server, mailer].filter(isRunning);
@@ -49,11 +50,14 @@ export function launch(opts: LaunchOptions): Launched {
     clearTimeout(killTimer);
     return serverCode;
   };
+  // Runs once; a second signal waits for the same shutdown.
+  const stop = (signal: NodeJS.Signals) => {
+    stopped ??= stopChildren(signal);
+    return stopped;
+  };
 
-  const exited = serverCode.then(async (code) => {
-    if (!stopping) await stop("SIGTERM");
-    return code;
-  });
+  // Resolves only when every child is gone, whoever started the shutdown.
+  const exited = serverCode.then(() => stop("SIGTERM"));
 
   return { stop, exited };
 }
