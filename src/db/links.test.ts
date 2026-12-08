@@ -13,6 +13,7 @@ import {
   renameLink,
   revokeLink,
   setLinkOptions,
+  setLinkPassword,
 } from "./links";
 import { linkVisit, user } from "./schema";
 import { createTestDb } from "./test-db";
@@ -144,6 +145,32 @@ describe("setLinkOptions", () => {
       allowOldVersions: false,
       expiresAt: null,
     });
+  });
+});
+
+describe("setLinkPassword", () => {
+  it("stores the hash with the date it was set", () => {
+    const link = createLink(db, deckId);
+    const now = new Date(Date.UTC(2026, 11, 8));
+    setLinkPassword(db, link.id, "scrypt$salt$key", now);
+    expect(deckLink(db, deckId)).toMatchObject({
+      passwordHash: "scrypt$salt$key",
+      passwordSetAt: now,
+    });
+  });
+
+  it("clears both when the password is removed", () => {
+    const link = createLink(db, deckId);
+    setLinkPassword(db, link.id, "scrypt$salt$key");
+    setLinkPassword(db, link.id, null);
+    expect(deckLink(db, deckId)).toMatchObject({
+      passwordHash: null,
+      passwordSetAt: null,
+    });
+  });
+
+  it("says not_found for an unknown link", () => {
+    expect(codeOf(() => setLinkPassword(db, "nope", null))).toBe("not_found");
   });
 });
 

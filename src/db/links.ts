@@ -83,6 +83,18 @@ export function setLinkOptions(
   updateLink(db, linkId, options);
 }
 
+export function setLinkPassword(
+  db: Db,
+  linkId: string,
+  hash: string | null,
+  now = new Date(),
+): void {
+  updateLink(db, linkId, {
+    passwordHash: hash,
+    passwordSetAt: hash ? now : null,
+  });
+}
+
 export function revokeLink(db: Db, linkId: string, now = new Date()): void {
   updateLink(db, linkId, { revokedAt: now });
 }

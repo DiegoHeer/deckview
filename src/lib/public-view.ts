@@ -6,12 +6,17 @@ import {
 import type { Db } from "@/db/client";
 import { getDeck } from "@/db/decks";
 import { findLinkByName, isLinkActive } from "@/db/links";
-import { gatePassed } from "./link-gate";
+import { gatePassed, isGated } from "./link-gate";
 
 export type PublicPage =
   | { kind: "missing" }
   | { kind: "inactive"; reason: "revoked" | "expired" }
-  | { kind: "gate"; title: string; ownerName: string | null }
+  | {
+      kind: "gate";
+      title: string;
+      ownerName: string | null;
+      ask: { email: boolean; password: boolean };
+    }
   | { kind: "view"; linkId: string; gated: boolean; data: ViewerData };
 
 export function loadPublicView(
@@ -32,8 +37,13 @@ export function loadPublicView(
   }
 
   const owner = ownerName(db, deck.ownerId);
-  if (link.requireEmail && !gatePassed(opts.gate, link.id, secret)) {
-    return { kind: "gate", title: deck.title, ownerName: owner };
+  const gated = isGated(link);
+  if (gated && !gatePassed(opts.gate, link, secret)) {
+    const ask = {
+      email: link.requireEmail,
+      password: link.passwordHash !== null,
+    };
+    return { kind: "gate", title: deck.title, ownerName: owner, ask };
   }
 
   const home = `/s/${link.name}`;
@@ -52,5 +62,5 @@ export function loadPublicView(
       publicBy: owner ?? "the owner",
     }),
   );
-  return { kind: "view", linkId: link.id, gated: link.requireEmail, data };
+  return { kind: "view", linkId: link.id, gated, data };
 }

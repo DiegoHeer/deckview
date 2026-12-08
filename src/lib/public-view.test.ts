@@ -4,7 +4,14 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db/client";
 import { deleteDeck } from "@/db/decks";
-import { createLink, renameLink, revokeLink, setLinkOptions } from "@/db/links";
+import {
+  createLink,
+  findLinkByName,
+  renameLink,
+  revokeLink,
+  setLinkOptions,
+  setLinkPassword,
+} from "@/db/links";
 import { user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
 import type { ConvertPptx } from "@/lib/upload/pptx";
@@ -37,6 +44,12 @@ const load = (opts: { gate?: string; requested?: string } = {}) =>
     requested: opts.requested,
     now: NOW,
   });
+
+function row() {
+  const link = findLinkByName(db, "kve-pitch");
+  if (!link) throw new Error("no link");
+  return link;
+}
 
 beforeEach(async () => {
   vi.stubEnv("DATA_DIR", mkdtempSync(join(tmpdir(), "deckview-public-")));
@@ -77,8 +90,36 @@ describe("loadPublicView", () => {
 
   it("asks for an email when the gate is on, until the cookie is there", () => {
     setLinkOptions(db, linkId, { requireEmail: true });
-    expect(load()).toEqual({ kind: "gate", title: "Pitch", ownerName: "Olga" });
-    expect(load({ gate: signGate(linkId, secret) }).kind).toBe("view");
+    expect(load()).toEqual({
+      kind: "gate",
+      title: "Pitch",
+      ownerName: "Olga",
+      ask: { email: true, password: false },
+    });
+    expect(load({ gate: signGate(row(), secret) }).kind).toBe("view");
+  });
+
+  it("asks for only a password on a password-only link", () => {
+    setLinkPassword(db, linkId, "scrypt$a$b");
+    expect(load()).toMatchObject({
+      kind: "gate",
+      ask: { email: false, password: true },
+    });
+    const page = load({ gate: signGate(row(), secret) });
+    expect(page.kind === "view" && page.gated).toBe(true);
+  });
+
+  it("asks for both when both gates are on", () => {
+    setLinkOptions(db, linkId, { requireEmail: true });
+    setLinkPassword(db, linkId, "scrypt$a$b");
+    expect(load()).toMatchObject({ ask: { email: true, password: true } });
+  });
+
+  it("asks again after the password changes", () => {
+    setLinkPassword(db, linkId, "scrypt$a$b");
+    const old = signGate(row(), secret);
+    setLinkPassword(db, linkId, "scrypt$c$d");
+    expect(load({ gate: old }).kind).toBe("gate");
   });
 
   it("shows the newest version, read-only, with public links", () => {

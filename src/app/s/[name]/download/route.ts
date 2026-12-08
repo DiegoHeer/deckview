@@ -4,7 +4,7 @@ import { currentVersion } from "@/db/decks";
 import { findLinkByName, isLinkActive } from "@/db/links";
 import { sendVersion } from "@/lib/deck-download";
 import { readAuthEnv } from "@/lib/env";
-import { GATE_COOKIE, gatePassed } from "@/lib/link-gate";
+import { GATE_COOKIE, gatePassed, isGated } from "@/lib/link-gate";
 import { clientIp, recordLinkMiss } from "@/lib/link-limit";
 
 export const runtime = "nodejs";
@@ -25,7 +25,7 @@ export async function GET(
   }
 
   const gate = (await cookies()).get(GATE_COOKIE)?.value;
-  if (link.requireEmail && !gatePassed(gate, link.id, readAuthEnv().secret)) {
+  if (isGated(link) && !gatePassed(gate, link, readAuthEnv().secret)) {
     return notFound();
   }
   const current = currentVersion(db, link.deckId)?.number;

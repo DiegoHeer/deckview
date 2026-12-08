@@ -10,11 +10,14 @@ import {
   renameLink,
   revokeLink,
   setLinkOptions,
+  setLinkPassword,
 } from "@/db/links";
 import type { PublicLink } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { deckErrorMessage } from "./deck-messages";
 import { linkNameError } from "./link-name";
+import { hashPassword } from "./link-password";
+import { passwordError } from "./password-rules";
 import { requireOwner, type ShareActor } from "./share-change";
 
 // The client sends the expiry as ms since the epoch, or null for none.
@@ -26,6 +29,7 @@ export type LinkChange =
   | { kind: "create" }
   | { kind: "rename"; name: string }
   | { kind: "options"; options: LinkOptionsInput }
+  | { kind: "password"; password: string | null }
   | { kind: "revoke" };
 
 export type PublicLinkInfo = {
@@ -36,6 +40,7 @@ export type PublicLinkInfo = {
   allowDownload: boolean;
   allowOldVersions: boolean;
   expiresAt: number | null;
+  passwordSetAt: number | null;
 };
 
 export type NameCheck = { ok: true } | { ok: false; error: string };
@@ -115,10 +120,28 @@ function apply(db: Db, deckId: string, change: LinkChange, now: number) {
     case "options":
       setLinkOptions(db, link.id, toOptions(change.options, now));
       return "Link updated";
+    case "password":
+      return savePassword(db, link.id, change.password, now);
     case "revoke":
       revokeLink(db, link.id, new Date(now));
       return "Link revoked. It no longer works.";
   }
+}
+
+function savePassword(
+  db: Db,
+  linkId: string,
+  password: string | null,
+  now: number,
+) {
+  if (password === null) {
+    setLinkPassword(db, linkId, null);
+    return "Password removed";
+  }
+  const error = passwordError(password);
+  if (error) throw new LinkRefusal(error);
+  setLinkPassword(db, linkId, hashPassword(password), new Date(now));
+  return "Password saved";
 }
 
 function toOptions(input: LinkOptionsInput, now: number): Partial<LinkOptions> {
@@ -149,6 +172,7 @@ async function linkInfo(
     allowDownload: link.allowDownload,
     allowOldVersions: link.allowOldVersions,
     expiresAt: link.expiresAt?.getTime() ?? null,
+    passwordSetAt: link.passwordSetAt?.getTime() ?? null,
   };
 }
 
