@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDeckMessage } from "./protocol";
+import { isCaptureReply, isDeckMessage } from "./protocol";
 
 describe("isDeckMessage", () => {
   it("accepts every deck message", () => {
@@ -22,11 +22,34 @@ describe("isDeckMessage", () => {
       { type: "dv:slide", key: "#1", index: 1.5 },
       { type: "dv:key", key: "a" },
       { type: "dv:nav", dir: "next" },
+      { type: "dv:capture", blob: new Blob(["x"]) },
+      { type: "dv:capture-failed" },
       { type: "x" },
       null,
       "dv:tap",
     ]) {
       expect(isDeckMessage(message)).toBe(false);
+    }
+  });
+});
+
+describe("isCaptureReply", () => {
+  it("accepts a picture or a failure", () => {
+    expect(isCaptureReply({ type: "dv:capture", blob: new Blob(["x"]) })).toBe(
+      true,
+    );
+    expect(isCaptureReply({ type: "dv:capture-failed" })).toBe(true);
+  });
+
+  it("rejects anything else", () => {
+    for (const message of [
+      { type: "dv:capture" },
+      { type: "dv:capture", blob: "x" },
+      { type: "dv:tap" },
+      null,
+      "dv:capture-failed",
+    ]) {
+      expect(isCaptureReply(message)).toBe(false);
     }
   });
 });

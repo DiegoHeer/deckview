@@ -37,8 +37,9 @@ describe("pendingThumbnails", () => {
     expect(pendingThumbnails([deck({ thumbStamp: 5 })], new Set())).toEqual([]);
   });
 
-  it("skips html decks", () => {
-    expect(pendingThumbnails([deck({ kind: "html" })], new Set())).toEqual([]);
+  it("keeps html and zip decks", () => {
+    const decks = [deck({ kind: "html" }), deck({ id: "z", kind: "zip" })];
+    expect(pendingThumbnails(decks, new Set())).toEqual(decks);
   });
 
   it("skips tried id and version keys", () => {

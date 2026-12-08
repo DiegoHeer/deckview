@@ -2,6 +2,7 @@
 
 import { type RefObject, useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
+import { DECK_SANDBOX } from "@/lib/deck-serve/sandbox";
 
 export function DeckStage({
   src,
@@ -26,7 +27,7 @@ export function DeckStage({
         // and the cover would stay.
         src={hydrated ? src : undefined}
         title={title}
-        sandbox="allow-scripts allow-popups allow-forms"
+        sandbox={DECK_SANDBOX}
         referrerPolicy="no-referrer"
         onLoad={() => setLoaded(true)}
       />

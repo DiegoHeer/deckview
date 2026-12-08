@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { WorkspaceDeck } from "@/db/decks";
 import { capturePdfThumbnail } from "@/lib/thumbnail/capture-pdf";
+import { captureSiteThumbnail } from "@/lib/thumbnail/capture-site";
 import {
   forgetDecksWithPicture,
   pendingThumbnails,
@@ -76,7 +77,9 @@ async function captureAndUpload(
   source: ThumbnailSource,
   signal: AbortSignal,
 ): Promise<boolean> {
-  const blob = await capturePdfThumbnail(source.src, signal);
+  const capture =
+    source.show === "pdf" ? capturePdfThumbnail : captureSiteThumbnail;
+  const blob = await capture(source.src, signal);
   const response = await fetch(thumbnailUrl(deckId, source.version), {
     method: "POST",
     body: blob,

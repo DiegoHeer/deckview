@@ -10,10 +10,14 @@ import { contentTypeFor, isHtml } from "./content-type";
 import { injectBase, injectNavScript } from "./inject";
 import { NAV_SCRIPT } from "./nav-script";
 import { resolveDeckFile } from "./resolve";
+import { DECK_SANDBOX } from "./sandbox";
 
 // The deck runs in an opaque origin: it cannot read app cookies or call the app.
+// Its own fonts and the capture library's reads are CORS requests from origin
+// "null", so they need the open allow-origin. /d/ reads no cookie or session.
 export const DECK_HEADERS: Record<string, string> = {
-  "content-security-policy": "sandbox allow-scripts allow-popups allow-forms",
+  "content-security-policy": `sandbox ${DECK_SANDBOX}`,
+  "access-control-allow-origin": "*",
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
   "cache-control": "private, max-age=3600",
@@ -29,13 +33,14 @@ export function serveDeckFile(
   const versionId = verifyDeckToken(token, secret, now);
   const version = versionId ? getVersion(db, versionId) : undefined;
   if (!version) return notFound();
-  if (segments.join("/") === "__dv/nav.js") {
-    return send(NAV_SCRIPT, contentTypeFor("nav.js"));
-  }
+  const path = segments.join("/");
+  if (path === "__dv/nav.js") return send(NAV_SCRIPT, contentTypeFor("nav.js"));
+  if (path === "__dv/capture.js")
+    return send(captureLibrary(), contentTypeFor("capture.js"));
 
   const versionDir = join(dataDir(), dirname(version.filePath));
   if (FORMATS[version.kind].show === "pdf") {
-    return segments.join("/") === "deck.pdf"
+    return path === "deck.pdf"
       ? sendFile(join(versionDir, "render", "deck.pdf"))
       : notFound();
   }
@@ -64,6 +69,14 @@ function sendHtml(bytes: Buffer, navSrc: string, base: string | null) {
   html = injectNavScript(html, navSrc);
   const type = isUtf8(bytes) ? "text/html; charset=utf-8" : "text/html";
   return send(Buffer.from(html, "latin1"), type);
+}
+
+// SnapDOM's browser bundle. The build does not trace it; the Dockerfile copies it.
+const CAPTURE_LIBRARY = "node_modules/@zumer/snapdom/dist/snapdom.js";
+let captureLibraryText: string | undefined;
+function captureLibrary(): string {
+  captureLibraryText ??= readFileSync(CAPTURE_LIBRARY, "utf8");
+  return captureLibraryText;
 }
 
 function sendFile(path: string): Response {
