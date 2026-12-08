@@ -231,3 +231,29 @@ test("full screen keeps the canvas fitted", async () => {
   await expectCanvasFillsStage();
   await page.locator("body").press("Escape");
 });
+
+// A box that is not a whole number of pixels wide must not show a white edge.
+test("the slide covers its box with no edge, also in full screen", async () => {
+  const gap = async () => {
+    const [stage, canvas] = await Promise.all([
+      box(".stage"),
+      box(".stage canvas"),
+    ]);
+    return Math.max(
+      Math.abs(stage.width - canvas.width),
+      Math.abs(stage.height - canvas.height),
+    );
+  };
+  await page.setViewportSize({ width: 1366, height: 768 });
+  try {
+    await page.goto(`/decks/${fiveId}`);
+    await expect(page.locator(".stage")).toHaveAttribute("data-drawn", "0");
+    await expect.poll(gap).toBeLessThan(0.1);
+    await page.locator("body").press("f");
+    await expect(page.locator(".vroot.fs")).toHaveCount(1);
+    await expect.poll(gap).toBeLessThan(0.1);
+    await page.locator("body").press("Escape");
+  } finally {
+    await page.setViewportSize({ width: 1280, height: 720 });
+  }
+});
