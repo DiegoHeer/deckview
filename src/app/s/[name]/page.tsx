@@ -12,7 +12,7 @@ import { readAuthEnv } from "@/lib/env";
 import { GATE_COOKIE } from "@/lib/link-gate";
 import { clientIp, recordLinkMiss } from "@/lib/link-limit";
 import { loadPublicView } from "@/lib/public-view";
-import { GateForm } from "./gate-form";
+import { type GateAsk, GateForm } from "./gate-form";
 
 const NO_INDEX = { index: false, follow: false };
 
@@ -53,15 +53,15 @@ export default async function PublicLinkPage({
         <Logo size={40} />
         <h1>{page.title}</h1>
         <p>
-          Shared by {page.ownerName ?? "the owner"}. Enter your email to view.
+          Shared by {page.ownerName ?? "the owner"}. {gatePrompt(page.ask)}
         </p>
-        <GateForm name={name} />
+        <GateForm name={name} ask={page.ask} />
         <small className="text-xs text-mu">Powered by DeckView</small>
       </AuthCard>
     );
   }
 
-  // A gated link records its visit when the email is sent; a version
+  // A gated link records its visit when the gate is passed; a version
   // switch is the same visit.
   if (!page.gated && requested === undefined) {
     recordVisit(getDb(), page.linkId, null, requestHeaders.get("user-agent"));
@@ -94,4 +94,13 @@ function Inactive({ reason }: { reason: "revoked" | "expired" }) {
       </p>
     </AuthCard>
   );
+}
+
+function gatePrompt(ask: GateAsk): string {
+  if (ask.email && ask.password) {
+    return "Enter your email and the password to view.";
+  }
+  return ask.password
+    ? "Enter the password to view."
+    : "Enter your email to view.";
 }

@@ -2,43 +2,48 @@
 
 import { cookies, headers } from "next/headers";
 import { getDb } from "@/db/client";
-import { findLinkByName, isLinkActive, recordVisit } from "@/db/links";
-import { normaliseEmail } from "@/lib/email";
 import { readAuthEnv } from "@/lib/env";
-import { GATE_COOKIE, signGate } from "@/lib/link-gate";
-import { clientIp, recordLinkMiss } from "@/lib/link-limit";
+import { type GateInput, passGate } from "@/lib/gate-pass";
+import { GATE_COOKIE } from "@/lib/link-gate";
+import { clientIp } from "@/lib/link-limit";
 
 const THIRTY_DAYS_S = 30 * 24 * 3600;
 
 export type GateResult = { ok: true } | { ok: false; error: string };
 
-// Public: anyone with the link may call this, so it trusts nothing but the
-// link row. The email is collected, not verified.
 export async function passGateAction(
   name: string,
-  email: string,
+  input: GateInput,
 ): Promise<GateResult> {
-  const address = normaliseEmail(String(email));
-  if (!address) return { ok: false, error: "Enter a full email address." };
-
-  const db = getDb();
   const requestHeaders = await headers();
-  const link = findLinkByName(db, String(name));
-  if (!link) recordLinkMiss(clientIp(requestHeaders));
-  if (!link?.deckId || !isLinkActive(link)) {
-    return { ok: false, error: "This link is not active" };
-  }
-  // The owner turned the gate off while the form was open: just show it.
-  if (!link.requireEmail) return { ok: true };
-
-  recordVisit(db, link.id, address, requestHeaders.get("user-agent"));
   const { secret, appUrl } = readAuthEnv();
-  (await cookies()).set(GATE_COOKIE, signGate(link.id, secret), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: appUrl.startsWith("https:"),
-    path: `/s/${link.name}`,
-    maxAge: THIRTY_DAYS_S,
-  });
+  const result = await passGate(
+    getDb(),
+    secret,
+    String(name),
+    cleanInput(input),
+    {
+      ip: clientIp(requestHeaders),
+      userAgent: requestHeaders.get("user-agent"),
+    },
+  );
+  if (!result.ok) return result;
+  if (result.cookie) {
+    (await cookies()).set(GATE_COOKIE, result.cookie, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: appUrl.startsWith("https:"),
+      path: `/s/${result.linkName}`,
+      maxAge: THIRTY_DAYS_S,
+    });
+  }
   return { ok: true };
+}
+
+// Server actions take any JSON from the client: keep only known string fields.
+function cleanInput(input: GateInput): GateInput {
+  const out: GateInput = {};
+  if (typeof input?.email === "string") out.email = input.email;
+  if (typeof input?.password === "string") out.password = input.password;
+  return out;
 }

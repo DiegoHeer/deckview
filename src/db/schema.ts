@@ -157,6 +157,9 @@ export const publicLink = sqliteTable("public_link", {
   revokedAt: timestamp(),
   createdAt: createdAt(),
   label: text(),
+  // scrypt hash; null = no password asked.
+  passwordHash: text(),
+  passwordSetAt: timestamp(),
 });
 
 export const linkVisit = sqliteTable("link_visit", {

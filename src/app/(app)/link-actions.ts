@@ -52,6 +52,15 @@ export async function setLinkOptionsAction(
   return change(deckId, { kind: "options", options: cleanOptions(options) });
 }
 
+// null removes the password.
+export async function setLinkPasswordAction(
+  deckId: string,
+  password: string | null,
+): Promise<ActionResult> {
+  const value = password === null ? null : String(password);
+  return change(deckId, { kind: "password", password: value });
+}
+
 export async function revokeLinkAction(deckId: string): Promise<ActionResult> {
   return change(deckId, { kind: "revoke" });
 }
