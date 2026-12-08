@@ -51,10 +51,10 @@ test("a pptx card gets a picture", async () => {
   await expectServedPicture("Thumbs");
 });
 
-test("Redo picture makes a new one", async () => {
+test("Redo thumbnail makes a new one", async () => {
   const before = await picture("Thumbs").getAttribute("src");
   await card("Thumbs").getByRole("button", { name: "More" }).click();
-  await page.getByRole("menuitem", { name: "Redo picture" }).click();
+  await page.getByRole("menuitem", { name: "Redo thumbnail" }).click();
   await expect
     .poll(
       async () => {
