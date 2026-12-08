@@ -183,6 +183,37 @@ test("a revoked link is not active", async () => {
   expect(download.status()).toBe(404);
 });
 
+test("a link to a deleted deck is not active", async () => {
+  const title = "Gone public";
+  const res = await owner.request.post("/api/decks", {
+    multipart: {
+      file: {
+        name: `${title}.html`,
+        mimeType: "text/html",
+        buffer: Buffer.from("<h1>gone</h1>"),
+      },
+    },
+  });
+  expect(res.ok()).toBe(true);
+
+  await owner.goto("/");
+  const goneCard = owner.getByRole("article", { name: title, exact: true });
+  await goneCard.getByRole("button", { name: "Share" }).click();
+  const dialog = owner.getByRole("dialog", { name: `Share “${title}”` });
+  await dialog.getByRole("tab", { name: "Public link" }).click();
+  await dialog.getByRole("button", { name: "Create public link" }).click();
+  const address = await dialog.getByLabel("Link address").inputValue();
+  await dialog.getByRole("button", { name: "Done" }).click();
+
+  owner.once("dialog", (confirm) => confirm.accept());
+  await goneCard.getByRole("button", { name: "More" }).click();
+  await owner.getByRole("menuitem", { name: "Delete" }).click();
+  await expect(owner.getByRole("status")).toHaveText(`“${title}” deleted`);
+
+  await visitor.goto(new URL(address).pathname);
+  await expect(visitor.getByText("This link is not active")).toBeVisible();
+});
+
 test("the team viewer is unchanged", async () => {
   await owner.goto(`/decks/${deckId}`);
   await expect(

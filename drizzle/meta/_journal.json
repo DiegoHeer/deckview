@@ -22,6 +22,27 @@
       "when": 1796644494476,
       "tag": "0002_fill_version_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796755177210,
+      "tag": "0003_save_link_visits",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796755181752,
+      "tag": "0004_public_link_outlives_deck",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796755182040,
+      "tag": "0005_restore_link_visits",
+      "breakpoints": true
     }
   ]
 }

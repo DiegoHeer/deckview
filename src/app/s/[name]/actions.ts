@@ -25,7 +25,7 @@ export async function passGateAction(
   const requestHeaders = await headers();
   const link = findLinkByName(db, String(name));
   if (!link) recordLinkMiss(clientIp(requestHeaders));
-  if (!link || !isLinkActive(link)) {
+  if (!link?.deckId || !isLinkActive(link)) {
     return { ok: false, error: "This link is not active" };
   }
   // The owner turned the gate off while the form was open: just show it.
