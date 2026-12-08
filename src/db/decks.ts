@@ -247,7 +247,18 @@ const workspaceFields = {
 type WorkspaceRow = Omit<WorkspaceDeck, "thumbStamp"> & { filePath: string };
 
 function withThumbStamp({ filePath, ...rest }: WorkspaceRow): WorkspaceDeck {
-  return { ...rest, thumbStamp: findThumbnail(filePath)?.stamp ?? null };
+  return { ...rest, thumbStamp: thumbStampOrNull(rest.id, filePath) };
+}
+
+// One unreadable version folder must not take the whole workspace down.
+function thumbStampOrNull(deckId: string, filePath: string): number | null {
+  try {
+    return findThumbnail(filePath)?.stamp ?? null;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    console.warn(`Thumbnail lookup failed for deck ${deckId}: ${code}`);
+    return null;
+  }
 }
 
 export function listWorkspace(

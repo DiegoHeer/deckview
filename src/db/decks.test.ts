@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { saveThumbnail } from "@/lib/thumbnail/files";
+import { findThumbnail, saveThumbnail } from "@/lib/thumbnail/files";
 import type { Db } from "./client";
 import {
   addVersion,
@@ -208,6 +208,11 @@ function savePicture(filePath: string) {
   saveThumbnail(filePath, Buffer.from("png"), "png");
 }
 
+vi.mock("@/lib/thumbnail/files", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/thumbnail/files")>();
+  return { ...actual, findThumbnail: vi.fn(actual.findThumbnail) };
+});
+
 describe("listWorkspace thumbStamp", () => {
   beforeEach(() => {
     vi.stubEnv("DATA_DIR", mkdtempSync(join(tmpdir(), "deckview-workspace-")));
@@ -242,6 +247,31 @@ describe("listWorkspace thumbStamp", () => {
 
     expect(stamps().mine).toEqual(expect.any(Number));
     expect(stamps().shared).toEqual(stamps().mine);
+  });
+
+  it("is null for a deck whose folder cannot be read, others unaffected", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const broken = newDeck("owner", "Broken");
+    const fine = newDeck("owner", "Fine");
+    const finePath = currentVersion(db, fine.id)?.filePath as string;
+    savePicture(finePath);
+    const { findThumbnail: real } = await vi.importActual<
+      typeof import("@/lib/thumbnail/files")
+    >("@/lib/thumbnail/files");
+    vi.mocked(findThumbnail).mockImplementation((path) => {
+      if (path === currentVersion(db, broken.id)?.filePath)
+        throw Object.assign(new Error("denied"), { code: "EACCES" });
+      return real(path);
+    });
+
+    const byTitle = Object.fromEntries(
+      listWorkspace(db, "owner").mine.map((d) => [d.title, d.thumbStamp]),
+    );
+
+    expect(byTitle.Broken).toBeNull();
+    expect(byTitle.Fine).toEqual(expect.any(Number));
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 
   it("does not expose the file path", () => {
