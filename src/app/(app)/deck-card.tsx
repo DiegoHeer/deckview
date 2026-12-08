@@ -38,7 +38,7 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
     <article
       {...dropData}
       aria-label={deck.title}
-      className={`deck relative overflow-hidden rounded-lg bg-bg transition-[border-color,box-shadow,transform] ${
+      className={`deck relative overflow-hidden rounded-lg bg-bg transition-[border-color,box-shadow,translate,scale] ${
         dropping ? DROP_SPOTLIGHT : "border border-bd hover:border-bd2"
       }`}
     >
