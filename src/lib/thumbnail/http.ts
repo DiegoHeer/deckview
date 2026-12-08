@@ -46,20 +46,43 @@ function readUnlessGone(path: string): Buffer<ArrayBuffer> | null {
   }
 }
 
-export function postThumbnail(
+export async function postThumbnail(
   db: Db,
   userId: string,
   deckId: string,
   number: string,
-  bytes: Uint8Array,
-): Response {
+  body: ReadableStream<Uint8Array> | null,
+): Promise<Response> {
   const found = findEditableVersion(db, userId, deckId, number);
   if (found instanceof Response) return found;
+  const bytes = body && (await readCapped(body, MAX_THUMB_BYTES));
+  if (!bytes) return invalidImage();
   const type = checkThumbnail(bytes);
   if (!type) return invalidImage();
   if (saveThumbnail(found.version.filePath, bytes, type) === "exists")
     return Response.json({ error: "exists" }, { status: 409 });
   return new Response(null, { status: 201 });
+}
+
+// Reads one byte past the cap so an oversized body is noticed without buffering all of it.
+export async function readCapped(
+  stream: ReadableStream<Uint8Array>,
+  max: number,
+): Promise<Uint8Array | null> {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks);
 }
 
 export function deleteThumbnail(

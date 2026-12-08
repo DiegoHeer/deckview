@@ -31,8 +31,7 @@ export async function POST(request: Request, context: Context) {
   if (isDeclaredTooLarge(request.headers.get("content-length")))
     return invalidImage();
   const { deckId, number } = await context.params;
-  const bytes = new Uint8Array(await request.arrayBuffer());
-  return postThumbnail(getDb(), user.id, deckId, number, bytes);
+  return postThumbnail(getDb(), user.id, deckId, number, request.body);
 }
 
 export async function DELETE(_request: Request, context: Context) {

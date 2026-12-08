@@ -49,9 +49,23 @@ beforeEach(async () => {
     .run();
 });
 
+const streamOf = (bytes: Uint8Array) => new Blob([bytes as BlobPart]).stream();
+
+function post(userId: string, bytes: Uint8Array, number = "1") {
+  return postThumbnail(db, userId, deckId, number, streamOf(bytes));
+}
+
+function untouchedStream() {
+  const pull = vi.fn();
+  return {
+    body: new ReadableStream<Uint8Array>({ pull }, { highWaterMark: 0 }),
+    pull,
+  };
+}
+
 describe("thumbnail http", () => {
   it("owner saves a picture that viewers can read", async () => {
-    expect(postThumbnail(db, "owner", deckId, "1", png).status).toBe(201);
+    expect((await post("owner", png)).status).toBe(201);
     const res = getThumbnail(db, "viewer", deckId, "1");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/png");
@@ -62,38 +76,58 @@ describe("thumbnail http", () => {
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(png);
   });
 
-  it("upload access may save and delete", () => {
-    expect(postThumbnail(db, "up", deckId, "1", png).status).toBe(201);
+  it("upload access may save and delete", async () => {
+    expect((await post("up", png)).status).toBe(201);
     expect(deleteThumbnail(db, "up", deckId, "1").status).toBe(204);
   });
 
   it("view access may not", async () => {
-    const post = postThumbnail(db, "viewer", deckId, "1", png);
+    const posted = await post("viewer", png);
     const del = deleteThumbnail(db, "viewer", deckId, "1");
-    expect([post.status, del.status]).toEqual([403, 403]);
-    expect(await post.json()).toEqual({ error: "forbidden" });
+    expect([posted.status, del.status]).toEqual([403, 403]);
+    expect(await posted.json()).toEqual({ error: "forbidden" });
   });
 
-  it("a stranger gets 404", () => {
+  it("a stranger gets 404", async () => {
     const statuses = [
       getThumbnail(db, "stranger", deckId, "1"),
-      postThumbnail(db, "stranger", deckId, "1", png),
+      await post("stranger", png),
       deleteThumbnail(db, "stranger", deckId, "1"),
     ].map((r) => r.status);
     expect(statuses).toEqual([404, 404, 404]);
   });
 
   it("a second POST gets 409", async () => {
-    postThumbnail(db, "owner", deckId, "1", png);
-    const res = postThumbnail(db, "owner", deckId, "1", png);
+    await post("owner", png);
+    const res = await post("owner", png);
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: "exists" });
   });
 
   it("a bad image gets 400", async () => {
-    const res = postThumbnail(db, "owner", deckId, "1", jpeg);
+    const res = await post("owner", jpeg);
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "invalid_image" });
+  });
+
+  it("a body over the limit gets 400", async () => {
+    const res = await post("owner", new Uint8Array(MAX_THUMB_BYTES + 1));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "invalid_image" });
+  });
+
+  it("a view user's body is never read", async () => {
+    const { body, pull } = untouchedStream();
+    const res = await postThumbnail(db, "viewer", deckId, "1", body);
+    expect(res.status).toBe(403);
+    expect(pull).not.toHaveBeenCalled();
+  });
+
+  it("a stranger's body is never read", async () => {
+    const { body, pull } = untouchedStream();
+    const res = await postThumbnail(db, "stranger", deckId, "1", body);
+    expect(res.status).toBe(404);
+    expect(pull).not.toHaveBeenCalled();
   });
 
   it("GET without a picture gets 404", () => {
@@ -101,25 +135,25 @@ describe("thumbnail http", () => {
   });
 
   it("GET is 404 when the file vanishes before the read", async () => {
-    postThumbnail(db, "owner", deckId, "1", png);
+    await post("owner", png);
     vi.mocked(readFileSync).mockImplementationOnce(() => {
       throw Object.assign(new Error("gone"), { code: "ENOENT" });
     });
     expect(getThumbnail(db, "owner", deckId, "1").status).toBe(404);
   });
 
-  it("GET rethrows other read errors", () => {
-    postThumbnail(db, "owner", deckId, "1", png);
+  it("GET rethrows other read errors", async () => {
+    await post("owner", png);
     vi.mocked(readFileSync).mockImplementationOnce(() => {
       throw Object.assign(new Error("denied"), { code: "EACCES" });
     });
     expect(() => getThumbnail(db, "owner", deckId, "1")).toThrow("denied");
   });
 
-  it("delete then post works again", () => {
-    postThumbnail(db, "owner", deckId, "1", png);
+  it("delete then post works again", async () => {
+    await post("owner", png);
     expect(deleteThumbnail(db, "owner", deckId, "1").status).toBe(204);
-    expect(postThumbnail(db, "owner", deckId, "1", png).status).toBe(201);
+    expect((await post("owner", png)).status).toBe(201);
   });
 
   it("delete without a picture is 204", () => {
@@ -131,9 +165,9 @@ describe("thumbnail http", () => {
       expect(getThumbnail(db, "owner", deckId, n).status).toBe(404);
   });
 
-  it("a restored version shares the picture", () => {
+  it("a restored version shares the picture", async () => {
     restoreVersion(db, deckId, 1, "owner");
-    postThumbnail(db, "owner", deckId, "1", png);
+    await post("owner", png);
     expect(getThumbnail(db, "owner", deckId, "2").status).toBe(200);
   });
 });
