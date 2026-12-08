@@ -1,0 +1,56 @@
+import {
+  buildViewerData,
+  ownerName,
+  type ViewerData,
+} from "@/app/(viewer)/decks/[deckId]/load";
+import type { Db } from "@/db/client";
+import { getDeck } from "@/db/decks";
+import { findLinkByName, isLinkActive } from "@/db/links";
+import { gatePassed } from "./link-gate";
+
+export type PublicPage =
+  | { kind: "missing" }
+  | { kind: "inactive"; reason: "revoked" | "expired" }
+  | { kind: "gate"; title: string; ownerName: string | null }
+  | { kind: "view"; linkId: string; gated: boolean; data: ViewerData };
+
+export function loadPublicView(
+  db: Db,
+  secret: string,
+  name: string,
+  opts: {
+    gate: string | undefined;
+    requested: string | undefined;
+    now?: number;
+  },
+): PublicPage {
+  const link = findLinkByName(db, name);
+  const deck = link && getDeck(db, link.deckId);
+  if (!link || !deck) return { kind: "missing" };
+  if (!isLinkActive(link, opts.now)) {
+    return { kind: "inactive", reason: link.revokedAt ? "revoked" : "expired" };
+  }
+
+  const owner = ownerName(db, deck.ownerId);
+  if (link.requireEmail && !gatePassed(opts.gate, link.id, secret)) {
+    return { kind: "gate", title: deck.title, ownerName: owner };
+  }
+
+  const home = `/s/${link.name}`;
+  const requested = link.allowOldVersions ? opts.requested : undefined;
+  const data = buildViewerData(
+    db,
+    secret,
+    deck,
+    "view",
+    requested,
+    opts.now,
+    (shown) => ({
+      home,
+      download: link.allowDownload ? `${home}/download?v=${shown}` : null,
+      versions: link.allowOldVersions,
+      publicBy: owner ?? "the owner",
+    }),
+  );
+  return { kind: "view", linkId: link.id, gated: link.requireEmail, data };
+}

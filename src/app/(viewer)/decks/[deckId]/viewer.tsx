@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
+import { Logo } from "@/components/logo";
 import { ShareButton } from "@/components/share/share-button";
 import { usePopupMenu } from "@/components/use-popup-menu";
 import {
@@ -32,7 +33,7 @@ export function Viewer({ data }: { data: ViewerData }) {
   const fs = useFullscreen(root);
   const [slide, setSlide] = useState<SlideInfo | null>(null);
   const [page, setPage] = useState({ index: 0, count: 0 });
-  const download = `/api/decks/${data.deckId}/versions/${data.shown}/download`;
+  const { download, versions, publicBy } = data.links;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new version starts unknown
   useEffect(() => {
@@ -115,27 +116,37 @@ export function Viewer({ data }: { data: ViewerData }) {
   return (
     <div ref={root} className={classes.filter(Boolean).join(" ")}>
       <header className="vbar">
-        <Link
-          href="/"
-          className="ib"
-          aria-label="Back to workspace"
-          title="Back to your workspace"
-        >
-          <Icon name="back" />
-        </Link>
+        {publicBy === null ? (
+          <Link
+            href="/"
+            className="ib"
+            aria-label="Back to workspace"
+            title="Back to your workspace"
+          >
+            <Icon name="back" />
+          </Link>
+        ) : (
+          <Logo size={22} />
+        )}
         <span className="vtitle">
           <b>{data.title}</b>
-          <small>{deckSubtitle(data.kind, data.access, data.ownerName)}</small>
+          <small>
+            {publicBy === null
+              ? deckSubtitle(data.kind, data.access, data.ownerName)
+              : `Shared by ${publicBy}`}
+          </small>
         </span>
-        <VersionMenu data={data} menu={menu} />
-        <a
-          href={download}
-          className="ib hide-sm"
-          aria-label="Download"
-          title="Download this version"
-        >
-          <Icon name="dl" />
-        </a>
+        {versions && <VersionMenu data={data} menu={menu} />}
+        {download && (
+          <a
+            href={download}
+            className="ib hide-sm"
+            aria-label="Download"
+            title="Download this version"
+          >
+            <Icon name="dl" />
+          </a>
+        )}
         {data.access === "owner" && (
           <ShareButton
             deckId={data.deckId}
@@ -184,16 +195,18 @@ export function Viewer({ data }: { data: ViewerData }) {
   );
 }
 
-function PptxNote({ download }: { download: string }) {
+function PptxNote({ download }: { download: string | null }) {
   return (
     <div className="stage-note">
       <p>
         This version was uploaded before slides were supported. Upload it again
         to see the slides.
       </p>
-      <a href={download} className="btn btn-primary">
-        Download
-      </a>
+      {download && (
+        <a href={download} className="btn btn-primary">
+          Download
+        </a>
+      )}
     </div>
   );
 }

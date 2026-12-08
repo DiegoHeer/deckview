@@ -8,10 +8,8 @@ import { formatMb } from "@/lib/format";
 import { versionLabel } from "@/lib/viewer-messages";
 import type { ViewerData } from "./load";
 
-export function versionHref(deckId: string, number: number, current: number) {
-  return number === current
-    ? `/decks/${deckId}`
-    : `/decks/${deckId}?v=${number}`;
+export function versionHref(home: string, number: number, current: number) {
+  return number === current ? home : `${home}?v=${number}`;
 }
 
 export function VersionMenu({
@@ -22,7 +20,7 @@ export function VersionMenu({
   menu: ReturnType<typeof usePopupMenu>;
 }) {
   const router = useRouter();
-  const { deckId, versions, current, shown } = data;
+  const { links, versions, current, shown } = data;
 
   return (
     <div ref={menu.root}>
@@ -47,7 +45,7 @@ export function VersionMenu({
               className="vver"
               onClick={() => {
                 menu.setOpen(false);
-                router.push(versionHref(deckId, v.number, current));
+                router.push(versionHref(links.home, v.number, current));
               }}
             >
               <span className="w-8 flex-none font-mono text-[13px] text-ac">
