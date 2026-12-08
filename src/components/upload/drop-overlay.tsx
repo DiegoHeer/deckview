@@ -33,12 +33,14 @@ export function DropOverlay({
   onHoverDeck: (deckId: string | null) => void;
 }) {
   const [visible, setVisible] = useState(false);
+  const [target, setTarget] = useState<UploadTarget>();
   const depth = useRef(0);
 
   useEffect(() => {
     const reset = () => {
       depth.current = 0;
       setVisible(false);
+      setTarget(undefined);
       onHoverDeck(null);
     };
     const enter = (e: DragEvent) => {
@@ -54,7 +56,12 @@ export function DropOverlay({
     const over = (e: DragEvent) => {
       if (!hasFiles(e)) return;
       e.preventDefault();
-      if (enabled) onHoverDeck(targetUnder(e.target)?.deckId ?? null);
+      if (!enabled) return;
+      const hovered = targetUnder(e.target);
+      setTarget((current) =>
+        current?.deckId === hovered?.deckId ? current : hovered,
+      );
+      onHoverDeck(hovered?.deckId ?? null);
     };
     const drop = (e: DragEvent) => {
       reset();
@@ -76,13 +83,34 @@ export function DropOverlay({
   }, [enabled, onDrop, onHoverDeck]);
 
   if (!visible) return null;
+  // Layers: dim (z-30) < the card under the file (z-40) < its pill (z-[45]).
   return (
-    <div className="pointer-events-none fixed inset-2.5 z-30 grid place-items-center rounded-xl border-2 border-dashed border-ac bg-[color-mix(in_srgb,var(--bg)_82%,transparent)] text-center">
-      <div className="flex flex-col items-center gap-1">
-        <Logo size={44} loading />
-        <b className="text-xl font-semibold">Drop to upload</b>
-        <small className="text-mu">Drop on a card to add a new version</small>
+    <>
+      <div className="pointer-events-none fixed inset-2.5 z-30 grid place-items-center rounded-xl border-2 border-dashed border-ac bg-[color-mix(in_srgb,var(--bg)_70%,transparent)] text-center">
+        {!target && <IdleMessage />}
       </div>
+      {target && <TargetPill target={target} />}
+    </>
+  );
+}
+
+function IdleMessage() {
+  return (
+    <div className="flex flex-col items-center gap-1">
+      <Logo size={44} loading />
+      <b className="text-xl font-semibold">Drop to upload</b>
+      <small className="text-mu">Drop on a card to add a new version</small>
+    </div>
+  );
+}
+
+function TargetPill({ target }: { target: UploadTarget }) {
+  return (
+    <div className="pointer-events-none fixed bottom-6 left-1/2 z-[45] flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-2 rounded-full border border-bd bg-bg px-3.5 py-1.5 shadow-pop">
+      <Logo size={20} loading />
+      <b className="truncate text-sm font-medium">
+        Drop on “{target.title}” to add v{target.nextVersion}
+      </b>
     </div>
   );
 }
