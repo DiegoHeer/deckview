@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { type APIRequestContext, expect, test } from "@playwright/test";
 import { makeZip } from "../src/lib/upload/test-zip";
 import { ADMIN, openAs } from "./helpers";
@@ -75,6 +77,30 @@ test("a broken pptx shows why it was refused", async ({ browser }) => {
   await page.close();
 });
 
+test("a locked pdf shows why it was refused", async ({ browser }) => {
+  const page = await browser.newPage();
+  await openAs(page, ADMIN);
+  await page.getByLabel("Choose a deck file").setInputFiles({
+    name: "Locked.pdf",
+    mimeType: "application/pdf",
+    buffer: readFileSync(join(process.cwd(), "e2e/fixtures/locked.pdf")),
+  });
+  await expect(page.getByRole("status")).toHaveText(
+    "This PDF has a password. Remove the password, then upload it again.",
+  );
+  await page.close();
+});
+
+test("an old .ppt is refused with its own message", async () => {
+  const res = await post("/api/decks", {
+    name: "old.ppt",
+    mimeType: "application/vnd.ms-powerpoint",
+    buffer: Buffer.from("ppt"),
+  });
+  expect(res.status()).toBe(415);
+  expect((await res.json()).error).toBe("ppt_old");
+});
+
 test("a 20 MB file arrives whole", async () => {
   const res = await post("/api/decks", htmlFile("big.html", 20_971_520));
   expect(res.status()).toBe(201);
@@ -89,9 +115,9 @@ test("a file over 25 MB is refused", async () => {
 
 test("other file types are refused", async () => {
   const res = await post("/api/decks", {
-    name: "notes.pdf",
-    mimeType: "application/pdf",
-    buffer: Buffer.from("%PDF"),
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("notes"),
   });
   expect(res.status()).toBe(415);
   expect((await res.json()).error).toBe("unsupported_type");
