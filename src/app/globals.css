@@ -518,8 +518,39 @@
     align-items: center;
     justify-content: center;
     gap: 14px;
+    position: relative;
     padding: 10px 12px 16px;
     transition: opacity 0.25s;
+  }
+  .vkeys {
+    position: absolute;
+    right: 20px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--mu);
+    animation: dv-hint-out 0.6s ease 5s forwards;
+  }
+  .vkeys kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border: 1px solid var(--bd2);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    font:
+      500 13px var(--font-geist-sans),
+      sans-serif;
+    color: var(--ink);
+  }
+  .vkeys span + kbd {
+    margin-left: 12px;
+  }
+  .vkeys kbd + span {
+    margin-left: 4px;
   }
   .vcount {
     min-width: 52px;
@@ -566,8 +597,14 @@
     right: 0;
     left: 0;
   }
-  .vroot.fs .vbanner {
+  .vroot.fs .vbanner,
+  .vroot.fs .vkeys {
     display: none;
+  }
+  @media (hover: none) {
+    .vkeys {
+      display: none;
+    }
   }
   .vroot.fs .vbar {
     top: 0;
@@ -587,7 +624,8 @@
   }
   @media (max-width: 640px) {
     .vroot .hide-sm,
-    .vfoot .vdots {
+    .vfoot .vdots,
+    .vkeys {
       display: none;
     }
     .stage:not(.pdf) {
@@ -640,6 +678,11 @@
   }
 }
 
+@keyframes dv-hint-out {
+  to {
+    opacity: 0;
+  }
+}
 @keyframes dv-spin {
   to {
     transform: rotate(360deg);

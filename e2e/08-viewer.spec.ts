@@ -135,9 +135,18 @@ test("a deck's own key hint is hidden", async () => {
   await expect(deck().locator("#hint")).toBeHidden();
 });
 
+test("the keys show under the deck, then fade", async () => {
+  await page.reload();
+  const keys = page.locator(".vkeys");
+  await expect(keys).toHaveText("←→moveFfull screen");
+  await expect(keys).toHaveCSS("opacity", "1");
+  await expect(keys).toHaveCSS("opacity", "0", { timeout: 10_000 });
+});
+
 test("F toggles full screen and Escape leaves it", async () => {
   await page.locator("body").press("f");
   await expect(page.locator(".vroot")).toHaveClass(/\bfs\b/);
+  await expect(page.locator(".vkeys")).toBeHidden();
   await page.locator("body").press("Escape");
   await expect(page.locator(".vroot")).not.toHaveClass(/\bfs\b/);
 });
@@ -195,6 +204,7 @@ test("a pptx deck shows its slides", async () => {
   await expect(page.locator(".stage canvas")).toBeVisible();
   await expect(counter()).toHaveText("1 / 3");
   await expect(counter()).toHaveAttribute("aria-live", "polite");
+  await expect(page.locator(".vkeys")).toHaveText("←→moveFfull screen");
   await expect(
     page.getByRole("button", { name: "Previous slide" }),
   ).toBeDisabled();

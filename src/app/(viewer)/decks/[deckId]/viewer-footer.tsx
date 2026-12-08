@@ -60,6 +60,14 @@ export function ViewerFooter({
       >
         <Icon name="r" />
       </button>
+      {/* The buttons already name their keys; this is a visual reminder only. */}
+      <span className="vkeys" aria-hidden="true">
+        <kbd>←</kbd>
+        <kbd>→</kbd>
+        <span>move</span>
+        <kbd>F</kbd>
+        <span>full screen</span>
+      </span>
     </footer>
   );
 }
