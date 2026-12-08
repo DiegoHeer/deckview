@@ -10,6 +10,10 @@ import type { WorkspaceDeck } from "@/db/decks";
 import { thumbnailUrl } from "@/lib/thumbnail/url";
 import { DeckMenu } from "./deck-menu";
 
+// z-40 lifts the card above the drop overlay (z-30), so the overlay's tint does not cover it.
+const DROP_SPOTLIGHT =
+  "z-40 border-2 border-ac shadow-[0_0_0_4px_color-mix(in_srgb,var(--ac)_30%,transparent),0_8px_24px_rgb(0_0_0/0.18)] motion-safe:-translate-y-[3px] motion-safe:scale-[1.04]";
+
 export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
   const { pick, dropDeckId } = useUpload();
   const kind = deck.kind.toUpperCase();
@@ -34,14 +38,12 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
     <article
       {...dropData}
       aria-label={deck.title}
-      className={`deck relative overflow-hidden rounded-lg bg-bg transition-colors ${
-        dropping
-          ? "border-2 border-dashed border-ac"
-          : "border border-bd hover:border-bd2"
+      className={`deck relative overflow-hidden rounded-lg bg-bg transition-[border-color,box-shadow,transform] ${
+        dropping ? DROP_SPOTLIGHT : "border border-bd hover:border-bd2"
       }`}
     >
       {dropping && (
-        <div className="absolute inset-0 z-[3] grid place-items-center bg-[color-mix(in_srgb,var(--ac)_14%,transparent)]">
+        <div className="absolute inset-0 z-[3] grid place-items-center bg-[color-mix(in_srgb,var(--ac)_10%,transparent)]">
           <span className="rounded-md bg-ac px-2.5 py-1 text-[13px] font-medium text-white">
             Drop to add v{nextVersion}
           </span>
