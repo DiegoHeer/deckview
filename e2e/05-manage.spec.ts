@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { ADMIN, signIn } from "./helpers";
+import { ADMIN, openAs } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -13,15 +13,15 @@ async function openCardMenu(page: Page, title: string) {
   return page.getByRole("menu");
 }
 
-async function signedInPage(browser: Browser, email: string, from?: string) {
+async function signedInPage(browser: Browser, email: string, path?: string) {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await signIn(page, email, from);
+  await openAs(page, email, path);
   return page;
 }
 
 test("the owner renames a deck from the card menu", async ({ page }) => {
-  await signIn(page, ADMIN);
+  await openAs(page, ADMIN);
   const menu = await openCardMenu(page, "Hiring plan");
   await menu.getByRole("menuitem", { name: "Rename" }).click();
   const dialog = page.getByRole("dialog", { name: "Rename deck" });
@@ -40,7 +40,7 @@ test("the owner renames a deck from the card menu", async ({ page }) => {
 });
 
 test("the owner deletes a deck after a confirm", async ({ page }) => {
-  await signIn(page, ADMIN);
+  await openAs(page, ADMIN);
   page.once("dialog", (dialog) => dialog.accept());
   const menu = await openCardMenu(page, "big");
   await menu.getByRole("menuitem", { name: "Delete" }).click();
@@ -51,7 +51,7 @@ test("the owner deletes a deck after a confirm", async ({ page }) => {
 test("decks of a removed person can be given away or deleted", async ({
   browser,
 }) => {
-  const admin = await signedInPage(browser, ADMIN, "/sign-in?next=%2Fpeople");
+  const admin = await signedInPage(browser, ADMIN, "/people");
   await admin.getByLabel("Email to invite").fill(LEAVER);
   await admin.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(admin.getByRole("status")).toHaveText(

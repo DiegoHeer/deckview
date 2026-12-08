@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { ADMIN, signIn } from "./helpers";
+import { ADMIN, openAs } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -17,7 +17,7 @@ const card = (page: Page, title: string) =>
 
 async function signedInPage(browser: Browser, email: string) {
   const page = await (await browser.newContext()).newPage();
-  await signIn(page, email);
+  await openAs(page, email);
   return page;
 }
 
@@ -177,7 +177,7 @@ test("the viewer has a Share button for the owner", async () => {
 });
 
 test("a member cannot invite a new email", async ({ page }) => {
-  await signIn(page, MEMBER);
+  await openAs(page, MEMBER);
   await upload(page, "Member deck.html");
   const dialog = await openShare(page, "Member deck");
   await dialog.getByLabel("Add people").fill("nobody@example.com");

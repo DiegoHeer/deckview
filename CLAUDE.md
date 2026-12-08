@@ -111,19 +111,24 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
 
 ## CI
 
-`verify` (every PR and push to `main`):
+On a PR, these jobs run:
 
-1. `pnpm install --frozen-lockfile`
-2. `pnpm lint`, `pnpm typecheck`, migrations match the schema (`pnpm db:generate` changes
-   nothing), `pnpm test`
-3. `docker build`, then start the container with no env vars, wait for `/api/health`, and
-   check that `/` answers 503
-4. Check `/data` is writable and `app.db` has the tables; a marker row survives `docker restart`
-5. Start the mock OIDC provider and a configured container (host network), then `pnpm e2e`
-6. `docker stop` must take less than 5 s
+- `checks`: `pnpm lint`, `pnpm typecheck`, migrations match the schema (`pnpm db:generate`
+  changes nothing), `pnpm test`
+- `image`: `docker build`, reading the GitHub Actions cache; hands the image to the next two
+  jobs as an artifact. Only `publish` writes the cache: the repo cache is capped at 10 GB
+- `smoke` (after `image`): with no env vars, `/api/health` answers and `/` answers 503; `/data`
+  is writable, `app.db` has the tables, a marker row survives `docker restart`
+- `e2e` (after `image`): the mock OIDC provider and a configured container (host network),
+  then `pnpm e2e`; uploads land in `/data/decks`; `docker stop` takes less than 5 s
+- `verify`: passes only when the three jobs above pass. It is the only required check on
+  `main`; keep the name when you change the jobs
 
-`publish` (only on `main`, after `verify`) pushes `ghcr.io/diegoheer/deckview:sha-<sha>` and
-`:latest`.
+Playwright installs Chromium without `--with-deps`: the apt step is slow and flaky. It installs
+the libraries only when Chromium fails to start.
+
+On a push to `main`, only `publish` runs. `main` only takes up-to-date PRs that passed `verify`,
+so it does not test again. It pushes `ghcr.io/diegoheer/deckview:sha-<sha>` and `:latest`.
 
 ## Design docs
 

@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { ADMIN, signIn } from "./helpers";
+import { ADMIN, openAs } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -13,7 +13,7 @@ const card = (page: Page, title: string) =>
 
 async function signedInPage(browser: Browser, email: string) {
   const page = await (await browser.newContext()).newPage();
-  await signIn(page, email);
+  await openAs(page, email);
   return page;
 }
 

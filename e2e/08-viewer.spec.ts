@@ -5,7 +5,7 @@ import {
   test,
 } from "@playwright/test";
 import { makeZip } from "../src/lib/upload/test-zip";
-import { ADMIN, signIn } from "./helpers";
+import { ADMIN, openAs } from "./helpers";
 import { buildPptx } from "./pptx-fixture";
 
 test.describe.configure({ mode: "serial" });
@@ -57,7 +57,7 @@ const deck = () => page.frameLocator(".stage iframe");
 
 test.beforeAll(async ({ browser }) => {
   page = await browser.newPage();
-  await signIn(page, ADMIN);
+  await openAs(page, ADMIN);
   api = page.request;
   deckId = await upload("Probe deck.html", Buffer.from(DECK), "text/html");
 });
@@ -239,8 +239,7 @@ test.describe("on a phone", () => {
   test("a tap on the right edge moves one slide and sends no click", async ({
     page: phone,
   }) => {
-    await signIn(phone, ADMIN);
-    await phone.goto(`/decks/${deckId}`);
+    await openAs(phone, ADMIN, `/decks/${deckId}`);
     const frame = phone.frameLocator(".stage iframe");
     await expect(frame.locator("#probe")).not.toHaveText("");
     // The probe can be filled before the frame's load event lifts the cover.
@@ -261,8 +260,7 @@ test.describe("on a phone", () => {
   test("a tap on the right edge of a pptx slide moves one slide", async ({
     page: phone,
   }) => {
-    await signIn(phone, ADMIN);
-    await phone.goto(`/decks/${pptxId}`);
+    await openAs(phone, ADMIN, `/decks/${pptxId}`);
     const canvas = phone.locator(".stage canvas");
     await expect(phone.locator(".vcount")).toHaveText("1 / 3");
     const box = await canvas.boundingBox();
