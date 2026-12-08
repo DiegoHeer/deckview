@@ -109,6 +109,8 @@ test("options save", async () => {
     String(tomorrow.getDate()).padStart(2, "0"),
   ].join("-");
   await dialog.getByLabel("Expiry date").fill(day);
+  await dialog.getByLabel("Expiry date").press("Enter");
+  await expect(toast()).toHaveText("Link updated");
   await expect(dialog.getByLabel("Expiry date")).toHaveValue(day);
 });
 

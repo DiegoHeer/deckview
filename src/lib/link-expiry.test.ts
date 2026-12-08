@@ -22,6 +22,11 @@ describe("link expiry dates", () => {
     expect(expiryFromDay("15-01-2027")).toBeNull();
   });
 
+  it("gives null for a half-typed year", () => {
+    expect(expiryFromDay("0002-01-15")).toBeNull();
+    expect(expiryFromDay("0202-01-15")).toBeNull();
+  });
+
   it("offers tomorrow as the first day", () => {
     expect(firstExpiryDay(new Date(2027, 0, 31, 23, 59).getTime())).toBe(
       "2027-02-01",

@@ -2,11 +2,14 @@
 // at the first moment of 16 Jan for the owner who picked it.
 
 const DEFAULT_DAYS = 30;
+const MIN_YEAR = 1970;
 
 export function expiryFromDay(day: string): number | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   if (!match) return null;
   const [, y, m, d] = match.map(Number);
+  // Date() maps years below 100 to 19xx; a half-typed year is never meant.
+  if (y < MIN_YEAR) return null;
   return new Date(y, m - 1, d + 1).getTime();
 }
 

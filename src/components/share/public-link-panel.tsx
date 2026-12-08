@@ -34,6 +34,7 @@ type Run = (action: () => Promise<ActionResult>, after?: () => void) => void;
 export function PublicLinkPanel({ deckId }: { deckId: string }) {
   // undefined while loading; null when the caller may not share this deck.
   const [view, setView] = useState<{ link: PublicLinkInfo | null } | null>();
+  const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
   const notify = useNotify();
   const router = useRouter();
@@ -44,7 +45,7 @@ export function PublicLinkPanel({ deckId }: { deckId: string }) {
   );
 
   useEffect(() => {
-    reload();
+    reload().catch(() => setFailed(true));
   }, [reload]);
 
   const run: Run = (action, after) =>
@@ -61,6 +62,9 @@ export function PublicLinkPanel({ deckId }: { deckId: string }) {
       }
     });
 
+  if (failed) {
+    return <p>Could not load the public link. Close this and try again.</p>;
+  }
   if (view === undefined) return <p className="text-mu">Loading…</p>;
   if (view === null) return <p>{deckErrorMessage("not_found")}</p>;
   if (!view.link) {
@@ -121,9 +125,7 @@ export function PublicLinkPanel({ deckId }: { deckId: string }) {
         />
         <Switch
           label="Expires"
-          hint={
-            link.expiresAt ? "The link stops after this day" : "Never expires"
-          }
+          hint={expiryHint(link.expiresAt)}
           on={link.expiresAt !== null}
           disabled={pending}
           onChange={(on) =>
@@ -131,17 +133,11 @@ export function PublicLinkPanel({ deckId }: { deckId: string }) {
           }
         >
           {link.expiresAt !== null && (
-            <input
-              type="date"
-              className="inp mb-2.5 w-auto"
-              aria-label="Expiry date"
-              min={firstExpiryDay()}
-              value={expiryDay(link.expiresAt)}
+            <ExpiryDate
+              key={link.expiresAt}
+              saved={link.expiresAt}
               disabled={pending}
-              onChange={(e) => {
-                const expiresAt = expiryFromDay(e.target.value);
-                if (expiresAt !== null) setOptions({ expiresAt });
-              }}
+              onSave={(expiresAt) => setOptions({ expiresAt })}
             />
           )}
         </Switch>
@@ -158,6 +154,52 @@ export function PublicLinkPanel({ deckId }: { deckId: string }) {
         </button>
       </div>
     </div>
+  );
+}
+
+function expiryHint(expiresAt: number | null): string {
+  if (expiresAt === null) return "Never expires";
+  if (expiresAt <= Date.now()) {
+    return `Expired on ${expiryDay(expiresAt)}. Pick a new date to turn it on again`;
+  }
+  return "The link stops after this day";
+}
+
+// Saves on blur or Enter, not per keystroke: typing a year passes through
+// dates like 0002-01-15 that must not be sent.
+function ExpiryDate({
+  saved,
+  disabled,
+  onSave,
+}: {
+  saved: number;
+  disabled: boolean;
+  onSave: (expiresAt: number) => void;
+}) {
+  const [day, setDay] = useState(expiryDay(saved));
+
+  const save = () => {
+    const expiresAt = expiryFromDay(day);
+    if (expiresAt === null || day === expiryDay(saved) || disabled) return;
+    onSave(expiresAt);
+  };
+
+  return (
+    <input
+      type="date"
+      className="inp mb-2.5 w-auto"
+      aria-label="Expiry date"
+      min={firstExpiryDay()}
+      value={day}
+      readOnly={disabled}
+      onChange={(e) => setDay(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        save();
+      }}
+    />
   );
 }
 
@@ -232,7 +274,12 @@ function NameField({
     if (!changed) return;
     let stale = false;
     const timer = setTimeout(async () => {
-      const result = await checkLinkNameAction(deckId, name);
+      const result = await checkLinkNameAction(deckId, name).catch(
+        (): NameCheck => ({
+          ok: false,
+          error: "Could not check the name. Try again.",
+        }),
+      );
       if (!stale) setCheck(result);
     }, CHECK_DELAY_MS);
     return () => {
