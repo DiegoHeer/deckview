@@ -57,8 +57,8 @@ export function PublicLinkPanel({ deckId }: { deckId: string }) {
         const result = await action();
         if (!result.ok) return notify(result.error, true);
         notify(result.message);
-        after?.();
         await reload();
+        after?.();
         router.refresh();
       } catch {
         notify("Something went wrong. Try again.", true);
