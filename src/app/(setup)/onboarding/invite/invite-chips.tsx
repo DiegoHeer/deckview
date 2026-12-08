@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, type ReactNode, useState, useTransition } from "react";
+import { Icon } from "@/components/icon";
 import { normaliseEmail } from "@/lib/email";
 import { sendInvites } from "./actions";
 
@@ -78,10 +79,10 @@ export function InviteChips({ skip }: { skip: ReactNode }) {
                 type="button"
                 aria-label="Remove this email"
                 data-tip="Remove this email"
-                className="cursor-pointer px-0.5"
+                className="-mr-1.5 grid size-6 cursor-pointer place-items-center rounded-full hover:bg-sf2"
                 onClick={() => setEmails(emails.filter((e) => e !== email))}
               >
-                ×
+                <Icon name="x" size={13} />
               </button>
             </li>
           ))}

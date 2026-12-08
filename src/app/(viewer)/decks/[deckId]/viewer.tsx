@@ -148,11 +148,7 @@ export function Viewer({ data }: { data: ViewerData }) {
           </a>
         )}
         {data.access === "owner" && (
-          <ShareButton
-            deckId={data.deckId}
-            title={data.title}
-            className="ib hide-sm"
-          />
+          <ShareButton deckId={data.deckId} title={data.title} className="ib" />
         )}
         <button
           type="button"

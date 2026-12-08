@@ -196,8 +196,12 @@
     display: flex;
     gap: 20px;
     border-bottom: 1px solid var(--bd);
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
   .tabs button {
+    white-space: nowrap;
     padding: 0 0 9px;
     font-weight: 500;
     font-size: 14px;

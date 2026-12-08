@@ -291,7 +291,7 @@ function AddPeople({
         (view.canInvite ? (
           <button
             type="button"
-            className="btn btn-secondary self-start"
+            className="btn btn-secondary h-auto min-h-[34px] self-start py-1.5 text-left whitespace-normal [overflow-wrap:anywhere]"
             disabled={disabled}
             onClick={() => onInvite(newEmail, clear)}
           >

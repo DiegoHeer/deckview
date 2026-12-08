@@ -88,7 +88,7 @@ export function Workspace({
           <Empty tab={tab} query={query} />
         )}
       </div>
-      <p className="text-[13px] text-mu">
+      <p className="text-[13px] text-mu [@media(pointer:coarse)]:hidden">
         Tip: drag a file from your computer onto the page to add a deck, or onto
         a card to add a new version. Max 25 MB.
       </p>

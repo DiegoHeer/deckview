@@ -53,6 +53,7 @@ test("a tooltip shows in a dialog and goes when the dialog closes", async () => 
   await page.goto(`/decks/${deckId}`);
   await page.getByRole("button", { name: "Share" }).click();
   const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Owner", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Close" }).hover();
   const tip = page.getByRole("tooltip");
   await expect(tip).toBeVisible();
@@ -136,6 +137,39 @@ test("an empty workspace offers Upload deck", async ({ browser }) => {
     .click();
   await chooser;
   await fresh.context().close();
+});
+
+test.describe("on a 360 px phone", () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+  const LONG = "a-very-long-mailbox-name-for-tests@example.com";
+
+  const noSideScroll = (p: Page) =>
+    p.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    );
+
+  test("pages and the share dialog fit the width", async ({ page: phone }) => {
+    await signIn(phone, ADMIN, "/sign-in?next=%2Fpeople");
+    await phone.getByLabel("Email to invite").fill(LONG);
+    await phone.getByRole("button", { name: "Invite", exact: true }).click();
+    await expect(phone.getByRole("status")).toHaveText(
+      `Invite sent to ${LONG}`,
+    );
+    expect(await noSideScroll(phone)).toBe(true);
+
+    await phone.goto(`/decks/${deckId}`);
+    await expect(phone.getByRole("button", { name: "Share" })).toBeVisible();
+    await phone.getByRole("button", { name: "Share" }).click();
+    await phone.getByLabel("Add people").fill(`x${LONG}`);
+    await expect(
+      phone.getByRole("button", { name: /^Invite .* and share$/ }),
+    ).toBeVisible();
+    expect(await noSideScroll(phone)).toBe(true);
+    const dialog = await phone.getByRole("dialog").boundingBox();
+    expect(dialog && dialog.x + dialog.width <= 360).toBe(true);
+  });
 });
 
 test("no element keeps a native title tooltip", async () => {

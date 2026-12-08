@@ -58,7 +58,7 @@ function Row({
   return (
     <div
       data-row
-      className={`grid grid-cols-[2fr_1fr_1fr_40px] items-center gap-2.5 px-3.5 py-2.5 max-[600px]:grid-cols-[2fr_1fr_40px] [&+&]:border-t [&+&]:border-bd ${
+      className={`grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_40px] items-center gap-2.5 px-3.5 py-2.5 max-[600px]:grid-cols-[minmax(0,2fr)_auto_40px] [&+&]:border-t [&+&]:border-bd ${
         header ? "rounded-t-lg bg-sf text-[13px] text-mu" : ""
       }`}
     >
@@ -130,15 +130,15 @@ function PersonRow({
   const active = person.status === "active";
   return (
     <Row>
-      <span className="flex items-center gap-2.5">
+      <span className="flex min-w-0 items-center gap-2.5">
         <Avatar person={person} />
-        <span className="flex flex-col">
-          <span className="text-sm font-medium">
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-sm font-medium">
             {person.name || person.email}
             {isMe && " (you)"}
           </span>
           {person.name && (
-            <span className="text-xs text-mu">{person.email}</span>
+            <span className="truncate text-xs text-mu">{person.email}</span>
           )}
         </span>
       </span>
