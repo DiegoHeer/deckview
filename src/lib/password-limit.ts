@@ -3,7 +3,7 @@
 
 export const PASSWORD_MISS_LIMIT = 10;
 export const PASSWORD_MISS_WINDOW_MS = 3_600_000;
-const MAX_TRACKED_KEYS = 10_000;
+export const MAX_TRACKED_KEYS = 10_000;
 
 // On globalThis so every module copy the bundler makes shares one store.
 const store = globalThis as typeof globalThis & {
@@ -23,7 +23,10 @@ export function recordPasswordMiss(
   const map = misses();
   const key = keyOf(ip, linkId);
   if (!map.has(key) && map.size >= MAX_TRACKED_KEYS) prune(now);
-  map.set(key, [...recent(key, now), now]);
+  // Re-insert so the Map's order stays oldest-first for prune().
+  const times = [...recent(key, now), now].slice(-PASSWORD_MISS_LIMIT);
+  map.delete(key);
+  map.set(key, times);
 }
 
 export function isPasswordLimited(
@@ -45,8 +48,14 @@ function recent(key: string, now: number): number[] {
   return times.filter((t) => now - t <= PASSWORD_MISS_WINDOW_MS);
 }
 
+// Drops stale keys first; if every key is recent, drops the oldest ones.
 function prune(now: number): void {
-  for (const key of misses().keys()) {
-    if (recent(key, now).length === 0) misses().delete(key);
+  const map = misses();
+  for (const key of map.keys()) {
+    if (recent(key, now).length === 0) map.delete(key);
+  }
+  for (const key of map.keys()) {
+    if (map.size < MAX_TRACKED_KEYS) return;
+    map.delete(key);
   }
 }

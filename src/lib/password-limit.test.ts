@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   isPasswordLimited,
+  MAX_TRACKED_KEYS,
   PASSWORD_MISS_LIMIT,
   PASSWORD_MISS_WINDOW_MS,
   recordPasswordMiss,
@@ -27,6 +28,27 @@ describe("wrong password limit", () => {
     miss("1.2.3.4", "l1", PASSWORD_MISS_LIMIT);
     const later = NOW + PASSWORD_MISS_WINDOW_MS + 1;
     expect(isPasswordLimited("1.2.3.4", "l1", later)).toBe(false);
+  });
+
+  it("never tracks more than the key cap, dropping the oldest", () => {
+    for (let i = 0; i <= MAX_TRACKED_KEYS; i++) {
+      recordPasswordMiss(`ip-${i}`, "l1", NOW);
+    }
+    const store = (
+      globalThis as { __deckviewPasswordMisses?: Map<string, number[]> }
+    ).__deckviewPasswordMisses;
+    expect(store?.size).toBe(MAX_TRACKED_KEYS);
+    expect(store?.has("ip-0 l1")).toBe(false);
+    expect(store?.has(`ip-${MAX_TRACKED_KEYS} l1`)).toBe(true);
+  });
+
+  it("keeps at most the limit of tries per key", () => {
+    miss("1.2.3.4", "l1", PASSWORD_MISS_LIMIT * 3);
+    const store = (
+      globalThis as { __deckviewPasswordMisses?: Map<string, number[]> }
+    ).__deckviewPasswordMisses;
+    expect(store?.get("1.2.3.4 l1")).toHaveLength(PASSWORD_MISS_LIMIT);
+    expect(isPasswordLimited("1.2.3.4", "l1", NOW)).toBe(true);
   });
 
   it("counts each IP and each link on its own", () => {
