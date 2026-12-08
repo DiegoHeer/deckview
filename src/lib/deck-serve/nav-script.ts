@@ -23,10 +23,52 @@ export const NAV_SCRIPT = `(() => {
   const next = () => (reveal() ? reveal().next() : press("ArrowRight"));
   const prev = () => (reveal() ? reveal().prev() : press("ArrowLeft"));
 
+  // A deck's own <base> may point elsewhere, so the library sits next to this script.
+  const captureLibrarySrc = document.currentScript.src.replace(/nav\\.js$/, "capture.js");
+  let captureLibrary = null;
+  const loadCaptureLibrary = () => {
+    if (!captureLibrary) {
+      captureLibrary = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = captureLibrarySrc;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("capture.js did not load"));
+        document.head.appendChild(script);
+      });
+    }
+    return captureLibrary;
+  };
+  const THUMB_WIDTH = 640;
+  const SETTLE_MS = 300;
+  const captureView = async () => {
+    await loadCaptureLibrary();
+    await document.fonts.ready;
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    const shot = await window.snapdom(document.documentElement, { embedFonts: true });
+    const page = await shot.toCanvas();
+    // The page can be taller or wider than the frame: keep only what a viewer sees first.
+    const scale = page.width / Math.max(innerWidth, document.documentElement.scrollWidth);
+    const view = document.createElement("canvas");
+    view.width = THUMB_WIDTH;
+    view.height = Math.round((THUMB_WIDTH * innerHeight) / innerWidth);
+    view.getContext("2d").drawImage(
+      page, 0, 0, innerWidth * scale, innerHeight * scale, 0, 0, view.width, view.height,
+    );
+    return new Promise((resolve, reject) =>
+      view.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("no picture"))), "image/png"),
+    );
+  };
+  const answerCapture = () =>
+    captureView().then(
+      (blob) => post({ type: "dv:capture", blob }),
+      () => post({ type: "dv:capture-failed" }),
+    );
+
   window.addEventListener("message", (event) => {
     if (event.source !== parent) return;
     const data = event.data;
     if (data && data.type === "dv:nav") data.dir === "next" ? next() : prev();
+    if (data && data.type === "dv:capture") answerCapture();
   });
 
   const reportSlide = () => {

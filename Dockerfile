@@ -33,6 +33,8 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=office2pdf /office2pdf /usr/local/bin/office2pdf
 COPY --from=build --chown=node:node /app/.next/standalone ./
+# The deck route reads SnapDOM by path (capture.js); the standalone trace leaves it out.
+COPY --from=build --chown=node:node /app/node_modules/@zumer/snapdom/dist/snapdom.js ./node_modules/@zumer/snapdom/dist/snapdom.js
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/drizzle ./drizzle

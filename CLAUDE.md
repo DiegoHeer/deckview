@@ -97,7 +97,11 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
 16. Version files are built in `DATA_DIR/tmp/` and moved into `decks/` inside the DB
     transaction. Never write into `decks/` directly.
 17. Deck files are served only from `/d/<token>/…`, which reads no session or cookie. Never
-    add `allow-same-origin`: not on the iframe `sandbox`, not in the CSP `sandbox`.
+    add `allow-same-origin`: not on the iframe `sandbox`, not in the CSP `sandbox`. Deck
+    responses send `access-control-allow-origin: *`: from its opaque origin a deck needs it to
+    load its own fonts and for the thumbnail capture. `/d/` reads no cookie, so this is safe.
+    The capture library (`__dv/capture.js`) is SnapDOM's bundle, read by path from
+    `node_modules`; the Dockerfile copies it, because the build trace leaves it out.
 18. The iframe `src` must end in `/index.html`. Next strips trailing slashes, so
     `/d/<token>/` would break the deck's relative asset paths.
 19. office2pdf reads the last extra colour scheme of a theme, not the main one; `sanitizePptx`

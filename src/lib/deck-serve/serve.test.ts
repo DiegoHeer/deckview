@@ -50,6 +50,7 @@ describe("serveDeckFile", () => {
     expect(res.headers.get("content-security-policy")).toBe(SANDBOX);
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
     const body = await res.text();
     expect(body).toContain("<h1>One</h1>");
     const token = signDeckToken(version.id, secret, now);
@@ -65,6 +66,21 @@ describe("serveDeckFile", () => {
     const script = await res.text();
     expect(script).toContain("dv:slide");
     expect(() => new Function(script)).not.toThrow();
+  });
+
+  it("serves the capture library", async () => {
+    const { version } = await upload("a.html", Buffer.from("<p>x</p>"));
+    const res = get(version.id, ["__dv", "capture.js"]);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/javascript");
+    expect(res.headers.get("content-security-policy")).toBe(SANDBOX);
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
+    expect(await res.text()).toContain("window.snapdom");
+  });
+
+  it("does not serve the capture library for a bad token", async () => {
+    const res = serveDeckFile(db, secret, "bad", ["__dv", "capture.js"]);
+    expect(res.status).toBe(404);
   });
 
   it("serves zip assets unchanged", async () => {

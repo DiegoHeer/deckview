@@ -1,6 +1,20 @@
 // postMessage protocol between the viewer page and the nav script in a deck.
 
-export type ParentMessage = { type: "dv:nav"; dir: "next" | "prev" };
+export type ParentMessage =
+  | { type: "dv:nav"; dir: "next" | "prev" }
+  | { type: "dv:capture" };
+
+// Kept apart from DeckMessage: the viewer treats an unknown deck message as a tap.
+export type CaptureReply =
+  | { type: "dv:capture"; blob: Blob }
+  | { type: "dv:capture-failed" };
+
+export function isCaptureReply(data: unknown): data is CaptureReply {
+  if (typeof data !== "object" || data === null) return false;
+  const m = data as Record<string, unknown>;
+  if (m.type === "dv:capture") return m.blob instanceof Blob;
+  return m.type === "dv:capture-failed";
+}
 
 export type DeckMessage =
   | { type: "dv:slide"; key: string; index?: number; count?: number }
