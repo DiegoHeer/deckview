@@ -57,12 +57,13 @@ test("Redo picture makes a new one", async () => {
     .toBe(true);
 });
 
-test("a 4:3 picture keeps the box 16:9", async () => {
+test("a 4:3 picture is fitted in a 16:9 box", async () => {
   await expect(picture("Square")).toBeVisible({ timeout: PICTURE_TIMEOUT });
-  const box = await picture("Square").locator("..").boundingBox();
+  await expect(picture("Square")).toHaveCSS("object-fit", "contain");
+  const box = await picture("Square").boundingBox();
   expect(box).not.toBeNull();
   const { width, height } = box ?? { width: 0, height: 0 };
-  expect(Math.abs(height - (width * 9) / 16)).toBeLessThanOrEqual(1);
+  expect(Math.abs(height - (width * 9) / 16)).toBeLessThanOrEqual(0.5);
 });
 
 test("an html card keeps the grey box", async () => {

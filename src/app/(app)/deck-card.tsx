@@ -70,7 +70,7 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
           <DeckMenu deck={deck} />
         </div>
       )}
-      <div className="relative grid aspect-video place-items-center border-b border-bd bg-sf2 font-mono text-sm tracking-widest text-mu">
+      <div className="relative box-content grid aspect-video place-items-center border-b border-bd bg-sf2 font-mono text-sm tracking-widest text-mu">
         {!showPicture ? (
           kind
         ) : (
