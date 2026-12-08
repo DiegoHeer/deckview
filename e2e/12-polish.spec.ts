@@ -172,6 +172,20 @@ test.describe("on a 360 px phone", () => {
   });
 });
 
+test("the app has a manifest, page titles and a preview image", async () => {
+  const manifest = await page.request.get("/manifest.webmanifest");
+  expect(manifest.ok()).toBe(true);
+  expect((await manifest.json()).name).toBe("DeckView");
+
+  await page.goto(`/decks/${deckId}`);
+  await expect(page).toHaveTitle("Polish deck · DeckView");
+  await page.goto("/");
+  await expect(page).toHaveTitle("Decks · DeckView");
+
+  const image = await page.request.get("/opengraph-image");
+  expect(image.headers()["content-type"]).toBe("image/png");
+});
+
 test("no element keeps a native title tooltip", async () => {
   await page.goto(`/decks/${deckId}`);
   await expect(

@@ -4,6 +4,10 @@ const PUBLIC_EXACT = new Set([
   "/sign-in",
   "/not-invited",
   "/favicon.ico",
+  "/icon.svg",
+  "/apple-icon.png",
+  "/manifest.webmanifest",
+  "/opengraph-image",
 ]);
 
 const PUBLIC_PREFIXES = ["/s/", "/d/", "/api/auth/", "/_next/"];

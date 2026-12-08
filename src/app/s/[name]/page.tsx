@@ -27,7 +27,7 @@ export async function generateMetadata({
         ? page.data.title
         : null;
   return {
-    title: title ? `${title} · DeckView` : "DeckView",
+    title: title ?? { absolute: "DeckView" },
     robots: NO_INDEX,
   };
 }

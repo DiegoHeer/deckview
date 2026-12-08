@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AuthCard } from "@/components/auth-card";
@@ -7,6 +8,8 @@ import { getDb } from "@/db/client";
 import { isUserTableEmpty, safeNextPath } from "@/lib/auth-gate";
 import { readAuthEnv } from "@/lib/env";
 import { getSessionUser } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Sign in" };
 
 export default async function SignInPage({
   searchParams,

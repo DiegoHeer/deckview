@@ -79,9 +79,7 @@ export function DropOverlay({
   return (
     <div className="pointer-events-none fixed inset-2.5 z-30 grid place-items-center rounded-xl border-2 border-dashed border-ac bg-[color-mix(in_srgb,var(--bg)_82%,transparent)] text-center">
       <div className="flex flex-col items-center gap-1">
-        <span className="animate-pulse motion-reduce:animate-none">
-          <Logo size={44} />
-        </span>
+        <Logo size={44} loading />
         <b className="text-xl font-semibold">Drop to upload</b>
         <small className="text-mu">Drop on a card to add a new version</small>
       </div>
