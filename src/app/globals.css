@@ -476,12 +476,14 @@
     aspect-ratio: var(--ratio, 16 / 9);
     touch-action: pinch-zoom;
   }
-  /* The box has the page's shape: filling it leaves no sub-pixel white edge. */
+  /* The box has the page's shape: filling it leaves no sub-pixel white edge.
+     contain keeps the old slide unstretched while the box takes a new shape. */
   .stage canvas {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
+    object-fit: contain;
   }
   .loadscr {
     position: absolute;
