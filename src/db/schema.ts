@@ -172,6 +172,34 @@ export const linkVisit = sqliteTable("link_visit", {
   createdAt: createdAt(),
 });
 
+export const MAIL_KINDS = ["invite", "share", "link_opened"] as const;
+
+// Written by the app, sent by the mail worker (src/mailer/).
+export const emailOutbox = sqliteTable(
+  "email_outbox",
+  {
+    id: id(),
+    kind: text({ enum: MAIL_KINDS }).notNull(),
+    to: text().notNull(),
+    subject: text().notNull(),
+    text: text().notNull(),
+    html: text().notNull(),
+    refKey: text(),
+    status: text({ enum: ["pending", "sent", "failed"] })
+      .notNull()
+      .default("pending"),
+    attempts: integer().notNull().default(0),
+    nextAttemptAt: timestamp().notNull(),
+    lastError: text(),
+    sentAt: timestamp(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("email_outbox_due_idx").on(t.status, t.nextAttemptAt),
+    index("email_outbox_ref_idx").on(t.kind, t.refKey, t.createdAt),
+  ],
+);
+
 export type User = typeof user.$inferSelect;
 export type Deck = typeof deck.$inferSelect;
 export type DeckVersion = typeof deckVersion.$inferSelect;

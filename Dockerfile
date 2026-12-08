@@ -38,8 +38,13 @@ COPY --from=build --chown=node:node /app/node_modules/@zumer/snapdom/dist/snapdo
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/drizzle ./drizzle
+# The launcher starts server.js, and the mail worker when SMTP is set (src/mailer/).
+COPY --from=build --chown=node:node /app/dist/mailer.js /app/dist/launcher.js ./
+# The standalone trace hides better-sqlite3 in .pnpm/; mailer.js needs it by name.
+RUN ln -s /app/node_modules/.pnpm/better-sqlite3@*/node_modules/better-sqlite3 /app/node_modules/better-sqlite3 \
+ && test -f /app/node_modules/better-sqlite3/package.json
 RUN mkdir -p /data && chown node:node /data
 VOLUME /data
 USER node
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["node", "launcher.js"]

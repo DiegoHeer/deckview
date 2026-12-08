@@ -35,6 +35,9 @@ src/lib/auth.ts       Better Auth config, lazy getAuth(); invite gate in auth-ga
 src/lib/session.ts    getSessionUser, requireUser, requireAdmin
 src/db/               schema, client, migrate, deck and user helpers (+ test-db for tests)
 src/instrumentation.ts  runs the migrations once when the server starts
+src/lib/mail/         optional email: SMTP config, outbox enqueue, templates
+src/mailer/           mail worker + launcher (bundled by esbuild into dist/, copied next to
+                      server.js in the image)
 drizzle/              generated SQL migrations; commit them, never edit them
 e2e/                  Playwright smoke tests, run against a running server
 .github/workflows/    ci.yml: verify + publish
@@ -111,6 +114,13 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
     shares its source's picture.
 22. pdf.js runs on the server to check uploaded PDFs (`src/lib/upload/pdf.ts`). It detaches
     the buffer it gets, so pass it a copy; `pdfjs-dist` stays in `serverExternalPackages`.
+23. The image starts `launcher.js`, not `server.js`. It starts the mail worker only when SMTP
+    is set and forwards SIGTERM to both; keep `docker stop` under 5 s. `mailer.js` and
+    `launcher.js` are esbuild bundles (`pnpm build:mailer`, part of `pnpm build`); the
+    Dockerfile links `better-sqlite3` into `node_modules`, because the standalone trace hides it.
+24. The app never talks to SMTP: it only writes `email_outbox` rows (`src/lib/mail/`). Mail
+    code lives in `src/lib/mail/`, not `src/lib/email/`: `@/lib/email` is the email-address
+    helper. Enqueue functions never throw.
 
 ## Conventions
 
