@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { and, desc, eq, isNull, max, sql } from "drizzle-orm";
 import { deckVersionDir } from "@/lib/data-dir";
 import { DECK_KINDS, type DeckKind } from "@/lib/formats/registry";
+import { findThumbnail } from "@/lib/thumbnail/files";
 import { MAX_TITLE } from "@/lib/upload/title";
 import type { Db } from "./client";
 import {
@@ -43,6 +44,7 @@ export type WorkspaceDeck = {
   ownerName: string | null;
   shareCount: number;
   isPublic: boolean;
+  thumbStamp: number | null;
 };
 
 export type ViewerVersion = {
@@ -221,6 +223,7 @@ export function deckAccess(
 // Spelled out: in a query without a join Drizzle drops the table names, and
 // "id" would then mean deck_version.id inside the subquery.
 const latestNumber = sql<number>`(select max(v.number) from deck_version v where v.deck_id = "deck"."id")`;
+const latestFilePath = sql<string>`(select v.file_path from deck_version v where v.deck_id = "deck"."id" order by v.number desc limit 1)`;
 const shareTotal = sql<number>`(select count(*) from deck_share s where s.deck_id = "deck"."id")`;
 const hasActiveLink =
   sql<boolean>`exists (select 1 from public_link l where l.deck_id = "deck"."id" and l.revoked_at is null and (l.expires_at is null or l.expires_at > (unixepoch('subsec') * 1000)))`.mapWith(
@@ -233,12 +236,19 @@ const workspaceFields = {
   kind: deck.kind,
   updatedAt: deck.updatedAt,
   version: latestNumber,
+  filePath: latestFilePath,
   shareCount: shareTotal,
   isPublic: hasActiveLink,
   ownerName: sql<
     string | null
   >`coalesce(nullif(${user.name}, ''), ${user.email})`,
 };
+
+type WorkspaceRow = Omit<WorkspaceDeck, "thumbStamp"> & { filePath: string };
+
+function withThumbStamp({ filePath, ...rest }: WorkspaceRow): WorkspaceDeck {
+  return { ...rest, thumbStamp: findThumbnail(filePath)?.stamp ?? null };
+}
 
 export function listWorkspace(
   db: Db,
@@ -250,7 +260,8 @@ export function listWorkspace(
     .leftJoin(user, eq(user.id, deck.ownerId))
     .where(eq(deck.ownerId, userId))
     .orderBy(desc(deck.updatedAt))
-    .all();
+    .all()
+    .map(withThumbStamp);
   const sharedWithMe = db
     .select({ ...workspaceFields, access: deckShare.access })
     .from(deckShare)
@@ -258,7 +269,8 @@ export function listWorkspace(
     .leftJoin(user, eq(user.id, deck.ownerId))
     .where(eq(deckShare.userId, userId))
     .orderBy(desc(deck.updatedAt))
-    .all();
+    .all()
+    .map(withThumbStamp);
   return { mine, sharedWithMe };
 }
 

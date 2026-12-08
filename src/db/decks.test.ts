@@ -1,5 +1,9 @@
+import { mkdirSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { saveThumbnail } from "@/lib/thumbnail/files";
 import type { Db } from "./client";
 import {
   addVersion,
@@ -194,6 +198,56 @@ describe("deckAccess", () => {
     expect(deckAccess(db, deck.id, "uploader")).toBe("upload");
     expect(deckAccess(db, deck.id, "viewer")).toBe("view");
     expect(deckAccess(db, deck.id, "stranger")).toBeNull();
+  });
+});
+
+function savePicture(filePath: string) {
+  mkdirSync(join(process.env.DATA_DIR as string, dirname(filePath)), {
+    recursive: true,
+  });
+  saveThumbnail(filePath, Buffer.from("png"), "png");
+}
+
+describe("listWorkspace thumbStamp", () => {
+  beforeEach(() => {
+    vi.stubEnv("DATA_DIR", mkdtempSync(join(tmpdir(), "deckview-workspace-")));
+    addUser("viewer");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const stamps = () => ({
+    mine: listWorkspace(db, "owner").mine[0].thumbStamp,
+    shared: listWorkspace(db, "viewer").sharedWithMe[0].thumbStamp,
+  });
+
+  it("is null without a picture", () => {
+    const { id } = newDeck("owner");
+    share(id, "viewer", "view");
+
+    expect(stamps()).toEqual({ mine: null, shared: null });
+  });
+
+  it("follows the current version", () => {
+    const { id } = newDeck("owner");
+    share(id, "viewer", "view");
+    savePicture(currentVersion(db, id)?.filePath as string);
+    const v2 = addVersion(db, id, "owner", file("sha-2"));
+
+    expect(stamps()).toEqual({ mine: null, shared: null });
+
+    savePicture(v2.filePath);
+
+    expect(stamps().mine).toEqual(expect.any(Number));
+    expect(stamps().shared).toEqual(stamps().mine);
+  });
+
+  it("does not expose the file path", () => {
+    newDeck("owner");
+
+    expect(listWorkspace(db, "owner").mine[0]).not.toHaveProperty("filePath");
   });
 });
 
