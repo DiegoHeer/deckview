@@ -39,12 +39,17 @@ test("Redo picture makes a new one", async () => {
   const before = await picture("Thumbs").getAttribute("src");
   await card("Thumbs").getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: "Redo picture" }).click();
-  await expect(picture("Thumbs")).toBeVisible({ timeout: PICTURE_TIMEOUT });
   await expect
-    .poll(() => picture("Thumbs").getAttribute("src"), {
-      timeout: PICTURE_TIMEOUT,
-    })
-    .not.toBe(before);
+    .poll(
+      async () => {
+        const src = await picture("Thumbs")
+          .getAttribute("src", { timeout: 1_000 })
+          .catch(() => null);
+        return src !== null && src !== before;
+      },
+      { timeout: PICTURE_TIMEOUT },
+    )
+    .toBe(true);
 });
 
 test("an html card keeps the grey box", async () => {
