@@ -1,12 +1,17 @@
 "use client";
 
-import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
-import { type TouchEvent, useEffect, useRef, useState } from "react";
+import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
+import {
+  type CSSProperties,
+  type TouchEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Logo } from "@/components/logo";
 import { type Point, type TouchAction, touchAction } from "@/lib/pdf-nav";
 import { loadPdf } from "@/lib/pdfjs";
-
-type Size = { width: number; height: number };
+import { fitInto, pageRatio, type Size } from "@/lib/slide-fit";
 
 export function PdfStage({
   src,
@@ -26,7 +31,11 @@ export function PdfStage({
   const start = useRef<Point | null>(null);
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [failed, setFailed] = useState(false);
-  const [drawn, setDrawn] = useState(false);
+  const [shown, setShown] = useState<number | null>(null);
+  const [ratio, setRatio] = useState<string | null>(null);
+  const ahead = useRef<{ key: string; picture: HTMLCanvasElement } | null>(
+    null,
+  );
   const size = useSize(stage);
   const onLoadRef = useRef(onLoad);
   onLoadRef.current = onLoad;
@@ -59,41 +68,59 @@ export function PdfStage({
     if (!doc || !size || !canvas.current) return;
     const target = canvas.current;
     let gone = false;
-    let render: RenderTask | undefined;
-    doc
-      .getPage(index + 1)
-      .then(async (page) => {
-        if (gone) return;
-        const base = page.getViewport({ scale: 1 });
-        const fit = Math.min(
-          size.width / base.width,
-          size.height / base.height,
-        );
-        const viewport = page.getViewport({
-          scale: fit * (window.devicePixelRatio || 1),
-        });
-        target.width = Math.floor(viewport.width);
-        target.height = Math.floor(viewport.height);
-        target.style.width = `${base.width * fit}px`;
-        target.style.height = `${base.height * fit}px`;
-        render = page.render({ canvas: target, viewport });
-        try {
-          await render.promise;
-        } finally {
-          page.cleanup();
-        }
-        if (!gone) setDrawn(true);
-      })
-      .catch((error: unknown) => {
-        if (gone || isCancelled(error)) return;
-        console.error("Could not draw the slide", error);
-        setFailed(true);
-      });
+    const renders: RenderTask[] = [];
+    const track = (task: RenderTask) => renders.push(task);
+
+    const showSlide = async () => {
+      const page = await doc.getPage(index + 1);
+      if (gone) return;
+      const base = page.getViewport({ scale: 1 });
+      const shape = pageRatio(base);
+      if (shape !== ratio) {
+        setRatio(shape);
+        return;
+      }
+      // Wait for the box to take the new shape, so the slide is not drawn at the old size.
+      if (!hasShape(size, base)) return;
+      const fit = fitInto(base, size);
+      const key = slideKey(index, fit);
+      const cached = ahead.current?.key === key ? ahead.current.picture : null;
+      if (cached) ahead.current = null;
+      const picture = cached ?? (await paint(page, fit, track));
+      if (!gone) {
+        show(target, picture, fit);
+        setShown(index);
+      }
+      release(picture);
+      // Drawing ahead only saves time: when it fails, the slide on screen stays.
+      if (!gone) await drawNextAhead(shape).catch(() => {});
+    };
+
+    const drawNextAhead = async (shape: string) => {
+      if (index + 1 >= doc.numPages) return;
+      const next = await doc.getPage(index + 2);
+      if (gone) return;
+      const base = next.getViewport({ scale: 1 });
+      if (pageRatio(base) !== shape) return;
+      const fit = fitInto(base, size);
+      const key = slideKey(index + 1, fit);
+      if (ahead.current?.key === key) return;
+      const picture = await paint(next, fit, track);
+      if (gone) return release(picture);
+      if (ahead.current) release(ahead.current.picture);
+      ahead.current = { key, picture };
+    };
+
+    showSlide().catch((error: unknown) => {
+      if (gone || isCancelled(error)) return;
+      console.error("Could not draw the slide", error);
+      setFailed(true);
+    });
     return () => {
       gone = true;
-      render?.cancel();
+      for (const task of renders) task.cancel();
     };
-  }, [doc, index, size]);
+  }, [doc, index, size, ratio]);
 
   const touchStart = (e: TouchEvent) => {
     const t = e.touches.length === 1 ? e.touches[0] : null;
@@ -115,8 +142,10 @@ export function PdfStage({
     <div
       ref={stage}
       className="stage pdf"
+      style={ratio ? ({ "--ratio": ratio } as CSSProperties) : undefined}
       data-pdf={src}
       data-slide-key={doc ? String(index) : undefined}
+      data-drawn={shown ?? undefined}
       onTouchStart={touchStart}
       onTouchEnd={touchEnd}
     >
@@ -134,7 +163,7 @@ export function PdfStage({
           <p>The slides could not be loaded. Reload the page to try again.</p>
         </div>
       ) : (
-        !drawn && (
+        shown === null && (
           <div className="loadscr">
             <div>
               <Logo size={44} loading />
@@ -145,6 +174,57 @@ export function PdfStage({
       )}
     </div>
   );
+}
+
+function hasShape(box: Size, page: Size): boolean {
+  const want = page.width / page.height;
+  return Math.abs(box.width / box.height - want) < want * 0.02;
+}
+
+function slideKey(index: number, fit: Size): string {
+  return `${index}@${fit.width}x${fit.height}@${window.devicePixelRatio || 1}`;
+}
+
+// pdf.js draws in steps; drawing off-screen keeps a half-drawn slide out of view.
+async function paint(
+  page: PDFPageProxy,
+  fit: Size,
+  track: (task: RenderTask) => void,
+): Promise<HTMLCanvasElement> {
+  const base = page.getViewport({ scale: 1 });
+  const viewport = page.getViewport({
+    scale: (fit.width / base.width) * (window.devicePixelRatio || 1),
+  });
+  const picture = document.createElement("canvas");
+  picture.width = Math.floor(viewport.width);
+  picture.height = Math.floor(viewport.height);
+  const task = page.render({ canvas: picture, viewport });
+  track(task);
+  try {
+    await task.promise;
+  } finally {
+    page.cleanup();
+  }
+  return picture;
+}
+
+// Resize and copy in one task, so the browser never paints the wiped canvas.
+function show(
+  target: HTMLCanvasElement,
+  picture: HTMLCanvasElement,
+  fit: Size,
+) {
+  target.width = picture.width;
+  target.height = picture.height;
+  target.style.width = `${fit.width}px`;
+  target.style.height = `${fit.height}px`;
+  target.getContext("2d")?.drawImage(picture, 0, 0);
+}
+
+// Safari caps the total canvas memory; a zero-size canvas gives its share back at once.
+function release(picture: HTMLCanvasElement) {
+  picture.width = 0;
+  picture.height = 0;
 }
 
 function isCancelled(error: unknown): boolean {

@@ -472,6 +472,8 @@
     border: 0;
   }
   .stage.pdf {
+    width: min(100%, calc((100dvh - 190px) * var(--ratio, 16 / 9)));
+    aspect-ratio: var(--ratio, 16 / 9);
     touch-action: pinch-zoom;
   }
   .stage canvas {
@@ -551,6 +553,9 @@
     border-radius: 0;
     box-shadow: none;
   }
+  .vroot.fs .stage.pdf {
+    width: min(100%, calc(100dvh * var(--ratio, 16 / 9)));
+  }
   .vroot.fs .vbar,
   .vroot.fs .vfoot {
     position: absolute;
@@ -581,7 +586,7 @@
     .vfoot .vdots {
       display: none;
     }
-    .stage {
+    .stage:not(.pdf) {
       width: 100%;
     }
   }
