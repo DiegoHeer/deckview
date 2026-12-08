@@ -88,6 +88,15 @@ describe("loadViewer", () => {
     expect(data?.ownerName).toBe("owner");
   });
 
+  it("gives the team links for the shown version", () => {
+    expect(loadViewer(db, secret, deckId, "viewer", "1")?.links).toEqual({
+      home: `/decks/${deckId}`,
+      download: `/api/decks/${deckId}/versions/1/download`,
+      versions: true,
+      publicBy: null,
+    });
+  });
+
   it("shows an html deck as a site, with a token for the shown version", () => {
     const data = loadViewer(db, secret, deckId, "owner", "1");
     expect(data?.stage.show).toBe("site");

@@ -247,7 +247,15 @@ function LinkAddress({ link }: { link: PublicLinkInfo }) {
           </button>
         </div>
         <small className="text-[13px] text-mu">
-          Type it on any computer, or scan it with a phone.
+          Type it on any computer, or scan it with a phone.{" "}
+          <a
+            href={link.url}
+            target="_blank"
+            rel="noopener"
+            className="text-ac hover:underline"
+          >
+            Open as a viewer
+          </a>
         </small>
       </div>
     </div>

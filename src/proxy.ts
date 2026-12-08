@@ -1,6 +1,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
 import { missingAuthEnv } from "@/lib/env";
+import { clientIp, isLinkLimited } from "@/lib/link-limit";
 import { isPublicPath } from "@/lib/route-access";
 
 // Optimistic check only: it sees a cookie, not a valid session.
@@ -15,6 +16,13 @@ export function proxy(request: NextRequest) {
       `DeckView is not configured. Missing or invalid: ${missing.join(", ")}. See the README.\n`,
       { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } },
     );
+  }
+
+  if (pathname.startsWith("/s/") && isLinkLimited(clientIp(request.headers))) {
+    return new Response("Too many tries. Wait an hour and try again.\n", {
+      status: 429,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
   }
 
   if (isPublicPath(pathname) || getSessionCookie(request)) {

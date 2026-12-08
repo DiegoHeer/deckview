@@ -10,7 +10,7 @@ import {
   listViewerVersions,
   type ViewerVersion,
 } from "@/db/decks";
-import { type DeckVersion, user } from "@/db/schema";
+import { type Deck, type DeckVersion, user } from "@/db/schema";
 import { dataDir } from "@/lib/data-dir";
 import { signDeckToken } from "@/lib/deck-token";
 import { type DeckKind, FORMATS, type Show } from "@/lib/formats/registry";
@@ -25,6 +25,16 @@ export type ViewerData = {
   current: number;
   shown: number;
   stage: Stage;
+  links: ViewerLinks;
+};
+
+// What the viewer may link to: the team viewer or a public link page.
+export type ViewerLinks = {
+  home: string;
+  download: string | null;
+  versions: boolean;
+  // The owner's name on a public page; null in the team viewer.
+  publicBy: string | null;
 };
 
 // src is null for a pptx version from before slides were made.
@@ -41,7 +51,24 @@ export function loadViewer(
   const access = deckAccess(db, deckId, userId);
   const deck = access ? getDeck(db, deckId) : undefined;
   if (!access || !deck) return null;
+  return buildViewerData(db, secret, deck, access, requested, now, (shown) => ({
+    home: `/decks/${deckId}`,
+    download: `/api/decks/${deckId}/versions/${shown}/download`,
+    versions: true,
+    publicBy: null,
+  }));
+}
 
+export function buildViewerData(
+  db: Db,
+  secret: string,
+  deck: Deck,
+  access: DeckAccess,
+  requested: string | undefined,
+  now: number | undefined,
+  links: (shown: number) => ViewerLinks,
+): ViewerData {
+  const deckId = deck.id;
   const versions = listViewerVersions(db, deckId);
   const current = versions[0].number;
   const shown = versions.some((v) => String(v.number) === requested)
@@ -61,6 +88,7 @@ export function loadViewer(
     stage: version
       ? stageOf(version, secret, now)
       : { show: "site", src: null },
+    links: links(shown),
   };
 }
 
@@ -75,7 +103,7 @@ function hasPdf(filePath: string): boolean {
   return existsSync(join(dataDir(), dirname(filePath), "render", "deck.pdf"));
 }
 
-function ownerName(db: Db, ownerId: string | null): string | null {
+export function ownerName(db: Db, ownerId: string | null): string | null {
   if (!ownerId) return null;
   const row = db
     .select({

@@ -145,9 +145,8 @@ export const deckShare = sqliteTable(
 
 export const publicLink = sqliteTable("public_link", {
   id: id(),
-  deckId: text()
-    .notNull()
-    .references(() => deck.id, { onDelete: "cascade" }),
+  // Null once the deck is deleted: the row stays so its name is never reused.
+  deckId: text().references(() => deck.id, { onDelete: "set null" }),
   name: text().notNull().unique(),
   requireEmail: flag(),
   allowDownload: flag(),

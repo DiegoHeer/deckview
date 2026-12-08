@@ -86,7 +86,7 @@ describe("schema", () => {
     expect(db.select().from(session).all()).toHaveLength(0);
   });
 
-  it("removes versions, shares and links with their deck", () => {
+  it("removes versions and shares with their deck, but keeps links", () => {
     addUser("u");
     addDeck("d", "u");
     addVersion("d", 1);
@@ -99,7 +99,8 @@ describe("schema", () => {
 
     expect(db.select().from(deckVersion).all()).toHaveLength(0);
     expect(db.select().from(deckShare).all()).toHaveLength(0);
-    expect(db.select().from(publicLink).all()).toHaveLength(0);
+    const links = db.select().from(publicLink).all();
+    expect(links.map((l) => [l.name, l.deckId])).toEqual([["kve-pitch", null]]);
   });
 
   it("makes a new user an invited member", () => {

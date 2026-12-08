@@ -1,6 +1,6 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
 import { makeZip } from "../src/lib/upload/test-zip";
-import { ADMIN, signIn } from "./helpers";
+import { ADMIN, openAs } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -27,7 +27,7 @@ function post(path: string, file: Upload) {
 
 test.beforeAll(async ({ browser }) => {
   const page = await browser.newPage();
-  await signIn(page, ADMIN);
+  await openAs(page, ADMIN);
   api = page.request;
 });
 
@@ -63,7 +63,7 @@ test("a pptx cannot be a version of an html deck", async () => {
 
 test("a broken pptx shows why it was refused", async ({ browser }) => {
   const page = await browser.newPage();
-  await signIn(page, ADMIN);
+  await openAs(page, ADMIN);
   await page.getByLabel("Choose a deck file").setInputFiles({
     name: "Broken.pptx",
     mimeType: "application/octet-stream",
