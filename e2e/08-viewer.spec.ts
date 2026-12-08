@@ -63,6 +63,8 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test("the cover stays until a slow deck has loaded", async () => {
+  // Away from the workspace: its thumbnail maker loads decks too and would take the slow request.
+  await page.goto("about:blank");
   await page.route(
     "**/d/**",
     async (route) => {
@@ -71,7 +73,6 @@ test("the cover stays until a slow deck has loaded", async () => {
     },
     { times: 1 },
   );
-  // Not through the workspace: its thumbnail maker would take the slow request.
   await page.goto(`/decks/${deckId}`);
   await page.waitForTimeout(500);
   await expect(page.locator(".loadscr")).toBeVisible({ timeout: 100 });
