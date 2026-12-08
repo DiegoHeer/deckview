@@ -232,6 +232,9 @@ async function paint(
   track(task);
   try {
     await task.promise;
+  } catch (error) {
+    release(picture);
+    throw error;
   } finally {
     page.cleanup();
   }
@@ -281,8 +284,14 @@ function useDevicePixelRatio(): number {
       query = window.matchMedia(`(resolution: ${current}dppx)`);
       query.addEventListener("change", watch, { once: true });
     };
+    // At some zoom levels the exact query never matches; a zoom always resizes the window.
+    const reread = () => setDpr(window.devicePixelRatio || 1);
     watch();
-    return () => query.removeEventListener("change", watch);
+    window.addEventListener("resize", reread);
+    return () => {
+      query.removeEventListener("change", watch);
+      window.removeEventListener("resize", reread);
+    };
   }, []);
   return dpr;
 }
