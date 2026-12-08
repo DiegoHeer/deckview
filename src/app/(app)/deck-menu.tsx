@@ -1,11 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Icon } from "@/components/icon";
 import { useNotify } from "@/components/toast";
 import { usePopupMenu } from "@/components/use-popup-menu";
 import type { WorkspaceDeck } from "@/db/decks";
 import { deleteConfirmText } from "@/lib/deck-messages";
+import { thumbnailUrl } from "@/lib/thumbnail/url";
 import { deleteDeckAction } from "./deck-actions";
 import { RenameDialog } from "./rename-dialog";
 
@@ -14,7 +16,17 @@ export function DeckMenu({ deck }: { deck: WorkspaceDeck }) {
   const [renaming, setRenaming] = useState(false);
   const [, startTransition] = useTransition();
   const notify = useNotify();
+  const router = useRouter();
   const isOwner = deck.access === "owner";
+
+  async function redoPicture() {
+    setOpen(false);
+    const res = await fetch(thumbnailUrl(deck.id, deck.version), {
+      method: "DELETE",
+    }).catch(() => null);
+    if (res?.ok) router.refresh();
+    else notify("Could not remove the picture", true);
+  }
 
   function remove() {
     setOpen(false);
@@ -33,7 +45,7 @@ export function DeckMenu({ deck }: { deck: WorkspaceDeck }) {
         type="button"
         className="ib size-[30px] shadow-pop"
         aria-label="More"
-        title="Rename or delete"
+        title="More actions"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
@@ -52,6 +64,16 @@ export function DeckMenu({ deck }: { deck: WorkspaceDeck }) {
           >
             Rename
           </button>
+          {deck.thumbStamp !== null && (
+            <button
+              type="button"
+              role="menuitem"
+              className="menu-item"
+              onClick={redoPicture}
+            >
+              Redo picture
+            </button>
+          )}
           {isOwner && (
             <button
               type="button"
