@@ -11,7 +11,7 @@ export function OldVersionBanner({ data }: { data: ViewerData }) {
   const router = useRouter();
   const notify = useNotify();
   const [pending, startTransition] = useTransition();
-  const { deckId, shown, current, access } = data;
+  const { deckId, shown, current, access, links } = data;
   if (shown === current) return null;
 
   const restore = () =>
@@ -22,7 +22,7 @@ export function OldVersionBanner({ data }: { data: ViewerData }) {
         return;
       }
       notify(result.message);
-      router.push(`/decks/${deckId}`);
+      router.push(links.home);
     });
 
   return (
@@ -38,7 +38,7 @@ export function OldVersionBanner({ data }: { data: ViewerData }) {
             {" · "}
           </>
         )}
-        <button type="button" onClick={() => router.push(`/decks/${deckId}`)}>
+        <button type="button" onClick={() => router.push(links.home)}>
           Back to v{current}
         </button>
       </span>
