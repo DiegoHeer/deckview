@@ -1,27 +1,36 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { getDb } from "@/db/client";
 import { readAuthEnv } from "@/lib/env";
 import { requireUser } from "@/lib/session";
 import { loadViewer } from "./load";
 import { Viewer } from "./viewer";
 
-export const metadata: Metadata = { title: "DeckView" };
+// Once per request: the title and the page read the same viewer data.
+const load = cache(async (deckId: string, v: string | undefined) => {
+  const user = await requireUser();
+  return loadViewer(getDb(), readAuthEnv().secret, deckId, user.id, v);
+});
 
-export default async function ViewerPage({
+async function viewerData({
   params,
   searchParams,
 }: PageProps<"/decks/[deckId]">) {
-  const user = await requireUser();
   const { deckId } = await params;
   const { v } = await searchParams;
-  const data = loadViewer(
-    getDb(),
-    readAuthEnv().secret,
-    deckId,
-    user.id,
-    typeof v === "string" ? v : undefined,
-  );
+  return load(deckId, typeof v === "string" ? v : undefined);
+}
+
+export async function generateMetadata(
+  props: PageProps<"/decks/[deckId]">,
+): Promise<Metadata> {
+  const data = await viewerData(props);
+  return { title: data?.title ?? "Page not found" };
+}
+
+export default async function ViewerPage(props: PageProps<"/decks/[deckId]">) {
+  const data = await viewerData(props);
   if (!data) notFound();
   return <Viewer data={data} />;
 }

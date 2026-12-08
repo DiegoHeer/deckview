@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { getDb } from "@/db/client";
 import { listWorkspace } from "@/db/decks";
 import { requireUser } from "@/lib/session";
 import { Workspace } from "./workspace";
+
+export const metadata: Metadata = { title: "Decks" };
 
 export default async function HomePage() {
   const user = await requireUser();

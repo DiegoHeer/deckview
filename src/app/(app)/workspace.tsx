@@ -2,8 +2,10 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { Icon } from "@/components/icon";
 import { Logo } from "@/components/logo";
 import { TabList, useTabs } from "@/components/tabs";
+import { useUpload } from "@/components/upload/upload-provider";
 import type { WorkspaceDeck } from "@/db/decks";
 import { typesText } from "@/lib/formats/registry";
 import {
@@ -86,7 +88,7 @@ export function Workspace({
           <Empty tab={tab} query={query} />
         )}
       </div>
-      <p className="text-[13px] text-mu">
+      <p className="text-[13px] text-mu [@media(hover:none)]:hidden">
         Tip: drag a file from your computer onto the page to add a deck, or onto
         a card to add a new version. Max 25 MB.
       </p>
@@ -149,6 +151,21 @@ function Empty({ tab, query }: { tab: Tab; query: string }) {
           ? `Drop an ${typesText()} file anywhere on this page, or use Upload deck.`
           : "When someone shares a deck with you, it shows up here."}
       </small>
+      {tab === "mine" && !query && <EmptyUpload />}
     </div>
+  );
+}
+
+function EmptyUpload() {
+  const { pick } = useUpload();
+  return (
+    <button
+      type="button"
+      className="btn btn-primary mt-2 h-[30px] px-2.5 text-[13px]"
+      onClick={() => pick()}
+    >
+      <Icon name="up" />
+      Upload deck
+    </button>
   );
 }

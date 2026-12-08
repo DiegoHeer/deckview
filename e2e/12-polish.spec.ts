@@ -53,6 +53,7 @@ test("a tooltip shows in a dialog and goes when the dialog closes", async () => 
   await page.goto(`/decks/${deckId}`);
   await page.getByRole("button", { name: "Share" }).click();
   const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Owner", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Close" }).hover();
   const tip = page.getByRole("tooltip");
   await expect(tip).toBeVisible();
@@ -107,6 +108,87 @@ test("pages have one main heading and a main landmark", async ({ browser }) => {
     guest.getByRole("heading", { level: 1, name: "Sign in to DeckView" }),
   ).toBeVisible();
   await guest.context().close();
+});
+
+test("an unknown page shows the not-found page", async () => {
+  const res = await page.goto(`/decks/nope`);
+  expect(res?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Page not found" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Back to your workspace" }).click();
+  await page.waitForURL((url) => url.pathname === "/");
+});
+
+test("an empty workspace offers Upload deck", async ({ browser }) => {
+  const email = "empty-polish@example.com";
+  await page.goto("/people");
+  await page.getByLabel("Email to invite").fill(email);
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText(`Invite sent to ${email}`);
+
+  const fresh = await (await browser.newContext()).newPage();
+  await signIn(fresh, email);
+  await expect(fresh.getByText("Nothing here yet")).toBeVisible();
+  const chooser = fresh.waitForEvent("filechooser");
+  await fresh
+    .getByRole("tabpanel")
+    .getByRole("button", { name: "Upload deck" })
+    .click();
+  await chooser;
+  await fresh.context().close();
+});
+
+test.describe("on a 360 px phone", () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+  const LONG = "a-very-long-mailbox-name-for-tests@example.com";
+
+  const noSideScroll = (p: Page) =>
+    p.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    );
+
+  test("pages and the share dialog fit the width", async ({ page: phone }) => {
+    await signIn(phone, ADMIN, "/sign-in?next=%2Fpeople");
+    await phone.getByLabel("Email to invite").fill(LONG);
+    await phone.getByRole("button", { name: "Invite", exact: true }).click();
+    await expect(phone.getByRole("status")).toHaveText(
+      `Invite sent to ${LONG}`,
+    );
+    expect(await noSideScroll(phone)).toBe(true);
+
+    await phone.goto(`/decks/${deckId}`);
+    await expect(phone.getByRole("button", { name: "Share" })).toBeVisible();
+    await phone.getByRole("button", { name: "Share" }).click();
+    await phone.getByLabel("Add people").fill(`x${LONG}`);
+    await expect(
+      phone.getByRole("button", { name: /^Invite .* and share$/ }),
+    ).toBeVisible();
+    expect(await noSideScroll(phone)).toBe(true);
+    const dialog = await phone.getByRole("dialog").boundingBox();
+    expect(dialog && dialog.x + dialog.width <= 360).toBe(true);
+  });
+});
+
+test("the app has a manifest, page titles and a preview image", async () => {
+  const manifest = await page.request.get("/manifest.webmanifest");
+  expect(manifest.ok()).toBe(true);
+  expect((await manifest.json()).name).toBe("DeckView");
+
+  await page.goto(`/decks/${deckId}`);
+  await expect(page).toHaveTitle("Polish deck · DeckView");
+  await page.goto("/");
+  await expect(page).toHaveTitle("Decks · DeckView");
+
+  const og = await page
+    .locator('meta[property="og:image"]')
+    .getAttribute("content");
+  expect(og?.startsWith(new URL(page.url()).origin)).toBe(true);
+
+  const image = await page.request.get("/opengraph-image");
+  expect(image.headers()["content-type"]).toBe("image/png");
 });
 
 test("no element keeps a native title tooltip", async () => {

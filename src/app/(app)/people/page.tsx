@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getDb } from "@/db/client";
 import { listOrphanedDecks } from "@/db/decks";
 import { listPeople } from "@/db/people";
@@ -5,6 +6,8 @@ import { readAuthEnv } from "@/lib/env";
 import { requireAdmin } from "@/lib/session";
 import { OrphanDecks } from "./orphan-decks";
 import { PeopleView } from "./people-view";
+
+export const metadata: Metadata = { title: "People" };
 
 export default async function PeoplePage() {
   const admin = await requireAdmin();

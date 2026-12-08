@@ -9,11 +9,11 @@
   --bd: light-dark(#e4e4e7, #27272a);
   --bd2: light-dark(#d4d4d8, #3f3f46);
   --ink: light-dark(#09090b, #fafafa);
-  --mu: light-dark(#71717a, #a1a1aa);
+  --mu: light-dark(#6b6b74, #a1a1aa);
   --ac: light-dark(#2563eb, #60a5fa);
   --acs: light-dark(#eff6ff, #172554);
   --bad: light-dark(#dc2626, #f87171);
-  --ok: light-dark(#16a34a, #4ade80);
+  --ok: light-dark(#15803d, #4ade80);
   --oks: light-dark(#f0fdf4, #0f2417);
   --warn: light-dark(#b45309, #fbbf24);
   --warns: light-dark(#fffbeb, #2a1f0a);
@@ -196,8 +196,12 @@
     display: flex;
     gap: 20px;
     border-bottom: 1px solid var(--bd);
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
   .tabs button {
+    white-space: nowrap;
     padding: 0 0 9px;
     font-weight: 500;
     font-size: 14px;
@@ -602,7 +606,7 @@
   100% {
     transform: translateY(0);
   }
-  40% {
+  45% {
     transform: translateY(-3px);
   }
 }
@@ -612,7 +616,7 @@
   100% {
     transform: translateY(0);
   }
-  40% {
+  45% {
     transform: translateY(-1.5px);
   }
 }
@@ -622,8 +626,8 @@
   100% {
     opacity: 1;
   }
-  40% {
-    opacity: 0.4;
+  45% {
+    opacity: 0.6;
   }
 }
 

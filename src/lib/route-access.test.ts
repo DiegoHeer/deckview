@@ -12,6 +12,10 @@ describe("isPublicPath", () => {
     "/not-invited",
     "/_next/static/x.js",
     "/favicon.ico",
+    "/icon.svg",
+    "/apple-icon.png",
+    "/manifest.webmanifest",
+    "/opengraph-image",
   ])("lets %s through without a session", (path) => {
     expect(isPublicPath(path)).toBe(true);
   });

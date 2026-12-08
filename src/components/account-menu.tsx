@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { Avatar } from "./avatar";
+import { Icon } from "./icon";
 import { usePopupMenu } from "./use-popup-menu";
 
 export type MenuUser = {
@@ -55,6 +56,7 @@ export function AccountMenu({
               className="menu-item"
               onClick={() => setOpen(false)}
             >
+              <Icon name="users" />
               People
             </Link>
           )}
@@ -64,6 +66,7 @@ export function AccountMenu({
             className="menu-item"
             onClick={signOut}
           >
+            <Icon name="out" />
             Sign out
           </button>
         </div>

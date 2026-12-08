@@ -10,7 +10,8 @@ rename and delete them; the admin gives the decks of a removed person to someone
 You open decks in the viewer, and share a deck with people in DeckView: they can view it,
 or also upload versions. The owner can make a public link with a two-word name, a QR code,
 options and an expiry date. Visitors open it at `/s/<name>` without an account; the
-owner can ask for their email first, and allow downloads and older versions.
+owner can ask for their email first, and allow downloads and older versions. Controls
+have tooltips and work by keyboard, and the app fits a phone screen.
 
 ## Quickstart
 

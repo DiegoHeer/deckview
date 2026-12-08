@@ -218,6 +218,17 @@ test("a link to a deleted deck is not active", async () => {
   await expect(visitor.getByText("This link is not active")).toBeVisible();
 });
 
+test("an unknown name shows the not-found page", async () => {
+  const res = await visitor.goto("/s/no-such-link");
+  expect(res?.status()).toBe(404);
+  await expect(
+    visitor.getByRole("heading", { level: 1, name: "Page not found" }),
+  ).toBeVisible();
+  await expect(
+    visitor.getByRole("link", { name: "Back to your workspace" }),
+  ).toHaveCount(0);
+});
+
 test("the team viewer is unchanged", async () => {
   await owner.goto(`/decks/${deckId}`);
   await expect(
