@@ -12,7 +12,7 @@ export type PublicPage =
   | { kind: "missing" }
   | { kind: "inactive"; reason: "revoked" | "expired" }
   | { kind: "gate"; title: string; ownerName: string | null }
-  | { kind: "view"; linkId: string; data: ViewerData };
+  | { kind: "view"; linkId: string; gated: boolean; data: ViewerData };
 
 export function loadPublicView(
   db: Db,
@@ -52,5 +52,5 @@ export function loadPublicView(
       publicBy: owner ?? "the owner",
     }),
   );
-  return { kind: "view", linkId: link.id, data };
+  return { kind: "view", linkId: link.id, gated: link.requireEmail, data };
 }

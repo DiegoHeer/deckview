@@ -11,9 +11,13 @@ export function downloadVersion(
   deckId: string,
   number: string,
 ): Response {
-  if (!/^\d+$/.test(number) || !deckAccess(db, deckId, userId)) {
-    return notFound();
-  }
+  if (!deckAccess(db, deckId, userId)) return notFound();
+  return sendVersion(db, deckId, number);
+}
+
+// Callers check access first: the user's share, or a public link.
+export function sendVersion(db: Db, deckId: string, number: string): Response {
+  if (!/^\d+$/.test(number)) return notFound();
   const version = listVersions(db, deckId).find(
     (v) => v.number === Number(number),
   );

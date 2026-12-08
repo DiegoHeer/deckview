@@ -80,6 +80,7 @@ describe("loadPublicView", () => {
     expect(page.kind).toBe("view");
     if (page.kind !== "view") return;
     expect(page.linkId).toBe(linkId);
+    expect(page.gated).toBe(false);
     expect(page.data).toMatchObject({
       access: "view",
       shown: 2,
