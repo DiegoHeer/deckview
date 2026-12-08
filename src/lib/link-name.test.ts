@@ -79,6 +79,16 @@ describe("generateLinkName", () => {
     expect(words).toHaveBeenCalledTimes(10);
   });
 
+  it("gives up when no free name turns up", () => {
+    expect(() =>
+      generateLinkName(
+        () => true,
+        () => "graceful-camel",
+        () => "42",
+      ),
+    ).toThrow("No free link name");
+  });
+
   it("tries other digits when those are taken too", () => {
     const taken = (name: string) =>
       !/\d/.test(name) || name === "graceful-camel-42";

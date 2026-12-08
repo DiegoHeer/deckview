@@ -69,6 +69,15 @@ describe("createLink", () => {
   });
 });
 
+describe("createLink when a name was taken in between", () => {
+  it("tries a new name", () => {
+    const first = createLink(db, newDeck("Other"));
+    const names = [first.name, "fresh-name"];
+    const link = createLink(db, deckId, () => names.shift() ?? "never");
+    expect(link.name).toBe("fresh-name");
+  });
+});
+
 describe("renameLink", () => {
   it("renames a link", () => {
     const link = createLink(db, deckId);

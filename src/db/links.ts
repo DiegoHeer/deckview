@@ -45,9 +45,25 @@ export function isLinkNameTaken(db: Db, name: string): boolean {
   return findLinkByName(db, name) !== undefined;
 }
 
-export function createLink(db: Db, deckId: string): PublicLink {
-  const name = generateLinkName((n) => isLinkNameTaken(db, n));
-  return db.insert(publicLink).values({ deckId, name }).returning().get();
+const CREATE_TRIES = 3;
+
+export function createLink(
+  db: Db,
+  deckId: string,
+  generate = () => generateLinkName((n) => isLinkNameTaken(db, n)),
+): PublicLink {
+  for (let i = 1; ; i++) {
+    try {
+      return db
+        .insert(publicLink)
+        .values({ deckId, name: generate() })
+        .returning()
+        .get();
+    } catch (e) {
+      // Another request took the same name between the check and the insert.
+      if (!isUniqueViolation(e) || i === CREATE_TRIES) throw e;
+    }
+  }
 }
 
 export function renameLink(db: Db, linkId: string, name: string): void {

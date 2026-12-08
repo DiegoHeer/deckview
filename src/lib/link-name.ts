@@ -5,6 +5,7 @@ const MIN = 3;
 const MAX = 40;
 const MAX_GENERATED = 20;
 const WORD_TRIES = 10;
+const DIGIT_TRIES = 200;
 
 // Runs while the owner types, so a trailing hyphen must survive.
 export function normaliseLinkName(input: string): string {
@@ -39,8 +40,9 @@ export function generateLinkName(
     if (!isTaken(name)) return name;
     base = name;
   }
-  for (;;) {
+  for (let i = 0; i < DIGIT_TRIES; i++) {
     const name = `${base}-${digits()}`;
     if (!isTaken(name)) return name;
   }
+  throw new Error("No free link name");
 }

@@ -90,11 +90,18 @@ export function checkLinkName(
 
 function apply(db: Db, deckId: string, change: LinkChange, now: number) {
   if (change.kind === "create") {
-    if (deckLink(db, deckId)) {
-      throw new LinkRefusal("This deck has a public link already.");
-    }
-    createLink(db, deckId);
-    return "Public link created";
+    // One connection: the helpers below run inside this transaction, so a
+    // second create waits for the first and then sees its link.
+    return db.transaction(
+      () => {
+        if (deckLink(db, deckId)) {
+          throw new LinkRefusal("This deck has a public link already.");
+        }
+        createLink(db, deckId);
+        return "Public link created";
+      },
+      { behavior: "immediate" },
+    );
   }
   const link = deckLink(db, deckId);
   if (!link) throw new LinkError("not_found");
@@ -116,6 +123,9 @@ function apply(db: Db, deckId: string, change: LinkChange, now: number) {
 
 function toOptions(input: LinkOptionsInput, now: number): Partial<LinkOptions> {
   const { expiresAt, ...flags } = input;
+  if (Object.keys(input).length === 0) {
+    throw new LinkRefusal("Nothing to change.");
+  }
   if (expiresAt === undefined) return flags;
   if (expiresAt !== null && expiresAt <= now) {
     throw new LinkRefusal("Pick a date in the future.");

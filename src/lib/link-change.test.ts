@@ -126,6 +126,14 @@ describe("linkChange by the owner", () => {
     expect(deckLink(db, deckId)?.expiresAt).toBeNull();
   });
 
+  it("refuses an options change with nothing in it", () => {
+    change({ kind: "create" });
+    expect(change({ kind: "options", options: {} })).toEqual({
+      ok: false,
+      error: "Nothing to change.",
+    });
+  });
+
   it("revokes the link", async () => {
     change({ kind: "create" });
     expect(change({ kind: "revoke" })).toEqual({
