@@ -167,14 +167,20 @@ export function setThumbStamp(
     .run();
 }
 
-export function listUnstampedVersions(db: Db): ThumbOwner[] {
+// Only the newest version: the list shows no other, and a restored one heals on its next 409.
+export function listUnstampedCurrentVersions(db: Db): ThumbOwner[] {
   return db
-    .selectDistinct({
-      deckId: deckVersion.deckId,
-      filePath: deckVersion.filePath,
-    })
+    .select({ deckId: deckVersion.deckId, filePath: deckVersion.filePath })
     .from(deckVersion)
-    .where(isNull(deckVersion.thumbStamp))
+    .where(
+      and(
+        isNull(deckVersion.thumbStamp),
+        eq(
+          deckVersion.number,
+          sql`(select max(v.number) from deck_version v where v.deck_id = "deck_version"."deck_id")`,
+        ),
+      ),
+    )
     .all();
 }
 

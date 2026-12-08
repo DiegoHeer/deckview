@@ -3,8 +3,13 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db/client";
-import { createDeck, listWorkspace, setThumbStamp } from "@/db/decks";
-import { user } from "@/db/schema";
+import {
+  addVersion,
+  createDeck,
+  listWorkspace,
+  setThumbStamp,
+} from "@/db/decks";
+import { deckVersion, user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
 import { findThumbnail, saveThumbnail } from "./files";
 import { fillThumbStamps } from "./stamps";
@@ -78,6 +83,27 @@ describe("fillThumbStamps", () => {
     fillThumbStamps(db);
 
     expect(stampsByTitle().Set).toBe(5);
+  });
+
+  it("only checks the newest version of each deck", () => {
+    const v1 = newDeck("Deck");
+    savePicture(v1.filePath);
+    addVersion(db, v1.deckId, "owner", {
+      originalName: "pitch.html",
+      kind: "html",
+      sizeBytes: 1,
+      sha256: "sha-2",
+    });
+
+    fillThumbStamps(db);
+
+    const stamps = db
+      .select({ stamp: deckVersion.thumbStamp })
+      .from(deckVersion)
+      .orderBy(deckVersion.number)
+      .all()
+      .map((row) => row.stamp);
+    expect(stamps).toEqual([null, null]);
   });
 
   it("skips a folder that cannot be read, others still stamped", () => {
