@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { and, desc, eq, isNull, max, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import { deckVersionDir } from "@/lib/data-dir";
 import { DECK_KINDS, type DeckKind } from "@/lib/formats/registry";
 import { findThumbnail } from "@/lib/thumbnail/files";
@@ -11,6 +11,8 @@ import {
   deck,
   deckShare,
   deckVersion,
+  linkVisit,
+  publicLink,
   user,
 } from "./schema";
 
@@ -303,8 +305,19 @@ export function renameDeck(db: Db, deckId: string, title: string): void {
 }
 
 export function deleteDeck(db: Db, deckId: string): void {
-  const result = db.delete(deck).where(eq(deck.id, deckId)).run();
-  if (result.changes === 0) throw new DeckError("not_found");
+  db.transaction((tx) => {
+    const links = tx
+      .select({ id: publicLink.id })
+      .from(publicLink)
+      .where(eq(publicLink.deckId, deckId));
+    tx.delete(linkVisit).where(inArray(linkVisit.linkId, links)).run();
+    tx.update(publicLink)
+      .set({ revokedAt: new Date() })
+      .where(and(eq(publicLink.deckId, deckId), isNull(publicLink.revokedAt)))
+      .run();
+    const result = tx.delete(deck).where(eq(deck.id, deckId)).run();
+    if (result.changes === 0) throw new DeckError("not_found");
+  });
 }
 
 export function listOrphanedDecks(db: Db): OrphanDeck[] {

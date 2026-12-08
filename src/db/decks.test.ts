@@ -22,8 +22,15 @@ import {
   renameDeck,
   restoreVersion,
 } from "./decks";
-import { createLink, revokeLink, setLinkOptions } from "./links";
-import { deckShare, user } from "./schema";
+import {
+  createLink,
+  findLinkByName,
+  isLinkNameTaken,
+  recordVisit,
+  revokeLink,
+  setLinkOptions,
+} from "./links";
+import { deckShare, linkVisit, user } from "./schema";
 import { createTestDb } from "./test-db";
 
 let db: Db;
@@ -422,6 +429,24 @@ describe("deleteDeck", () => {
     expect(getDeck(db, deck.id)).toBeUndefined();
     expect(listVersions(db, deck.id)).toHaveLength(0);
     expect(listWorkspace(db, "viewer").sharedWithMe).toHaveLength(0);
+  });
+
+  it("keeps its public link, revoked, so the name is never reused", () => {
+    const deck = newDeck("owner");
+    const link = createLink(db, deck.id);
+    deleteDeck(db, deck.id);
+    const kept = findLinkByName(db, link.name);
+    expect(kept?.deckId).toBeNull();
+    expect(kept?.revokedAt).toBeInstanceOf(Date);
+    expect(isLinkNameTaken(db, link.name)).toBe(true);
+  });
+
+  it("removes the visits of its links, with the emails visitors gave", () => {
+    const deck = newDeck("owner");
+    const link = createLink(db, deck.id);
+    recordVisit(db, link.id, "guest@customer.com", null);
+    deleteDeck(db, deck.id);
+    expect(db.select().from(linkVisit).all()).toHaveLength(0);
   });
 
   it("throws not_found for a missing deck", () => {

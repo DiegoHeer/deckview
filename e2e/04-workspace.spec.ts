@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { ADMIN, signIn } from "./helpers";
+import { ADMIN, openAs } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -8,7 +8,7 @@ const card = (page: Page, title: string) =>
   page.getByRole("article", { name: title, exact: true });
 
 test.beforeEach(async ({ page }) => {
-  await signIn(page, ADMIN);
+  await openAs(page, ADMIN);
 });
 
 test("the decks from the API show as cards", async ({ page }) => {

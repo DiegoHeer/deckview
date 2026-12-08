@@ -1,6 +1,27 @@
-import { type Page, test } from "@playwright/test";
+import { type Cookie, type Page, test } from "@playwright/test";
 
 export const ADMIN = "admin@example.com";
+
+const sessions = new Map<string, Cookie[]>();
+
+// A sign-in per test trips the app's sign-in rate limit: reuse each user's session.
+export async function openAs(page: Page, email: string, path = "/") {
+  if (await resumeSession(page, email, path)) return;
+  await signIn(page, email, signInPathFor(path));
+  sessions.set(email, await page.context().cookies(page.url()));
+}
+
+async function resumeSession(page: Page, email: string, path: string) {
+  const cookies = sessions.get(email);
+  if (!cookies) return false;
+  await page.context().addCookies(cookies);
+  await page.goto(path);
+  const current = new URL(page.url());
+  return current.pathname === new URL(path, current).pathname;
+}
+
+const signInPathFor = (path: string) =>
+  path === "/" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(path)}`;
 
 export async function signIn(page: Page, email: string, from = "/sign-in") {
   const appOrigin = await startSignIn(page, from);

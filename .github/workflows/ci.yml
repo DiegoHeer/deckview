@@ -8,12 +8,15 @@ on:
 permissions:
   contents: read
 
+# PRs cancel stale runs. On main, :latest ends on the newest merge: a run still pending when a
+# newer merge lands is dropped, and its sha tag is never pushed.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  verify:
+  checks:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -30,7 +33,37 @@ jobs:
           pnpm db:generate
           test -z "$(git status --porcelain drizzle/)"
       - run: pnpm test
-      - run: docker build -t deckview:ci .
+
+  image:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          tags: deckview:ci
+          outputs: type=docker,dest=${{ runner.temp }}/image.tar
+          # Only publish writes the cache: PR caches would push main's out of the 10 GB limit.
+          cache-from: type=gha
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 7
+          compression-level: 0
+          overwrite: true
+
+  smoke:
+    needs: image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: image
+          path: ${{ runner.temp }}
+      - run: docker load -i "$RUNNER_TEMP/image.tar"
       - name: Start container with no env vars
         run: |
           docker run -d -p 3000:3000 --name sut deckview:ci
@@ -54,11 +87,37 @@ jobs:
           timeout 30 sh -c 'until curl -fsS localhost:3000/api/health; do sleep 1; done'
           [ "$(docker exec sut node -e "$SQL" "select count(*) from verification where id = 'ci-marker'")" = 1 ]
         env: *sql
-      - name: Start mock OIDC and a configured container
+      - name: Container logs
+        if: failure()
+        run: docker logs sut || true
+
+  e2e:
+    needs: image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start mock OIDC
+        run: docker run -d --name oidc -p 8080:8080 -e JSON_CONFIG="$(cat e2e/mock-oidc.json)" ghcr.io/navikt/mock-oauth2-server:7.0.2
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # No --with-deps: the apt step is slow and flaky, and the runner usually has the libraries.
+      - name: Install Chromium
+        run: |
+          pnpm exec playwright install --only-shell chromium
+          node -e 'require("@playwright/test").chromium.launch().then((b) => b.close())' \
+            || pnpm exec playwright install-deps chromium
+      - uses: actions/download-artifact@v8
+        with:
+          name: image
+          path: ${{ runner.temp }}
+      - run: docker load -i "$RUNNER_TEMP/image.tar"
+      - name: Start a configured container
         # Host network: the app and the browser both reach the issuer as localhost:8080.
         run: |
-          docker rm -f sut
-          docker run -d --name oidc -p 8080:8080 -e JSON_CONFIG="$(cat e2e/mock-oidc.json)" ghcr.io/navikt/mock-oauth2-server:7.0.2
           timeout 60 sh -c 'until curl -fsS localhost:8080/default/.well-known/openid-configuration >/dev/null; do sleep 1; done'
           docker run -d --name sut --network host \
             -e APP_URL=http://localhost:3000 -e AUTH_SECRET="$(openssl rand -hex 32)" \
@@ -66,7 +125,6 @@ jobs:
             -e OIDC_CLIENT_ID=deckview -e OIDC_CLIENT_SECRET=ci-secret \
             deckview:ci
           timeout 30 sh -c 'until curl -fsS localhost:3000/api/health; do sleep 1; done'
-      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
         env:
           BASE_URL: http://localhost:3000
@@ -85,9 +143,19 @@ jobs:
           docker logs sut || true
           docker logs oidc || true
 
+  # The one required check on main: it fails unless every PR job passed.
+  verify:
+    if: always() && github.event_name == 'pull_request'
+    needs: [checks, smoke, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - run: '[ "$RESULTS" = "success success success" ]'
+        env:
+          RESULTS: ${{ needs.checks.result }} ${{ needs.smoke.result }} ${{ needs.e2e.result }}
+
+  # main only takes up-to-date PRs that passed verify, so a push to main only builds and publishes.
   publish:
-    if: github.ref == 'refs/heads/main'
-    needs: verify
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: read

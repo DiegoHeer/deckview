@@ -25,9 +25,9 @@ export function loadPublicView(
   },
 ): PublicPage {
   const link = findLinkByName(db, name);
-  const deck = link && getDeck(db, link.deckId);
-  if (!link || !deck) return { kind: "missing" };
-  if (!isLinkActive(link, opts.now)) {
+  if (!link) return { kind: "missing" };
+  const deck = link.deckId ? getDeck(db, link.deckId) : undefined;
+  if (!deck || !isLinkActive(link, opts.now)) {
     return { kind: "inactive", reason: link.revokedAt ? "revoked" : "expired" };
   }
 
