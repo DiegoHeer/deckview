@@ -109,6 +109,16 @@ test("pages have one main heading and a main landmark", async ({ browser }) => {
   await guest.context().close();
 });
 
+test("an unknown page shows the not-found page", async () => {
+  const res = await page.goto(`/decks/nope`);
+  expect(res?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Page not found" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Back to your workspace" }).click();
+  await page.waitForURL((url) => url.pathname === "/");
+});
+
 test("no element keeps a native title tooltip", async () => {
   await page.goto(`/decks/${deckId}`);
   await expect(
