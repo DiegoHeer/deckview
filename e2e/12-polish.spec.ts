@@ -119,6 +119,25 @@ test("an unknown page shows the not-found page", async () => {
   await page.waitForURL((url) => url.pathname === "/");
 });
 
+test("an empty workspace offers Upload deck", async ({ browser }) => {
+  const email = "empty-polish@example.com";
+  await page.goto("/people");
+  await page.getByLabel("Email to invite").fill(email);
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText(`Invite sent to ${email}`);
+
+  const fresh = await (await browser.newContext()).newPage();
+  await signIn(fresh, email);
+  await expect(fresh.getByText("Nothing here yet")).toBeVisible();
+  const chooser = fresh.waitForEvent("filechooser");
+  await fresh
+    .getByRole("tabpanel")
+    .getByRole("button", { name: "Upload deck" })
+    .click();
+  await chooser;
+  await fresh.context().close();
+});
+
 test("no element keeps a native title tooltip", async () => {
   await page.goto(`/decks/${deckId}`);
   await expect(

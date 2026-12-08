@@ -24,6 +24,7 @@ import { normaliseEmail } from "@/lib/email";
 import type { ActionResult } from "@/lib/people-messages";
 import { nextIndex } from "@/lib/roving";
 import type { ShareView } from "@/lib/share-change";
+import { listHint, searchHint } from "@/lib/share-hints";
 import { PublicLinkPanel } from "./public-link-panel";
 
 const MAX_OPTIONS = 6;
@@ -165,6 +166,11 @@ export function ShareDialog({
                     Owner
                   </span>
                 </PersonRow>
+                {listHint(view) && (
+                  <li className="py-2.5 text-[13px] text-mu">
+                    {listHint(view)}
+                  </li>
+                )}
                 {view.shares.map((share) => (
                   <PersonRow key={share.userId} person={share}>
                     <AccessSelect
@@ -210,6 +216,7 @@ function AddPeople({
   const [active, setActive] = useState(-1);
   const matches = matchCandidates(view.candidates, query);
   const newEmail = unknownEmail(view, query);
+  const hint = searchHint(view, query, matches.length);
   const listId = useId();
   const optionId = (i: number) => `${listId}-${i}`;
   const clear = () => type("");
@@ -295,6 +302,7 @@ function AddPeople({
             Not in DeckView yet. Ask an admin to invite them.
           </p>
         ))}
+      {hint && <p className="text-[13px] text-mu">{hint}</p>}
     </div>
   );
 }

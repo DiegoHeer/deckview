@@ -62,6 +62,11 @@ test("the owner sees the share dialog", async () => {
   ).toBeVisible();
   await expect(dialog.getByText(ADMIN, { exact: true })).toBeVisible();
   await expect(dialog.getByText("Owner", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Not shared with anyone yet")).toBeVisible();
+  await dialog.getByLabel("Add people").fill("zzz");
+  await expect(
+    dialog.getByText("No one found. Type a full email to invite."),
+  ).toBeVisible();
 });
 
 test("the owner shares with a person, who can view only", async () => {
@@ -180,6 +185,10 @@ test("a member cannot invite a new email", async ({ page }) => {
   await openAs(page, MEMBER);
   await upload(page, "Member deck.html");
   const dialog = await openShare(page, "Member deck");
+  await dialog.getByLabel("Add people").fill("zzz");
+  await expect(
+    dialog.getByText("No one found.", { exact: true }),
+  ).toBeVisible();
   await dialog.getByLabel("Add people").fill("nobody@example.com");
   await expect(
     dialog.getByText("Not in DeckView yet. Ask an admin to invite them."),
