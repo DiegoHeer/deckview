@@ -4,9 +4,12 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { passGateAction } from "./actions";
 
-export function GateForm({ name }: { name: string }) {
+export type GateAsk = { email: boolean; password: boolean };
+
+export function GateForm({ name, ask }: { name: string; ask: GateAsk }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -14,28 +17,47 @@ export function GateForm({ name }: { name: string }) {
     e.preventDefault();
     startTransition(async () => {
       try {
-        const result = await passGateAction(name, { email });
-        if (!result.ok) return setError(result.error);
-        router.refresh();
+        const result = await passGateAction(name, { email, password });
+        if (result.ok) return router.refresh();
+        setError(result.error);
+        setPassword("");
       } catch {
         setError("Something went wrong. Try again.");
       }
     });
   };
 
+  const errorProps = {
+    "aria-invalid": error !== null,
+    "aria-describedby": error ? "gate-error" : undefined,
+  };
+
   return (
     <form noValidate onSubmit={submit} className="flex w-full flex-col gap-2.5">
-      <input
-        type="email"
-        className="inp"
-        placeholder="you@company.com"
-        aria-label="Your email"
-        aria-invalid={error !== null}
-        aria-describedby={error ? "gate-error" : undefined}
-        autoComplete="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
+      {ask.email && (
+        <input
+          type="email"
+          className="inp"
+          placeholder="you@company.com"
+          aria-label="Your email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          {...errorProps}
+        />
+      )}
+      {ask.password && (
+        <input
+          type="password"
+          className="inp"
+          placeholder="Password"
+          aria-label="Password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          {...errorProps}
+        />
+      )}
       {error && (
         <small id="gate-error" role="alert" className="text-[13px] text-bad">
           {error}
