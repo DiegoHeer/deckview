@@ -91,8 +91,10 @@ process in the same container, started next to the server. A failed send is trie
 1, 5 and 30 minutes, then marked failed and logged. A missing or wrong SMTP var never stops
 the app: it logs `Email is off …` at start and sends nothing.
 
-Invites (Users page and onboarding) send the new person a sign-in link. "Copy sign-in link"
-stays, as a fallback when an email bounces.
+Invites (Users page and onboarding) send the new person a sign-in link. Sharing a deck emails
+the person: a link to the deck, or a sign-in link when the share also invites them. Changing
+the access of an existing share sends nothing. "Copy sign-in link" stays, as a fallback when
+an email bounces.
 
 Link analytics can alert a deck owner when one of their public links is opened on a new
 device (`notifyLinkOpened` in `src/lib/mail/`; at most one email per link every 15 minutes).
