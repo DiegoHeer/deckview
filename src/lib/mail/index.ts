@@ -5,6 +5,7 @@ import { deck, publicLink, user } from "@/db/schema";
 import { readAuthEnv } from "@/lib/env";
 import { mailEnabled } from "./config";
 import { enqueueEmail } from "./queue";
+import { inviteEmail } from "./templates/invite";
 import { linkOpenedEmail } from "./templates/link-opened";
 
 const ALERT_GAP_MS = 15 * 60_000;
@@ -26,8 +27,7 @@ export function queueLinkOpened(
   input: LinkOpened,
   now = new Date(),
 ): boolean {
-  if (!mailEnabled()) return false;
-  try {
+  return neverThrow("link-opened", () => {
     const found = openedLink(db, input.linkId);
     if (!found) return false;
     const since = new Date(now.getTime() - ALERT_GAP_MS);
@@ -36,7 +36,7 @@ export function queueLinkOpened(
       deckTitle: found.deckTitle,
       linkName: found.label || found.name,
       viewerEmail: input.viewerEmail,
-      deckUrl: `${readAuthEnv().appUrl}/decks/${found.deckId}`,
+      deckUrl: `${appUrl()}/decks/${found.deckId}`,
     });
     return enqueueEmail(
       db,
@@ -48,10 +48,35 @@ export function queueLinkOpened(
       },
       now,
     );
+  });
+}
+
+export function emailInvite(
+  db: Db,
+  input: { to: string; inviterName: string },
+): boolean {
+  return neverThrow("invite", () => {
+    const email = inviteEmail({
+      inviterName: input.inviterName,
+      signInUrl: `${appUrl()}/sign-in`,
+    });
+    return enqueueEmail(db, { kind: "invite", to: input.to, ...email });
+  });
+}
+
+// An email must never fail the action that caused it.
+function neverThrow(label: string, queue: () => boolean): boolean {
+  if (!mailEnabled()) return false;
+  try {
+    return queue();
   } catch (e) {
-    console.error("Could not queue the link-opened email:", e);
+    console.error(`Could not queue the ${label} email:`, e);
     return false;
   }
+}
+
+function appUrl(): string {
+  return readAuthEnv().appUrl;
 }
 
 function openedLink(db: Db, linkId: string) {
