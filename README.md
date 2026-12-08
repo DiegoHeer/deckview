@@ -78,6 +78,21 @@ has both.
 | `PORT`                                  | no       | Default `3000`                                                                    |
 | `OFFICE2PDF_BIN`                        | no       | PowerPoint converter, default `office2pdf` (found on `PATH`)                      |
 | `OFFICE2PDF_FONTS`                      | no       | Font folder for the converter, default `/usr/share/fonts/truetype/crosextra`      |
+| `SMTP_HOST`                             | no       | SMTP server; email is on only when this is set (see [Email](#email))              |
+| `SMTP_PORT`                             | no       | Default `587` (STARTTLS); `465` means implicit TLS                                |
+| `SMTP_USER` / `SMTP_PASSWORD`           | no       | SMTP login; a user needs a password                                               |
+| `SMTP_FROM`                             | no       | Sender, e.g. `DeckView <deckview@example.com>`; required with `SMTP_HOST`         |
+
+## Email
+
+Email is optional. Without `SMTP_HOST`, DeckView sends nothing and works as before. With it,
+the app writes each email to the `email_outbox` table, and a mail worker sends it: a second
+process in the same container, started next to the server. A failed send is tried again after
+1, 5 and 30 minutes, then marked failed and logged. A missing or wrong SMTP var never stops
+the app: it logs `Email is off …` at start and sends nothing.
+
+Link analytics can alert a deck owner when one of their public links is opened on a new
+device (`notifyLinkOpened` in `src/lib/mail/`; at most one email per link every 15 minutes).
 
 ## Uploads
 
