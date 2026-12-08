@@ -8,15 +8,18 @@ const MAX_DOTS = 20;
 
 export function ViewerFooter({
   slide,
+  bounded,
   onNav,
 }: {
   slide: SlideInfo | null;
+  // Only a PDF knows its ends: a site deck can still have steps on its last slide.
+  bounded: boolean;
   onNav: (dir: "next" | "prev") => void;
 }) {
   const count = slide?.count;
   const index = slide?.index ?? 0;
-  const atFirst = count !== undefined && index === 0;
-  const atLast = count !== undefined && index >= count - 1;
+  const atFirst = bounded && index === 0;
+  const atLast = bounded && count !== undefined && index >= count - 1;
 
   return (
     <footer className="vfoot">
@@ -26,8 +29,8 @@ export function ViewerFooter({
         aria-label="Previous slide"
         data-tip="Previous slide"
         data-k="←"
-        disabled={atFirst}
-        onClick={() => onNav("prev")}
+        aria-disabled={atFirst}
+        onClick={() => !atFirst && onNav("prev")}
       >
         <Icon name="l" />
       </button>
@@ -52,8 +55,8 @@ export function ViewerFooter({
         aria-label="Next slide"
         data-tip="Next slide"
         data-k="→"
-        disabled={atLast}
-        onClick={() => onNav("next")}
+        aria-disabled={atLast}
+        onClick={() => !atLast && onNav("next")}
       >
         <Icon name="r" />
       </button>

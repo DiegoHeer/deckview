@@ -28,7 +28,7 @@ export function VersionMenu({
         ref={menu.trigger}
         type="button"
         className="chip chip-cur cursor-pointer"
-        aria-label={`Version ${shown}, switch version`}
+        aria-label={`v${shown}, switch version`}
         aria-haspopup="menu"
         aria-expanded={menu.open}
         data-tip="Switch to an older version"

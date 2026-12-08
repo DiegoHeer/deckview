@@ -79,7 +79,7 @@ test("a visitor opens the newest version", async () => {
     visitor.getByRole("link", { name: "Back to workspace" }),
   ).toHaveCount(0);
   await expect(
-    visitor.getByRole("button", { name: "Version 2, switch version" }),
+    visitor.getByRole("button", { name: "v2, switch version" }),
   ).toHaveCount(0);
   await expect(visitor.getByRole("link", { name: "Download" })).toHaveCount(0);
   await expect(

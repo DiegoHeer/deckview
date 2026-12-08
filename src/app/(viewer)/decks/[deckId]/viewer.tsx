@@ -191,7 +191,9 @@ export function Viewer({ data }: { data: ViewerData }) {
           </div>
         )}
       </main>
-      {stage.src && <ViewerFooter slide={shownSlide} onNav={nav} />}
+      {stage.src && (
+        <ViewerFooter slide={shownSlide} bounded={isPdf} onNav={nav} />
+      )}
     </div>
   );
 }
