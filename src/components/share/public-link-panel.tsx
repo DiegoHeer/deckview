@@ -13,6 +13,7 @@ import {
 import { Icon } from "@/components/icon";
 import { copyText } from "@/components/share/copy-text";
 import { Switch } from "@/components/share/option-switch";
+import { PasswordOption } from "@/components/share/password-option";
 import { useNotify } from "@/components/toast";
 import type { ActionResult } from "@/lib/action-result";
 import { deckErrorMessage } from "@/lib/deck-messages";
@@ -110,6 +111,12 @@ export function PublicLinkPanel({ deckId }: { deckId: string }) {
           on={link.requireEmail}
           disabled={pending}
           onChange={(requireEmail) => setOptions({ requireEmail })}
+        />
+        <PasswordOption
+          deckId={deckId}
+          setAt={link.passwordSetAt}
+          disabled={pending}
+          run={run}
         />
         <Switch
           label="Allow download"

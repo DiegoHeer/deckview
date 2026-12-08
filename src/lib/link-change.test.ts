@@ -11,6 +11,7 @@ import {
   linkChange,
   linkView,
 } from "./link-change";
+import { verifyPassword } from "./link-password";
 import type { ShareActor } from "./share-change";
 
 let db: Db;
@@ -57,6 +58,8 @@ describe("linkChange for a non-owner", () => {
       { kind: "rename", name: "kve-pitch" },
       { kind: "options", options: { allowDownload: true } },
       { kind: "revoke" },
+      { kind: "password", password: "secret1" },
+      { kind: "password", password: null },
     ];
     for (const c of changes) {
       expect(change(c, viewer)).toEqual({
@@ -144,6 +147,41 @@ describe("linkChange by the owner", () => {
   });
 });
 
+describe("linkChange for the password", () => {
+  beforeEach(() => change({ kind: "create" }));
+
+  it("saves a hash that verifies, never the password", () => {
+    expect(change({ kind: "password", password: "secret1" })).toEqual({
+      ok: true,
+      message: "Password saved",
+    });
+    const link = deckLink(db, deckId);
+    expect(link?.passwordSetAt?.getTime()).toBe(NOW);
+    expect(link?.passwordHash).not.toContain("secret1");
+    expect(verifyPassword("secret1", link?.passwordHash ?? "")).toBe(true);
+  });
+
+  it("refuses a short password", () => {
+    expect(change({ kind: "password", password: "12345" })).toEqual({
+      ok: false,
+      error: "Use at least 6 characters.",
+    });
+    expect(deckLink(db, deckId)?.passwordHash).toBeNull();
+  });
+
+  it("removes the password", () => {
+    change({ kind: "password", password: "secret1" });
+    expect(change({ kind: "password", password: null })).toEqual({
+      ok: true,
+      message: "Password removed",
+    });
+    expect(deckLink(db, deckId)).toMatchObject({
+      passwordHash: null,
+      passwordSetAt: null,
+    });
+  });
+});
+
 describe("linkView", () => {
   it("gives the owner the URL, a QR code and the options", async () => {
     change({ kind: "create" });
@@ -158,6 +196,17 @@ describe("linkView", () => {
       expiresAt: null,
     });
     expect(view?.link?.qrSvg.startsWith("<svg")).toBe(true);
+  });
+
+  it("says when the password was set, and never sends the hash", async () => {
+    change({ kind: "create" });
+    expect((await linkView(db, owner, deckId, APP_URL))?.link).toMatchObject({
+      passwordSetAt: null,
+    });
+    change({ kind: "password", password: "secret1" });
+    const link = (await linkView(db, owner, deckId, APP_URL))?.link;
+    expect(link?.passwordSetAt).toBe(NOW);
+    expect(JSON.stringify(link)).not.toContain("scrypt");
   });
 });
 
