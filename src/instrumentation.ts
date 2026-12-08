@@ -5,6 +5,7 @@ export async function register(): Promise<void> {
   const { missingAuthEnv } = await import("./lib/env");
   const { clearStaging } = await import("./lib/upload/store");
   const { fillThumbStamps } = await import("./lib/thumbnail/stamps");
+  const { smtpEnvIssues } = await import("./lib/mail/config");
   migrateDb(getDb());
   clearStaging();
   fillThumbStamps(getDb());
@@ -12,6 +13,12 @@ export async function register(): Promise<void> {
   if (missing.length > 0) {
     console.error(
       `DeckView is not configured. Missing or invalid: ${missing.join(", ")}`,
+    );
+  }
+  const smtpIssues = smtpEnvIssues();
+  if (smtpIssues.length > 0) {
+    console.error(
+      `Email is off. SMTP is not configured right. Missing or invalid: ${smtpIssues.join(", ")}`,
     );
   }
 }

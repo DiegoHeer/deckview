@@ -11,9 +11,9 @@ export type AuthEnv = {
   providerName: string;
 };
 
-type EnvVars = Record<string, string | undefined>;
+export type EnvVars = Record<string, string | undefined>;
 
-const optional = <T extends z.ZodType>(schema: T) =>
+export const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess(
     (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
     schema.optional(),
