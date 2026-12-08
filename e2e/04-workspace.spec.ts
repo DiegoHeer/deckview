@@ -31,6 +31,26 @@ test("Upload deck adds a new card", async ({ page }) => {
   await expect(card(page, "Hiring plan")).toContainText("v1");
 });
 
+test("a file dragged over a card is named in the drop message", async ({
+  page,
+}) => {
+  const dataTransfer = await page.evaluateHandle(() => {
+    const dt = new DataTransfer();
+    dt.items.add(
+      new File(["<h1>v2</h1>"], "hiring.html", { type: "text/html" }),
+    );
+    return dt;
+  });
+  const target = card(page, "Hiring plan");
+  const message = page.getByText("Drop on “Hiring plan” to add v2");
+  // Before hydration the events are lost; a browser keeps firing dragover, so repeat it.
+  await expect(async () => {
+    await target.dispatchEvent("dragenter", { dataTransfer });
+    await target.dispatchEvent("dragover", { dataTransfer });
+    await expect(message).toBeVisible({ timeout: 500 });
+  }).toPass();
+});
+
 test("a file dropped on a card becomes its next version", async ({ page }) => {
   const dataTransfer = await page.evaluateHandle(() => {
     const dt = new DataTransfer();
