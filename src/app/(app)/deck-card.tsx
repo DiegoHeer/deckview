@@ -60,7 +60,7 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
             type="button"
             className="ib size-[30px] shadow-pop"
             aria-label="Upload new version"
-            title="Upload a new version (or drop a file on the card)"
+            data-tip="Upload a new version (or drop a file on the card)"
             onClick={() =>
               pick({ deckId: deck.id, title: deck.title, nextVersion })
             }
@@ -104,7 +104,7 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
             {deck.isPublic && (
               <span
                 className="chip gap-1 border border-bd text-ok"
-                title="Anyone with the public link can view"
+                data-tip="Anyone with the public link can view"
               >
                 <Icon name="globe" size={13} />
                 Public
@@ -113,7 +113,7 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
             {deck.shareCount > 0 && (
               <span
                 className="chip gap-1 border border-bd text-mu"
-                title={`Shared with ${deck.shareCount} ${deck.shareCount === 1 ? "person" : "people"}`}
+                data-tip={`Shared with ${deck.shareCount} ${deck.shareCount === 1 ? "person" : "people"}`}
               >
                 <Icon name="users" size={13} />
                 {deck.shareCount}
@@ -121,7 +121,7 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
             )}
             <span
               className="chip chip-cur"
-              title="Current version. Links always show this one"
+              data-tip="Current version. Links always show this one"
             >
               v{deck.version}
             </span>

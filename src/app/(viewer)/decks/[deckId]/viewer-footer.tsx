@@ -8,13 +8,18 @@ const MAX_DOTS = 20;
 
 export function ViewerFooter({
   slide,
+  bounded,
   onNav,
 }: {
   slide: SlideInfo | null;
+  // Only a PDF knows its ends: a site deck can still have steps on its last slide.
+  bounded: boolean;
   onNav: (dir: "next" | "prev") => void;
 }) {
   const count = slide?.count;
   const index = slide?.index ?? 0;
+  const atFirst = bounded && index === 0;
+  const atLast = bounded && count !== undefined && index >= count - 1;
 
   return (
     <footer className="vfoot">
@@ -22,18 +27,20 @@ export function ViewerFooter({
         type="button"
         className="ib"
         aria-label="Previous slide"
-        title="Previous slide (←)"
-        onClick={() => onNav("prev")}
+        data-tip="Previous slide"
+        data-k="←"
+        aria-disabled={atFirst}
+        onClick={() => !atFirst && onNav("prev")}
       >
         <Icon name="l" />
       </button>
       {count !== undefined && count > 0 && (
         <>
-          <span className="vcount">
+          <span className="vcount" aria-live="polite">
             {index + 1} / {count}
           </span>
           {count <= MAX_DOTS && (
-            <span className="vdots" title="Where you are in the deck">
+            <span className="vdots" data-tip="Where you are in the deck">
               {Array.from({ length: count }, (_, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: dots have no identity
                 <i key={i} className={i === index ? "on" : undefined} />
@@ -46,8 +53,10 @@ export function ViewerFooter({
         type="button"
         className="ib"
         aria-label="Next slide"
-        title="Next slide (→)"
-        onClick={() => onNav("next")}
+        data-tip="Next slide"
+        data-k="→"
+        aria-disabled={atLast}
+        onClick={() => !atLast && onNav("next")}
       >
         <Icon name="r" />
       </button>

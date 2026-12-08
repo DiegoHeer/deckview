@@ -52,7 +52,8 @@ export function HeaderSearch() {
         className="inp pr-11 pl-8 text-sm"
         placeholder="Search decks"
         aria-label="Search decks"
-        title="Search by deck name"
+        data-tip="Search by deck name"
+        data-k="⌘K"
         value={value}
         onChange={(e) => type(e.target.value)}
       />

@@ -37,7 +37,7 @@ export function GateForm({ name }: { name: string }) {
         onChange={(e) => setEmail(e.target.value)}
       />
       {error && (
-        <small id="gate-error" className="text-[13px] text-bad">
+        <small id="gate-error" role="alert" className="text-[13px] text-bad">
           {error}
         </small>
       )}

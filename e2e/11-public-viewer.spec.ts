@@ -78,7 +78,9 @@ test("a visitor opens the newest version", async () => {
   await expect(
     visitor.getByRole("link", { name: "Back to workspace" }),
   ).toHaveCount(0);
-  await expect(visitor.getByRole("button", { name: "v2 ▾" })).toHaveCount(0);
+  await expect(
+    visitor.getByRole("button", { name: "v2, switch version" }),
+  ).toHaveCount(0);
   await expect(visitor.getByRole("link", { name: "Download" })).toHaveCount(0);
   await expect(
     visitor.frameLocator("iframe").getByRole("heading", { name: "v2" }),
@@ -120,7 +122,9 @@ test("the email gate", async () => {
   const email = visitor.getByLabel("Your email");
   await email.fill("nope");
   await visitor.getByRole("button", { name: "View deck" }).click();
-  await expect(visitor.getByText("Enter a full email address.")).toBeVisible();
+  await expect(
+    visitor.getByText("Enter a full email address."),
+  ).toHaveAttribute("role", "alert");
 
   await email.fill("guest@customer.com");
   await visitor.getByRole("button", { name: "View deck" }).click();

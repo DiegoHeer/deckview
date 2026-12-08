@@ -146,7 +146,7 @@ export function PublicLinkPanel({ deckId }: { deckId: string }) {
         <button
           type="button"
           className="btn btn-ghost text-bad"
-          title="Turn the link off. It stops working right away"
+          data-tip="Turn the link off. It stops working right away"
           disabled={pending}
           onClick={() => run(() => revokeLinkAction(deckId))}
         >
@@ -221,14 +221,14 @@ function LinkAddress({ link }: { link: PublicLinkInfo }) {
       <div
         role="img"
         aria-label="QR code"
-        title="Scan with a phone camera to open the deck"
+        data-tip="Scan with a phone camera to open the deck"
         className="size-[88px] flex-none rounded-md border border-bd bg-white p-[5px] [&>svg]:size-full"
         // The SVG is made on the server from our own URL.
         // biome-ignore lint/security/noDangerouslySetInnerHtml: trusted server output
         dangerouslySetInnerHTML={{ __html: link.qrSvg }}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex h-9 overflow-hidden rounded-md border border-bd">
+        <div className="flex h-9 overflow-hidden rounded-md border border-bd has-[input:focus-visible]:border-ac has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-ac/20">
           <input
             readOnly
             aria-label="Link address"
@@ -239,7 +239,7 @@ function LinkAddress({ link }: { link: PublicLinkInfo }) {
           <button
             type="button"
             className="flex items-center gap-1.5 border-l border-bd bg-sf2 px-3 text-[13px] font-medium"
-            title="Copy the link to paste anywhere"
+            data-tip="Copy the link to paste anywhere"
             onClick={copy}
           >
             <Icon name="copy" size={14} />

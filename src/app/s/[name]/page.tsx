@@ -51,7 +51,7 @@ export default async function PublicLinkPage({
     return (
       <AuthCard centered>
         <Logo size={40} />
-        <h2>{page.title}</h2>
+        <h1>{page.title}</h1>
         <p>
           Shared by {page.ownerName ?? "the owner"}. Enter your email to view.
         </p>
@@ -86,7 +86,7 @@ function Inactive({ reason }: { reason: "revoked" | "expired" }) {
   return (
     <AuthCard centered>
       <Logo size={40} />
-      <h2>This link is not active</h2>
+      <h1>This link is not active</h1>
       <p>
         {reason === "revoked"
           ? "The owner turned this link off. Ask them for a new one."

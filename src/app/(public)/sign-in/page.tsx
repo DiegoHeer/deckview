@@ -19,7 +19,7 @@ export default async function SignInPage({
   return (
     <AuthCard>
       <Logo size={44} />
-      <h2>Sign in to DeckView</h2>
+      <h1>Sign in to DeckView</h1>
       <p>Use your company account.</p>
       <SignInButton
         providerName={readAuthEnv().providerName}

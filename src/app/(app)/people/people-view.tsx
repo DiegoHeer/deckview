@@ -91,6 +91,8 @@ function InviteForm({ onInvited }: { onInvited: (message: string) => void }) {
           aria-label="Email to invite"
           placeholder="name@company.com"
           className={`inp ${error ? "inp-error" : ""}`}
+          aria-invalid={error !== null}
+          aria-describedby={error ? "invite-error" : undefined}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
@@ -103,7 +105,11 @@ function InviteForm({ onInvited }: { onInvited: (message: string) => void }) {
           Invite
         </button>
       </div>
-      {error && <p className="text-[13px] text-bad">{error}</p>}
+      {error && (
+        <p id="invite-error" role="alert" className="text-[13px] text-bad">
+          {error}
+        </p>
+      )}
     </form>
   );
 }
@@ -142,7 +148,7 @@ function PersonRow({
       <span>
         <span
           className={`chip ${active ? "bg-oks text-ok" : "bg-warns text-warn"}`}
-          title={active ? "Has signed in" : "Invite sent, not signed in yet"}
+          data-tip={active ? "Has signed in" : "Invite sent, not signed in yet"}
         >
           {active ? "Active" : "Invited"}
         </span>
@@ -207,7 +213,7 @@ function RowMenu({
         ref={trigger}
         type="button"
         aria-label={`More for ${who}`}
-        title="Change role, copy sign-in link or remove"
+        data-tip="Change role, copy sign-in link or remove"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="grid size-[34px] cursor-pointer place-items-center rounded-md hover:bg-sf2"

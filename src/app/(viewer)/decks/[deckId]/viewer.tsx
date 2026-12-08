@@ -121,7 +121,7 @@ export function Viewer({ data }: { data: ViewerData }) {
             href="/"
             className="ib"
             aria-label="Back to workspace"
-            title="Back to your workspace"
+            data-tip="Back to your workspace"
           >
             <Icon name="back" />
           </Link>
@@ -142,7 +142,7 @@ export function Viewer({ data }: { data: ViewerData }) {
             href={download}
             className="ib hide-sm"
             aria-label="Download"
-            title="Download this version"
+            data-tip="Download this version"
           >
             <Icon name="dl" />
           </a>
@@ -159,14 +159,15 @@ export function Viewer({ data }: { data: ViewerData }) {
           className="ib"
           aria-label="Full screen"
           aria-pressed={fs.on}
-          title="Full screen. Controls hide when you stop moving (F)"
+          data-tip="Full screen. Controls hide when you stop moving"
+          data-k="F"
           onClick={fs.toggle}
         >
           <Icon name="full" />
         </button>
       </header>
       <OldVersionBanner data={data} />
-      <div className="stagewrap">
+      <main className="stagewrap">
         {stage.src && stage.show === "site" ? (
           <DeckStage
             key={data.shown}
@@ -189,8 +190,10 @@ export function Viewer({ data }: { data: ViewerData }) {
             <PptxNote download={download} />
           </div>
         )}
-      </div>
-      {stage.src && <ViewerFooter slide={shownSlide} onNav={nav} />}
+      </main>
+      {stage.src && (
+        <ViewerFooter slide={shownSlide} bounded={isPdf} onNav={nav} />
+      )}
     </div>
   );
 }

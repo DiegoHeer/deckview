@@ -15,7 +15,7 @@ export default async function OnboardingPage() {
     <AuthCard>
       <Steps done={1} />
       <Logo size={44} />
-      <h2>Welcome to DeckView</h2>
+      <h1>Welcome to DeckView</h1>
       <p>
         You are the first person here. Sign in with your company account to set
         up DeckView. You will become the admin.

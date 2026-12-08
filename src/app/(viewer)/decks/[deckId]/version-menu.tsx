@@ -28,12 +28,13 @@ export function VersionMenu({
         ref={menu.trigger}
         type="button"
         className="chip chip-cur cursor-pointer"
+        aria-label={`v${shown}, switch version`}
         aria-haspopup="menu"
         aria-expanded={menu.open}
-        title="Switch to an older version"
+        data-tip="Switch to an older version"
         onClick={() => menu.setOpen(!menu.open)}
       >
-        v{shown} ▾
+        v{shown} <span aria-hidden="true">▾</span>
       </button>
       {menu.open && (
         <div className="vpop" role="menu" aria-label="Versions">

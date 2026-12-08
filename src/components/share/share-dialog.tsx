@@ -1,7 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import {
   inviteAndShareAction,
   loadShare,
@@ -9,11 +16,13 @@ import {
   unshareDeckAction,
 } from "@/app/(app)/share-actions";
 import { Icon } from "@/components/icon";
+import { TabList, useTabs } from "@/components/tabs";
 import { useNotify } from "@/components/toast";
 import type { Candidate, ShareAccess, SharePerson } from "@/db/shares";
 import { deckErrorMessage } from "@/lib/deck-messages";
 import { normaliseEmail } from "@/lib/email";
 import type { ActionResult } from "@/lib/people-messages";
+import { nextIndex } from "@/lib/roving";
 import type { ShareView } from "@/lib/share-change";
 import { PublicLinkPanel } from "./public-link-panel";
 
@@ -37,6 +46,7 @@ export function ShareDialog({
   const [view, setView] = useState<ShareView | null>();
   const [invited, setInvited] = useState(false);
   const [tab, setTab] = useState<Tab>("people");
+  const tabs = useTabs(tab);
   const [pending, startTransition] = useTransition();
   const notify = useNotify();
   const router = useRouter();
@@ -86,77 +96,94 @@ export function ShareDialog({
           type="button"
           className="ib border-transparent"
           aria-label="Close"
+          data-tip="Close"
+          data-k="Esc"
           onClick={onClose}
         >
           <Icon name="x" />
         </button>
       </header>
       <div className="flex flex-col gap-3 px-5 py-4">
-        <div className="tabs" role="tablist" aria-label="Share by">
-          <TabButton current={tab} tab="people" onSelect={setTab}>
+        <TabList label="Share by">
+          <button
+            type="button"
+            {...tabs.tab("people")}
+            data-tip="Share with people who use DeckView"
+            onClick={() => setTab("people")}
+          >
             <Icon name="users" size={14} />
             People
-          </TabButton>
-          <TabButton current={tab} tab="link" onSelect={setTab}>
+          </button>
+          <button
+            type="button"
+            {...tabs.tab("link")}
+            data-tip="A read-only link for anyone, like a customer"
+            onClick={() => setTab("link")}
+          >
             <Icon name="globe" size={14} />
             Public link
-          </TabButton>
-        </div>
-        {tab === "link" && <PublicLinkPanel deckId={deckId} />}
-        {tab === "people" && view === undefined && (
-          <p className="text-mu">Loading…</p>
-        )}
-        {tab === "people" && view === null && (
-          <p>{deckErrorMessage("not_found")}</p>
-        )}
-        {tab === "people" && view && (
-          <>
-            <AddPeople
-              view={view}
-              disabled={pending}
-              onPick={(person, clear) =>
-                run(() => shareDeckAction(deckId, person.userId, "view"), clear)
-              }
-              onInvite={(email, clear) =>
-                run(
-                  () => inviteAndShareAction(deckId, email, "view"),
-                  () => {
-                    clear();
-                    setInvited(true);
-                  },
-                )
-              }
-            />
-            {invited && view.signInUrl && (
-              <SignInLinkLine url={view.signInUrl} />
-            )}
-            <ul className="flex flex-col">
-              <PersonRow person={view.owner} note="(you)">
-                <span
-                  className="chip border border-bd text-mu"
-                  title="Only the owner can share or delete"
-                >
-                  Owner
-                </span>
-              </PersonRow>
-              {view.shares.map((share) => (
-                <PersonRow key={share.userId} person={share}>
-                  <AccessSelect
-                    share={share}
-                    disabled={pending}
-                    onChange={(access) =>
-                      run(() =>
-                        access === "remove"
-                          ? unshareDeckAction(deckId, share.userId)
-                          : shareDeckAction(deckId, share.userId, access),
-                      )
-                    }
-                  />
+          </button>
+        </TabList>
+        <div {...tabs.panel} className="flex flex-col gap-3">
+          {tab === "link" && <PublicLinkPanel deckId={deckId} />}
+          {tab === "people" && view === undefined && (
+            <p className="text-mu">Loading…</p>
+          )}
+          {tab === "people" && view === null && (
+            <p>{deckErrorMessage("not_found")}</p>
+          )}
+          {tab === "people" && view && (
+            <>
+              <AddPeople
+                view={view}
+                disabled={pending}
+                onPick={(person, clear) =>
+                  run(
+                    () => shareDeckAction(deckId, person.userId, "view"),
+                    clear,
+                  )
+                }
+                onInvite={(email, clear) =>
+                  run(
+                    () => inviteAndShareAction(deckId, email, "view"),
+                    () => {
+                      clear();
+                      setInvited(true);
+                    },
+                  )
+                }
+              />
+              {invited && view.signInUrl && (
+                <SignInLinkLine url={view.signInUrl} />
+              )}
+              <ul className="flex flex-col">
+                <PersonRow person={view.owner} note="(you)">
+                  <span
+                    className="chip border border-bd text-mu"
+                    data-tip="Only the owner can share or delete"
+                  >
+                    Owner
+                  </span>
                 </PersonRow>
-              ))}
-            </ul>
-          </>
-        )}
+                {view.shares.map((share) => (
+                  <PersonRow key={share.userId} person={share}>
+                    <AccessSelect
+                      share={share}
+                      disabled={pending}
+                      onChange={(access) =>
+                        run(() =>
+                          access === "remove"
+                            ? unshareDeckAction(deckId, share.userId)
+                            : shareDeckAction(deckId, share.userId, access),
+                        )
+                      }
+                    />
+                  </PersonRow>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
       </div>
       <footer className="flex justify-end border-t border-bd px-5 py-3">
         <button type="button" className="btn btn-primary" onClick={onClose}>
@@ -164,34 +191,6 @@ export function ShareDialog({
         </button>
       </footer>
     </dialog>
-  );
-}
-
-function TabButton({
-  tab,
-  current,
-  onSelect,
-  children,
-}: {
-  tab: Tab;
-  current: Tab;
-  onSelect: (tab: Tab) => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={tab === current}
-      title={
-        tab === "people"
-          ? "Share with people who use DeckView"
-          : "A read-only link for anyone, like a customer"
-      }
-      onClick={() => onSelect(tab)}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -208,14 +207,35 @@ function AddPeople({
   onInvite: (email: string, clear: () => void) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [active, setActive] = useState(-1);
   const matches = matchCandidates(view.candidates, query);
   const newEmail = unknownEmail(view, query);
-  const clear = () => setQuery("");
+  const listId = useId();
+  const optionId = (i: number) => `${listId}-${i}`;
+  const clear = () => type("");
+
+  function type(next: string) {
+    setQuery(next);
+    setActive(-1);
+  }
 
   function submit() {
     if (disabled) return;
-    if (matches[0]) onPick(matches[0], clear);
+    const person = matches[active] ?? matches[0];
+    if (person) onPick(person, clear);
     else if (newEmail && view.canInvite) onInvite(newEmail, clear);
+  }
+
+  function onKey(e: React.KeyboardEvent) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      return submit();
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const next = nextIndex(active, matches.length, e.key);
+    if (next === null) return;
+    e.preventDefault();
+    setActive(next);
   }
 
   return (
@@ -226,31 +246,30 @@ function AddPeople({
         aria-label="Add people"
         role="combobox"
         aria-expanded={matches.length > 0}
-        aria-controls="share-options"
+        aria-controls={listId}
+        aria-activedescendant={matches[active] ? optionId(active) : undefined}
         value={query}
         readOnly={disabled}
         aria-disabled={disabled}
-        onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key !== "Enter") return;
-          e.preventDefault();
-          submit();
-        }}
+        onChange={(e) => type(e.target.value)}
+        onKeyDown={onKey}
       />
       {matches.length > 0 && (
         <div
-          id="share-options"
+          id={listId}
           role="listbox"
           aria-label="People"
           className="flex flex-col rounded-md border border-bd p-1"
         >
-          {matches.map((person) => (
+          {matches.map((person, i) => (
             <button
               key={person.userId}
+              id={optionId(i)}
               type="button"
               role="option"
-              aria-selected={false}
-              className="menu-item flex-col items-start gap-0"
+              aria-selected={i === active}
+              tabIndex={-1}
+              className="menu-item flex-col items-start gap-0 aria-selected:bg-sf2"
               onClick={() => !disabled && onPick(person, clear)}
             >
               <span>{displayName(person)}</span>
@@ -323,6 +342,7 @@ function AccessSelect({
     <select
       className="inp w-auto text-sm"
       aria-label={`Access for ${displayName(share)}`}
+      data-tip="View only, or also upload new versions"
       value={share.access}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value as ShareAccess | "remove")}

@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "@/components/logo";
+import { TabList, useTabs } from "@/components/tabs";
 import type { WorkspaceDeck } from "@/db/decks";
 import { typesText } from "@/lib/formats/registry";
 import {
@@ -33,35 +34,34 @@ export function Workspace({
   const [sort, setSort] = useState<Sort>("updated");
   const query = useSearchParams().get("q") ?? "";
   const decks = visibleDecks(tab === "mine" ? mine : shared, query, sort);
+  const tabs = useTabs(tab);
 
   return (
     <>
       <ThumbnailMaker decks={[...mine, ...shared]} />
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="tabs" role="tablist" aria-label="Decks">
-          <TabButton
-            tab="mine"
-            current={tab}
-            onSelect={setTab}
-            count={mine.length}
+        <TabList label="Decks">
+          <button
+            type="button"
+            {...tabs.tab("mine")}
+            onClick={() => setTab("mine")}
           >
-            Private and shared by me
-          </TabButton>
-          <TabButton
-            tab="shared"
-            current={tab}
-            onSelect={setTab}
-            count={shared.length}
+            Private and shared by me <Count n={mine.length} />
+          </button>
+          <button
+            type="button"
+            {...tabs.tab("shared")}
+            onClick={() => setTab("shared")}
           >
-            Shared with me
-          </TabButton>
-        </div>
+            Shared with me <Count n={shared.length} />
+          </button>
+        </TabList>
         <fieldset className="seg" aria-label="Sort">
           <SortButton
             sort="updated"
             current={sort}
             onSelect={setSort}
-            title="Newest changes first"
+            tip="Newest changes first"
           >
             Last updated
           </SortButton>
@@ -69,21 +69,23 @@ export function Workspace({
             sort="name"
             current={sort}
             onSelect={setSort}
-            title="A to Z"
+            tip="A to Z"
           >
             Name
           </SortButton>
         </fieldset>
       </div>
-      {decks.length > 0 ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-3.5">
-          {decks.map((deck) => (
-            <DeckCard key={deck.id} deck={deck} />
-          ))}
-        </div>
-      ) : (
-        <Empty tab={tab} query={query} />
-      )}
+      <div {...tabs.panel}>
+        {decks.length > 0 ? (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-3.5">
+            {decks.map((deck) => (
+              <DeckCard key={deck.id} deck={deck} />
+            ))}
+          </div>
+        ) : (
+          <Empty tab={tab} query={query} />
+        )}
+      </div>
       <p className="text-[13px] text-mu">
         Tip: drag a file from your computer onto the page to add a deck, or onto
         a card to add a new version. Max 25 MB.
@@ -106,49 +108,28 @@ function visibleDecks(
     : found;
 }
 
-function TabButton({
-  tab,
-  current,
-  onSelect,
-  count,
-  children,
-}: {
-  tab: Tab;
-  current: Tab;
-  onSelect: (tab: Tab) => void;
-  count: number;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={tab === current}
-      onClick={() => onSelect(tab)}
-    >
-      {children} <span className="font-mono text-xs text-mu">{count}</span>
-    </button>
-  );
+function Count({ n }: { n: number }) {
+  return <span className="font-mono text-xs text-mu">{n}</span>;
 }
 
 function SortButton({
   sort,
   current,
   onSelect,
-  title,
+  tip,
   children,
 }: {
   sort: Sort;
   current: Sort;
   onSelect: (sort: Sort) => void;
-  title: string;
+  tip: string;
   children: React.ReactNode;
 }) {
   return (
     <button
       type="button"
       aria-pressed={sort === current}
-      title={title}
+      data-tip={tip}
       onClick={() => onSelect(sort)}
     >
       {children}

@@ -45,7 +45,7 @@ export function DeckMenu({ deck }: { deck: WorkspaceDeck }) {
         type="button"
         className="ib size-[30px] shadow-pop"
         aria-label="More"
-        title="More actions"
+        data-tip="More actions"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
