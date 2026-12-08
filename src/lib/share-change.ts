@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { DeckError, deckAccess } from "@/db/decks";
-import { inviteAndShare, PeopleError, type Role } from "@/db/people";
 import { user } from "@/db/schema";
 import {
   type Candidate,
@@ -13,8 +12,9 @@ import {
   type SharePerson,
   setShare,
 } from "@/db/shares";
+import { inviteAndShare, type Role, UserError } from "@/db/users";
 import { deckErrorMessage } from "./deck-messages";
-import { type ActionResult, peopleErrorMessage } from "./people-messages";
+import { type ActionResult, userErrorMessage } from "./user-messages";
 
 export type ShareActor = { id: string; role?: Role | null };
 
@@ -54,8 +54,8 @@ export function shareChange(
     if (e instanceof DeckError) {
       return { ok: false, error: deckErrorMessage(e.code) };
     }
-    if (e instanceof PeopleError) {
-      return { ok: false, error: peopleErrorMessage(e.code) };
+    if (e instanceof UserError) {
+      return { ok: false, error: userErrorMessage(e.code) };
     }
     throw e;
   }

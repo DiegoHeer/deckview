@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { DeckError } from "@/db/decks";
 import { deckErrorMessage } from "./deck-messages";
-import type { ActionResult } from "./people-messages";
+import type { ActionResult } from "./user-messages";
 
 // Runs a deck change for a Server Action: DeckError becomes a message.
 export function deckChange(

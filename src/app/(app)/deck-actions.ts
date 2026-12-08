@@ -9,9 +9,9 @@ import {
   renameDeck,
 } from "@/db/decks";
 import { deckChange } from "@/lib/deck-change";
-import type { ActionResult } from "@/lib/people-messages";
 import { requireUser } from "@/lib/session";
 import { removeDeckFiles } from "@/lib/upload/store";
+import type { ActionResult } from "@/lib/user-messages";
 
 export async function renameDeckAction(
   deckId: string,

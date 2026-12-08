@@ -25,7 +25,7 @@ import {
   firstExpiryDay,
 } from "@/lib/link-expiry";
 import { normaliseLinkName } from "@/lib/link-name";
-import type { ActionResult } from "@/lib/people-messages";
+import type { ActionResult } from "@/lib/user-messages";
 
 const CHECK_DELAY_MS = 300;
 

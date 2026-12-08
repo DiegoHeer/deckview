@@ -12,8 +12,8 @@ import {
   type NameCheck,
   type PublicLinkInfo,
 } from "@/lib/link-change";
-import type { ActionResult } from "@/lib/people-messages";
 import { requireUser } from "@/lib/session";
+import type { ActionResult } from "@/lib/user-messages";
 
 // Null unless the caller owns the deck.
 export async function loadLink(

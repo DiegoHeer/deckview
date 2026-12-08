@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
 import type { ShareAccess } from "@/db/shares";
 import { readAuthEnv } from "@/lib/env";
-import type { ActionResult } from "@/lib/people-messages";
 import { requireUser } from "@/lib/session";
 import {
   type ShareChange,
@@ -12,6 +11,7 @@ import {
   shareChange,
   shareView,
 } from "@/lib/share-change";
+import type { ActionResult } from "@/lib/user-messages";
 
 // Null unless the caller owns the deck.
 export async function loadShare(deckId: string): Promise<ShareView | null> {

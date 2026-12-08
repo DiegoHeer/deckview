@@ -4,9 +4,9 @@ import { useState, useTransition } from "react";
 import { LocalTime } from "@/components/local-time";
 import { useNotify } from "@/components/toast";
 import type { OrphanDeck } from "@/db/decks";
-import type { Person } from "@/db/people";
+import type { UserSummary } from "@/db/users";
 import { deleteConfirmText } from "@/lib/deck-messages";
-import type { ActionResult } from "@/lib/people-messages";
+import type { ActionResult } from "@/lib/user-messages";
 import { deleteOrphan, giveOrphan } from "./actions";
 
 export function OrphanDecks({
@@ -14,7 +14,7 @@ export function OrphanDecks({
   people,
 }: {
   decks: OrphanDeck[];
-  people: Person[];
+  people: UserSummary[];
 }) {
   if (decks.length === 0) return null;
   return (
@@ -34,7 +34,13 @@ export function OrphanDecks({
   );
 }
 
-function OrphanRow({ deck, people }: { deck: OrphanDeck; people: Person[] }) {
+function OrphanRow({
+  deck,
+  people,
+}: {
+  deck: OrphanDeck;
+  people: UserSummary[];
+}) {
   const [heir, setHeir] = useState(people[0]?.id ?? "");
   const [pending, startTransition] = useTransition();
   const notify = useNotify();

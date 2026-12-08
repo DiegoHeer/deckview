@@ -5,8 +5,8 @@ import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { useNotify } from "@/components/toast";
 import { usePopupMenu } from "@/components/use-popup-menu";
-import type { Person } from "@/db/people";
-import type { ActionResult } from "@/lib/people-messages";
+import type { UserSummary } from "@/db/users";
+import type { ActionResult } from "@/lib/user-messages";
 import { changeRole, invitePerson, removePerson } from "./actions";
 
 type Notify = (result: ActionResult) => void;
@@ -16,7 +16,7 @@ export function PeopleView({
   meId,
   signInUrl,
 }: {
-  people: Person[];
+  people: UserSummary[];
   meId: string;
   signInUrl: string;
 }) {
@@ -122,7 +122,7 @@ function PersonRow({
   notify,
   copied,
 }: {
-  person: Person;
+  person: UserSummary;
   isMe: boolean;
   signInUrl: string;
   notify: Notify;
@@ -174,7 +174,7 @@ function RowMenu({
   notify,
   copied,
 }: {
-  person: Person;
+  person: UserSummary;
   signInUrl: string;
   notify: Notify;
   copied: () => void;
