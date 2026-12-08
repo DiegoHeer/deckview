@@ -11,10 +11,10 @@ import { deleteOrphan, giveOrphan } from "./actions";
 
 export function OrphanDecks({
   decks,
-  people,
+  users,
 }: {
   decks: OrphanDeck[];
-  people: UserSummary[];
+  users: UserSummary[];
 }) {
   if (decks.length === 0) return null;
   return (
@@ -27,7 +27,7 @@ export function OrphanDecks({
       </p>
       <div className="rounded-lg border border-bd">
         {decks.map((deck) => (
-          <OrphanRow key={deck.id} deck={deck} people={people} />
+          <OrphanRow key={deck.id} deck={deck} users={users} />
         ))}
       </div>
     </section>
@@ -36,12 +36,12 @@ export function OrphanDecks({
 
 function OrphanRow({
   deck,
-  people,
+  users,
 }: {
   deck: OrphanDeck;
-  people: UserSummary[];
+  users: UserSummary[];
 }) {
-  const [heir, setHeir] = useState(people[0]?.id ?? "");
+  const [heir, setHeir] = useState(users[0]?.id ?? "");
   const [pending, startTransition] = useTransition();
   const notify = useNotify();
 
@@ -71,9 +71,9 @@ function OrphanRow({
         value={heir}
         onChange={(e) => setHeir(e.target.value)}
       >
-        {people.map((person) => (
-          <option key={person.id} value={person.id}>
-            {person.name || person.email}
+        {users.map((user) => (
+          <option key={user.id} value={user.id}>
+            {user.name || user.email}
           </option>
         ))}
       </select>

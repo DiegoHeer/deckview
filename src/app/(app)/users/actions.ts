@@ -16,7 +16,7 @@ import { requireAdmin } from "@/lib/session";
 import { removeDeckFiles } from "@/lib/upload/store";
 import { type ActionResult, userErrorMessage } from "@/lib/user-messages";
 
-const ORPHAN_PATHS = ["/people", "/"];
+const ORPHAN_PATHS = ["/users", "/"];
 
 async function asAdmin(
   change: (actorId: string) => string,
@@ -24,7 +24,7 @@ async function asAdmin(
   const admin = await requireAdmin();
   try {
     const message = change(admin.id);
-    revalidatePath("/people");
+    revalidatePath("/users");
     return { ok: true, message };
   } catch (e) {
     if (e instanceof UserError) {
@@ -34,10 +34,10 @@ async function asAdmin(
   }
 }
 
-export async function invitePerson(email: string): Promise<ActionResult> {
+export async function invite(email: string): Promise<ActionResult> {
   return asAdmin((actorId) => {
-    const person = inviteUser(getDb(), { email, invitedBy: actorId });
-    return `Invite sent to ${person.email}`;
+    const invited = inviteUser(getDb(), { email, invitedBy: actorId });
+    return `Invite sent to ${invited.email}`;
   });
 }
 
@@ -76,7 +76,7 @@ export async function deleteOrphan(deckId: string): Promise<ActionResult> {
   }, ORPHAN_PATHS);
 }
 
-export async function removePerson(userId: string): Promise<ActionResult> {
+export async function remove(userId: string): Promise<ActionResult> {
   return asAdmin((actorId) => {
     removeUser(getDb(), actorId, userId);
     return "Removed";

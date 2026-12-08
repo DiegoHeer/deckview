@@ -7,16 +7,16 @@ import { useNotify } from "@/components/toast";
 import { usePopupMenu } from "@/components/use-popup-menu";
 import type { UserSummary } from "@/db/users";
 import type { ActionResult } from "@/lib/user-messages";
-import { changeRole, invitePerson, removePerson } from "./actions";
+import { changeRole, invite, remove } from "./actions";
 
 type Notify = (result: ActionResult) => void;
 
-export function PeopleView({
-  people,
+export function UsersView({
+  users,
   meId,
   signInUrl,
 }: {
-  people: UserSummary[];
+  users: UserSummary[];
   meId: string;
   signInUrl: string;
 }) {
@@ -34,11 +34,11 @@ export function PeopleView({
           <span>Status</span>
           <span />
         </Row>
-        {people.map((person) => (
-          <PersonRow
-            key={person.id}
-            person={person}
-            isMe={person.id === meId}
+        {users.map((user) => (
+          <UserRow
+            key={user.id}
+            user={user}
+            isMe={user.id === meId}
             signInUrl={signInUrl}
             notify={notify}
             copied={() => say("Sign-in link copied")}
@@ -76,7 +76,7 @@ function InviteForm({ onInvited }: { onInvited: (message: string) => void }) {
   function submit(e: FormEvent) {
     e.preventDefault();
     startTransition(async () => {
-      const result = await invitePerson(email);
+      const result = await invite(email);
       if (!result.ok) return setError(result.error);
       setError(null);
       setEmail("");
@@ -115,36 +115,36 @@ function InviteForm({ onInvited }: { onInvited: (message: string) => void }) {
   );
 }
 
-function PersonRow({
-  person,
+function UserRow({
+  user,
   isMe,
   signInUrl,
   notify,
   copied,
 }: {
-  person: UserSummary;
+  user: UserSummary;
   isMe: boolean;
   signInUrl: string;
   notify: Notify;
   copied: () => void;
 }) {
-  const active = person.status === "active";
+  const active = user.status === "active";
   return (
     <Row>
       <span className="flex min-w-0 items-center gap-2.5">
-        <Avatar person={person} />
+        <Avatar person={user} />
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-medium">
-            {person.name || person.email}
+            {user.name || user.email}
             {isMe && " (you)"}
           </span>
-          {person.name && (
-            <span className="truncate text-xs text-mu">{person.email}</span>
+          {user.name && (
+            <span className="truncate text-xs text-mu">{user.email}</span>
           )}
         </span>
       </span>
       <span className="text-sm max-[600px]:hidden">
-        {person.role === "admin" ? "Admin" : "Member"}
+        {user.role === "admin" ? "Admin" : "Member"}
       </span>
       <span>
         <span
@@ -157,7 +157,7 @@ function PersonRow({
       <span>
         {!isMe && (
           <RowMenu
-            person={person}
+            user={user}
             signInUrl={signInUrl}
             notify={notify}
             copied={copied}
@@ -169,30 +169,30 @@ function PersonRow({
 }
 
 function RowMenu({
-  person,
+  user,
   signInUrl,
   notify,
   copied,
 }: {
-  person: UserSummary;
+  user: UserSummary;
   signInUrl: string;
   notify: Notify;
   copied: () => void;
 }) {
   const { open, setOpen, root, trigger } = usePopupMenu();
   const [, startTransition] = useTransition();
-  const who = person.name || person.email;
+  const who = user.name || user.email;
 
   function run(action: () => Promise<ActionResult>) {
     setOpen(false);
     startTransition(async () => notify(await action()));
   }
 
-  function remove() {
+  function confirmRemove() {
     const ok = confirm(
-      `Remove ${person.email}? Their decks stay, under Decks without an owner.`,
+      `Remove ${user.email}? Their decks stay, under Decks without an owner.`,
     );
-    if (ok) run(() => removePerson(person.id));
+    if (ok) run(() => remove(user.id));
   }
 
   async function copyLink() {
@@ -206,7 +206,7 @@ function RowMenu({
     }
   }
 
-  const nextRole = person.role === "admin" ? "member" : "admin";
+  const nextRole = user.role === "admin" ? "member" : "admin";
 
   return (
     <div ref={root} className="relative">
@@ -229,7 +229,7 @@ function RowMenu({
             type="button"
             role="menuitem"
             className="menu-item"
-            onClick={() => run(() => changeRole(person.id, nextRole))}
+            onClick={() => run(() => changeRole(user.id, nextRole))}
           >
             {nextRole === "admin" ? "Make admin" : "Make member"}
           </button>
@@ -245,7 +245,7 @@ function RowMenu({
             type="button"
             role="menuitem"
             className="menu-item text-bad"
-            onClick={remove}
+            onClick={confirmRemove}
           >
             Remove
           </button>

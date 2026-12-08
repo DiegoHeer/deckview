@@ -32,7 +32,7 @@ export function AccountMenu({
         ref={trigger}
         type="button"
         aria-label="Account"
-        data-tip="Your account, people and sign out"
+        data-tip="Your account, users and sign out"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="cursor-pointer rounded-full"
@@ -51,13 +51,13 @@ export function AccountMenu({
           </div>
           {user.role === "admin" && (
             <Link
-              href="/people"
+              href="/users"
               role="menuitem"
               className="menu-item"
               onClick={() => setOpen(false)}
             >
               <Icon name="users" />
-              People
+              Users
             </Link>
           )}
           <button
