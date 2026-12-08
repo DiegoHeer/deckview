@@ -1,0 +1,1 @@
+ALTER TABLE `deck_version` ADD `thumb_stamp` integer;
