@@ -1,11 +1,9 @@
 import type { WorkspaceDeck } from "@/db/decks";
-import { FORMATS } from "@/lib/formats/registry";
 
 export function thumbnailKey(deck: WorkspaceDeck): string {
   return `${deck.id}:${deck.version}`;
 }
 
-// Only a deck shown as a PDF can be captured in the page today.
 export function pendingThumbnails(
   decks: WorkspaceDeck[],
   tried: ReadonlySet<string>,
@@ -14,7 +12,6 @@ export function pendingThumbnails(
     (deck) =>
       (deck.access === "owner" || deck.access === "upload") &&
       deck.thumbStamp === null &&
-      FORMATS[deck.kind].show === "pdf" &&
       !tried.has(thumbnailKey(deck)),
   );
 }

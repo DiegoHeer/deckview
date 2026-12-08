@@ -71,9 +71,8 @@ test("the cover stays until a slow deck has loaded", async () => {
     },
     { times: 1 },
   );
-  await page.goto("/");
-  await page.getByRole("link", { name: "Probe deck" }).first().click();
-  await page.waitForURL(`**/decks/${deckId}`);
+  // Not through the workspace: its thumbnail maker would take the slow request.
+  await page.goto(`/decks/${deckId}`);
   await page.waitForTimeout(500);
   await expect(page.locator(".loadscr")).toBeVisible({ timeout: 100 });
   await expect(page.locator(".loadscr")).toBeHidden();

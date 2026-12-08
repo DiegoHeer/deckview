@@ -66,7 +66,10 @@ test("a 4:3 picture is fitted in a 16:9 box", async () => {
   expect(Math.abs(height - (width * 9) / 16)).toBeLessThanOrEqual(0.5);
 });
 
-test("an html card keeps the grey box", async () => {
-  await expect(card("Plain page")).toContainText("HTML");
-  await expect(picture("Plain page")).toHaveCount(0);
+test("an html card gets a picture", async () => {
+  await expect(picture("Plain page")).toBeVisible({ timeout: PICTURE_TIMEOUT });
+  const src = await picture("Plain page").getAttribute("src");
+  const res = await page.request.get(src ?? "");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toMatch(/^image\/(webp|png)/);
 });
