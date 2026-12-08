@@ -22,10 +22,11 @@ import {
   createLink,
   findLinkByName,
   isLinkNameTaken,
+  recordVisit,
   revokeLink,
   setLinkOptions,
 } from "./links";
-import { deckShare, user } from "./schema";
+import { deckShare, linkVisit, user } from "./schema";
 import { createTestDb } from "./test-db";
 
 let db: Db;
@@ -354,6 +355,14 @@ describe("deleteDeck", () => {
     expect(kept?.deckId).toBeNull();
     expect(kept?.revokedAt).toBeInstanceOf(Date);
     expect(isLinkNameTaken(db, link.name)).toBe(true);
+  });
+
+  it("removes the visits of its links, with the emails visitors gave", () => {
+    const deck = newDeck("owner");
+    const link = createLink(db, deck.id);
+    recordVisit(db, link.id, "guest@customer.com", null);
+    deleteDeck(db, deck.id);
+    expect(db.select().from(linkVisit).all()).toHaveLength(0);
   });
 
   it("throws not_found for a missing deck", () => {

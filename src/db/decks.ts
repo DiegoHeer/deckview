@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { and, desc, eq, isNull, max, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import { deckVersionDir } from "@/lib/data-dir";
 import { DECK_KINDS, type DeckKind } from "@/lib/formats/registry";
 import { MAX_TITLE } from "@/lib/upload/title";
@@ -10,6 +10,7 @@ import {
   deck,
   deckShare,
   deckVersion,
+  linkVisit,
   publicLink,
   user,
 } from "./schema";
@@ -282,6 +283,11 @@ export function renameDeck(db: Db, deckId: string, title: string): void {
 
 export function deleteDeck(db: Db, deckId: string): void {
   db.transaction((tx) => {
+    const links = tx
+      .select({ id: publicLink.id })
+      .from(publicLink)
+      .where(eq(publicLink.deckId, deckId));
+    tx.delete(linkVisit).where(inArray(linkVisit.linkId, links)).run();
     tx.update(publicLink)
       .set({ revokedAt: new Date() })
       .where(and(eq(publicLink.deckId, deckId), isNull(publicLink.revokedAt)))
