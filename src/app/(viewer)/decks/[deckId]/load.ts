@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
+import { findThread } from "@/db/comments";
 import {
   type DeckAccess,
   deckAccess,
@@ -26,7 +27,14 @@ export type ViewerData = {
   shown: number;
   stage: Stage;
   links: ViewerLinks;
+  comments: CommentsAccess | null;
+  openComment: string | null;
 };
+
+export type CommentsAccess =
+  | { mode: "team" }
+  | { mode: "guest"; link: string; email: string; verified: boolean }
+  | { mode: "regate"; link: string };
 
 // What the viewer may link to: the team viewer or a public link page.
 export type ViewerLinks = {
@@ -50,17 +58,33 @@ export function loadViewer(
   userId: string,
   requested: string | undefined,
   now?: number,
+  comment?: string,
 ): ViewerData | null {
   const access = deckAccess(db, deckId, userId);
   const deck = access ? getDeck(db, deckId) : undefined;
   if (!access || !deck) return null;
-  return buildViewerData(db, secret, deck, access, requested, now, (shown) => ({
-    home: `/decks/${deckId}`,
-    download: `/api/decks/${deckId}/versions/${shown}/download`,
-    versions: true,
-    publicBy: null,
-    remote: "/api/remote/rooms",
-  }));
+  const actor = { kind: "user", userId, access } as const;
+  const thread = comment ? findThread(db, actor, deckId, comment) : null;
+  const data = buildViewerData(
+    db,
+    secret,
+    deck,
+    access,
+    thread ? String(thread.versionNumber) : requested,
+    now,
+    (shown) => ({
+      home: `/decks/${deckId}`,
+      download: `/api/decks/${deckId}/versions/${shown}/download`,
+      versions: true,
+      publicBy: null,
+      remote: "/api/remote/rooms",
+    }),
+  );
+  return {
+    ...data,
+    comments: { mode: "team" },
+    openComment: thread ? (comment ?? null) : null,
+  };
 }
 
 export function buildViewerData(
@@ -93,6 +117,8 @@ export function buildViewerData(
       ? deckStage(version, secret, now)
       : { show: "site", src: null },
     links: links(shown),
+    comments: null,
+    openComment: null,
   };
 }
 
