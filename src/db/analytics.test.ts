@@ -475,4 +475,13 @@ describe("comment counts", () => {
     expect(listPeople(db, deckId, null)[0].comments).toBe(1);
     expect(listVisits(db, deckId, null).rows[0].comments).toBe(1);
   });
+
+  it("adds no slide rows to a version that does not report its slides", () => {
+    const v = visit({ email: "jan@acme.com" });
+    time(v, 1, "", 5000);
+    note({ slideKey: "2", visitId: v });
+    expect(slideTimes(db, { deckId }, 1)).toEqual([
+      { key: "", index: null, ms: 5000, comments: 0, threadId: null },
+    ]);
+  });
 });

@@ -235,6 +235,7 @@ export function slideTimes(
     slide.index ??= row.index;
     totals.set(row.key, slide);
   }
+  if (reportsNoSlides(totals)) return [...totals.values()];
   const bySlide = commentCounts(db, scope.deckId).bySlide;
   for (const [mapKey, found] of bySlide) {
     const [number, ...rest] = mapKey.split(":");
@@ -251,6 +252,11 @@ export function slideTimes(
       (a.index ?? Number.MAX_SAFE_INTEGER) -
         (b.index ?? Number.MAX_SAFE_INTEGER) || a.key.localeCompare(b.key),
   );
+}
+
+// Whole-deck time only: there are no slide rows to hang a mark on.
+function reportsNoSlides(totals: Map<string, SlideTime>): boolean {
+  return totals.size > 0 && [...totals.keys()].every((key) => key === "");
 }
 
 function blankSlide(key: string, index: number | null): SlideTime {
