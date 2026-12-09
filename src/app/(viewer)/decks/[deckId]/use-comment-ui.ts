@@ -5,8 +5,8 @@ import {
   type Draft,
   draftAt,
   escapeStep,
-  hasTypedText,
   moveDraft,
+  toggleStep,
 } from "@/lib/comments/ui-rules";
 import { threadsOnSlide } from "@/lib/comments/view-state";
 import type { useComments } from "./use-comments";
@@ -91,12 +91,15 @@ export function useCommentUi({
   }, [cancel, close]);
 
   const toggleKey = useCallback(() => {
-    const { enabled, fullscreen, open } = latest.current;
-    if (!enabled || fullscreen) return;
-    if (!open) setOpen(true);
-    else if (hasTypedText(latest.current.draft)) focusDraft();
-    else focusLayer();
-  }, [setOpen]);
+    if (!latest.current.enabled || latest.current.fullscreen) return;
+    const step = toggleStep(latest.current);
+    if (step === "focus-draft") focusDraft();
+    else if (step === "open") setOpen(true);
+    else {
+      cancel();
+      close();
+    }
+  }, [setOpen, cancel, close]);
 
   const pins =
     showing && comments.view
@@ -121,10 +124,6 @@ export function useCommentUi({
 
 function focusDraft() {
   document.querySelector<HTMLTextAreaElement>(".cdraft textarea")?.focus();
-}
-
-function focusLayer() {
-  document.querySelector<HTMLElement>(".pins.placing")?.focus();
 }
 
 // A ?comment= link opens the panel on its thread; paged decks also turn to its slide.

@@ -8,6 +8,7 @@ export type Draft = Mark & {
   body: string;
 };
 export type EscapeStep = "cancel" | "close" | "pass";
+export type ToggleStep = "open" | "focus-draft" | "close";
 
 export function draftAt(slide: Slide, mark: Mark): Draft {
   return moveDraft({ body: "" }, slide, mark);
@@ -30,7 +31,6 @@ export function moveDraft(
   };
 }
 
-// The C key goes to a draft with typed text instead of the comment layer.
 export function hasTypedText(draft: Draft | null): boolean {
   return draft !== null && draft.body.trim() !== "";
 }
@@ -41,6 +41,15 @@ const CONTROLS = "button, textarea, input, [role=menu]";
 export function isControlClick(target: EventTarget | null): boolean {
   const el = target as Pick<Element, "closest"> | null;
   return !!el?.closest?.(CONTROLS);
+}
+
+// C opens the panel and closes it again, unless that would hide typed text.
+export function toggleStep(state: {
+  open: boolean;
+  draft: Draft | null;
+}): ToggleStep {
+  if (!state.open) return "open";
+  return hasTypedText(state.draft) ? "focus-draft" : "close";
 }
 
 // Esc peels one layer: the draft, then the panel, then whatever the viewer does.
