@@ -8,6 +8,14 @@ export function draftAt(slide: Slide, spot: Spot): Draft {
   return { ...spot, slideKey: slide.key, slideIndex: slide.index ?? null };
 }
 
+const CONTROLS = "button, textarea, input, [role=menu]";
+
+// A click on a control inside a thread card belongs to that control, not to the card.
+export function isControlClick(target: EventTarget | null): boolean {
+  const el = target as Pick<Element, "closest"> | null;
+  return !!el?.closest?.(CONTROLS);
+}
+
 // Esc peels one layer: the place mode or draft, then the panel, then whatever the viewer does.
 export function escapeStep(state: {
   showing: boolean;

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { ThreadView } from "@/db/comments";
 import type { CommentChange } from "@/lib/comments/service";
+import { isControlClick } from "@/lib/comments/ui-rules";
 import { CommentComposer } from "./comment-composer";
 import { CommentNote } from "./comment-note";
 
@@ -37,7 +38,7 @@ export function CommentThread({
     <div
       id={threadElementId(thread.id)}
       className={threadClass(thread, active)}
-      onClick={onSelect}
+      onClick={(e) => !isControlClick(e.target) && onSelect()}
     >
       <span className={thread.guest ? "cnum guest" : "cnum"}>
         {thread.number}

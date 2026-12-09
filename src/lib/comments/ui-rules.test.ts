@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { draftAt, escapeStep } from "./ui-rules";
+import { draftAt, escapeStep, isControlClick } from "./ui-rules";
+
+describe("isControlClick", () => {
+  const inside = (selector: string) =>
+    ({
+      closest: (s: string) => (s.includes(selector) ? {} : null),
+    }) as unknown as EventTarget;
+
+  it("is true for buttons, fields and menus", () => {
+    for (const tag of ["button", "textarea", "input", "[role=menu]"]) {
+      expect(isControlClick(inside(tag))).toBe(true);
+    }
+  });
+
+  it("is false for plain card text and for no target", () => {
+    expect(isControlClick(inside("none"))).toBe(false);
+    expect(isControlClick(null)).toBe(false);
+  });
+});
 
 const draft = { x: 0.2, y: 0.4, slideKey: "3", slideIndex: 3 };
 

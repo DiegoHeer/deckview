@@ -15,6 +15,7 @@ type Change =
 export function CommentNote({ note, run }: { note: NoteView; run: Run }) {
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const menu = usePopupMenu();
   const hasMenu = note.body !== null && (note.canEdit || note.canDelete);
 
@@ -24,7 +25,10 @@ export function CommentNote({ note, run }: { note: NoteView; run: Run }) {
     return saved;
   };
   const remove = async () => {
+    if (deleting) return;
+    setDeleting(true);
     await run({ kind: "delete", noteId: note.id });
+    setDeleting(false);
     setConfirming(false);
   };
   const choose = (action: () => void) => () => {
@@ -96,7 +100,12 @@ export function CommentNote({ note, run }: { note: NoteView; run: Run }) {
       {confirming && (
         <div className="cconfirm" role="alert">
           <span>Delete this comment?</span>
-          <button type="button" className="btn btn-primary" onClick={remove}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={deleting}
+            onClick={remove}
+          >
             Delete
           </button>
           <button

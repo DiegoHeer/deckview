@@ -1003,18 +1003,14 @@
     .stage:not(.pdf) {
       width: 100%;
     }
+    .vbody {
+      flex-direction: column;
+    }
     .cpanel {
-      position: fixed;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      z-index: 6;
       width: auto;
       max-height: 60dvh;
       border-top: 1px solid var(--bd);
       border-left: 0;
-      border-radius: 12px 12px 0 0;
-      box-shadow: var(--sh);
     }
     .cpanel.placing .cbar,
     .cpanel.placing .clist {
