@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   CommentChange,
   CommentsResult,
@@ -50,6 +50,8 @@ export function useComments({ access, deckId, version, openComment }: Options) {
   const [tab, setTab] = useState<Tab>(openComment ? "all" : "slide");
   const [showResolved, setShowResolved] = useState(false);
   const [active, setActive] = useState<string | null>(openComment);
+  const loadEpoch = useRef(0);
+  const changeSeq = useRef(0);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt re-runs the load on retry
   useEffect(() => {
@@ -69,21 +71,24 @@ export function useComments({ access, deckId, version, openComment }: Options) {
       });
     return () => {
       stale = true;
+      loadEpoch.current += 1;
     };
   }, [backend, deckId, version, attempt]);
 
   const change = useCallback(
     async (c: CommentChange): Promise<ChangeOutcome> => {
       if (!backend) return { ok: false };
+      const request = ++changeSeq.current;
+      const epoch = loadEpoch.current;
       setBusy(true);
       try {
         const result = await backend.change(deckId, version, c);
-        if (result.ok) setView(result.view);
+        if (result.ok && epoch === loadEpoch.current) setView(result.view);
         return result.ok ? { ok: true } : { ok: false, error: result.error };
       } catch {
         return { ok: false };
       } finally {
-        setBusy(false);
+        if (request === changeSeq.current) setBusy(false);
       }
     },
     [backend, deckId, version],
