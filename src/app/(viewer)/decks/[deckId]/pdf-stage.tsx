@@ -1,7 +1,13 @@
 "use client";
 
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Logo } from "@/components/logo";
 import type { TouchAction } from "@/lib/pdf-nav";
 import { loadPdf } from "@/lib/pdfjs";
@@ -14,12 +20,14 @@ export function PdfStage({
   index,
   onLoad,
   onTouch,
+  overlay,
 }: {
   src: string;
   title: string;
   index: number;
   onLoad: (count: number) => void;
   onTouch: (action: TouchAction) => void;
+  overlay?: ReactNode;
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -147,6 +155,7 @@ export function PdfStage({
         slideBroken={brokenSlide === index}
         loading={shown === null}
       />
+      {overlay}
     </div>
   );
 }

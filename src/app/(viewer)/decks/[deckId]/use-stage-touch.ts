@@ -2,6 +2,7 @@
 
 import { type RefObject, type TouchEvent, useRef } from "react";
 import { type Point, type TouchAction, touchAction } from "@/lib/pdf-nav";
+import { isPinTouch } from "./pin-layer";
 
 export function useStageTouch(
   stage: RefObject<HTMLElement | null>,
@@ -14,7 +15,8 @@ export function useStageTouch(
 
   const onTouchStart = (e: TouchEvent) => {
     const t = e.touches.length === 1 ? e.touches[0] : null;
-    start.current = t && relative(stage.current, t);
+    start.current =
+      t && !isPinTouch(e.target) ? relative(stage.current, t) : null;
   };
   const onTouchEnd = (e: TouchEvent) => {
     const from = start.current;

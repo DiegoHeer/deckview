@@ -3,6 +3,7 @@ export type ViewerKeyAction =
   | "prev"
   | "fullscreen"
   | "remote"
+  | "comments"
   | "escape";
 
 const ACTIONS: Record<string, ViewerKeyAction> = {
@@ -15,6 +16,8 @@ const ACTIONS: Record<string, ViewerKeyAction> = {
   F: "fullscreen",
   r: "remote",
   R: "remote",
+  c: "comments",
+  C: "comments",
   Escape: "escape",
 };
 

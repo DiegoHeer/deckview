@@ -14,6 +14,8 @@ describe("viewerKeyAction", () => {
     expect(viewerKeyAction("Escape", "BUTTON")).toBe("escape");
     expect(viewerKeyAction("r", "BODY")).toBe("remote");
     expect(viewerKeyAction("R", "BODY")).toBe("remote");
+    expect(viewerKeyAction("c", "DIV")).toBe("comments");
+    expect(viewerKeyAction("C", "DIV")).toBe("comments");
   });
 
   it("ignores other keys and form fields", () => {
@@ -22,6 +24,7 @@ describe("viewerKeyAction", () => {
       expect(viewerKeyAction("ArrowRight", tag)).toBeNull();
       expect(viewerKeyAction("f", tag)).toBeNull();
       expect(viewerKeyAction("r", tag)).toBeNull();
+      expect(viewerKeyAction("c", tag)).toBeNull();
     }
   });
 });

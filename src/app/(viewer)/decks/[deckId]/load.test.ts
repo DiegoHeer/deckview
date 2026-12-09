@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db/client";
+import { insertThread } from "@/db/comments";
 import { listVersions } from "@/db/decks";
 import { deckShare, user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
@@ -149,6 +150,49 @@ describe("loadViewer", () => {
     rmSync(join(dir, dirname(version.filePath), "slides"), { recursive: true });
     const stage = loadViewer(db, secret, deck.id, "owner", undefined)?.stage;
     expect(stage).toEqual({ show: "images", src: null, slides: [] });
+  });
+
+  it("gives the team comment access and no open comment", () => {
+    const data = loadViewer(db, secret, deckId, "owner", undefined);
+    expect(data?.comments).toEqual({ mode: "team" });
+    expect(data?.openComment).toBeNull();
+  });
+
+  it("opens the version of a requested comment thread", () => {
+    const v1 = listVersions(db, deckId).find((v) => v.number === 1);
+    const thread = insertThread(
+      db,
+      { kind: "user", userId: "owner", access: "owner" },
+      deckId,
+      v1?.id ?? "",
+      { slideKey: "1", slideIndex: 0, x: 0.1, y: 0.2 },
+      "Look",
+    );
+    const data = loadViewer(
+      db,
+      secret,
+      deckId,
+      "owner",
+      undefined,
+      undefined,
+      thread.id,
+    );
+    expect(data?.shown).toBe(1);
+    expect(data?.openComment).toBe(thread.id);
+  });
+
+  it("ignores an unknown comment id", () => {
+    const data = loadViewer(
+      db,
+      secret,
+      deckId,
+      "owner",
+      undefined,
+      undefined,
+      "nope",
+    );
+    expect(data?.shown).toBe(2);
+    expect(data?.openComment).toBeNull();
   });
 
   it("has no pdf link for a pptx version without a pdf", async () => {
