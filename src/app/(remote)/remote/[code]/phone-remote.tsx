@@ -49,7 +49,7 @@ export function PhoneRemote({
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ key: phoneKey, dir }),
         });
-        if (response.status === 404 || response.status === 401) setEnded(true);
+        if (response.status === 404) setEnded(true);
       } catch {
         // Offline for a moment: the next tap tries again.
       }

@@ -81,10 +81,14 @@ describe("remote hub", () => {
     expect(claimPairCode(r.pairCode, "wrong-key", T)).toBeNull();
   });
 
-  it("refuses a stored key on an unused code", () => {
-    const r = room();
+  it("ignores a stored key on an unused code", () => {
+    const fresh = room();
+    const claim = claimPairCode(fresh.pairCode, "some-key", T);
+    expect(claim?.phoneKey).toBeTruthy();
+    expect(claim?.phoneKey).not.toBe("some-key");
+    const expired = room("2.2.2.2");
     const late = T + CODE_TTL_MS + 1;
-    expect(claimPairCode(r.pairCode, "some-key", late)).toBeNull();
+    expect(claimPairCode(expired.pairCode, "some-key", late)).toBeNull();
   });
 
   it("expires an unused code after 5 minutes", () => {
