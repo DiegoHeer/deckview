@@ -11,7 +11,7 @@ import {
 import { linkVisit, user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
 import { type GateInput, passGate } from "./gate-pass";
-import { gatePassed } from "./link-gate";
+import { readGate } from "./link-gate";
 import { hashPassword } from "./link-password";
 import {
   PASSWORD_MISS_LIMIT,
@@ -58,12 +58,16 @@ beforeEach(() => {
 describe("passGate with a password only", () => {
   beforeEach(() => setLinkPassword(db, linkId, hashPassword("secret1")));
 
-  it("lets the right password in and records one visit without email", async () => {
+  it("lets the right password in with a cookie without email", async () => {
     const result = await pass({ password: "secret1" });
     expect(result).toMatchObject({ ok: true, linkName: "kve-pitch" });
     if (!result.ok || !result.cookie) return fail();
-    expect(gatePassed(result.cookie, row(), secret)).toBe(true);
-    expect(visits()).toMatchObject([{ linkId, email: null }]);
+    expect(readGate(result.cookie, row(), secret)).toEqual({ email: null });
+  });
+
+  it("does not record a visit when the gate is passed", async () => {
+    await pass({ password: "secret1" });
+    expect(visits()).toEqual([]);
   });
 
   it("refuses a wrong password and records no visit", async () => {
@@ -105,8 +109,9 @@ describe("passGate with email and password", () => {
   it("needs both to be right", async () => {
     const email = "guest@customer.com";
     expect((await pass({ email, password: "secret2" })).ok).toBe(false);
-    expect((await pass({ email, password: "secret1" })).ok).toBe(true);
-    expect(visits()).toMatchObject([{ email }]);
+    const result = await pass({ email, password: "secret1" });
+    if (!result.ok || !result.cookie) return fail();
+    expect(readGate(result.cookie, row(), secret)).toEqual({ email });
   });
 
   it("refuses a bad email without counting a password miss", async () => {
@@ -125,8 +130,11 @@ describe("passGate with email and password", () => {
 describe("passGate with the email gate only", () => {
   it("works as before: no password asked", async () => {
     setLinkOptions(db, linkId, { requireEmail: true });
-    expect((await pass({ email: "guest@customer.com" })).ok).toBe(true);
-    expect(visits()).toMatchObject([{ email: "guest@customer.com" }]);
+    const result = await pass({ email: "guest@customer.com" });
+    if (!result.ok || !result.cookie) return fail();
+    expect(readGate(result.cookie, row(), secret)).toEqual({
+      email: "guest@customer.com",
+    });
   });
 });
 

@@ -23,6 +23,9 @@ export const DECK_HEADERS: Record<string, string> = {
   "cache-control": "private, max-age=3600",
 };
 
+// Only the names extractPictures writes; nothing else in the folder is served.
+const SLIDE_PATH = /^slides\/\d{4}\.(jpg|png|webp|gif)$/;
+
 export function serveDeckFile(
   db: Db,
   secret: string,
@@ -39,7 +42,13 @@ export function serveDeckFile(
     return send(captureLibrary(), contentTypeFor("capture.js"));
 
   const versionDir = join(dataDir(), dirname(version.filePath));
-  if (FORMATS[version.kind].show === "pdf") {
+  const { show } = FORMATS[version.kind];
+  if (show === "images") {
+    return SLIDE_PATH.test(path)
+      ? sendFile(join(versionDir, path))
+      : notFound();
+  }
+  if (show === "pdf") {
     return path === "deck.pdf"
       ? sendFile(join(versionDir, "render", "deck.pdf"))
       : notFound();

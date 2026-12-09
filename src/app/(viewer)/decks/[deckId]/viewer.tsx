@@ -17,15 +17,18 @@ import type { TouchAction } from "@/lib/pdf-nav";
 import type { ViewerKeyAction } from "@/lib/viewer-keys";
 import { deckSubtitle } from "@/lib/viewer-messages";
 import { DeckStage } from "./deck-stage";
+import { ImageStage } from "./image-stage";
 import type { ViewerData } from "./load";
 import { OldVersionBanner } from "./old-version-banner";
 import { PdfStage } from "./pdf-stage";
 import { useFullscreen } from "./use-fullscreen";
+import { useSlideTracking } from "./use-slide-tracking";
 import { useViewerKeys } from "./use-viewer-keys";
 import { VersionMenu } from "./version-menu";
 import { type SlideInfo, ViewerFooter } from "./viewer-footer";
 
-export function Viewer({ data }: { data: ViewerData }) {
+// track: the public link name; set only on /s/<name>, where visits count.
+export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const router = useRouter();
@@ -35,11 +38,14 @@ export function Viewer({ data }: { data: ViewerData }) {
   const [page, setPage] = useState({ index: 0, count: 0 });
   const { download, versions, publicBy } = data.links;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new version starts unknown
-  useEffect(() => {
+  // A new version starts unknown. Reset while rendering, not in an effect: a stage
+  // that knows its count at once (pictures) reports it in its own effect, which runs first.
+  const [shownVersion, setShownVersion] = useState(data.shown);
+  if (shownVersion !== data.shown) {
+    setShownVersion(data.shown);
     setSlide(null);
     setPage({ index: 0, count: 0 });
-  }, [data.shown]);
+  }
 
   // Deck links expire after 12 h; fetch fresh ones before that for an open tab.
   useEffect(() => {
@@ -58,23 +64,24 @@ export function Viewer({ data }: { data: ViewerData }) {
   }, [menuOpen, setMenuOpen]);
 
   const { stage } = data;
-  const isPdf = stage.show === "pdf" && stage.src !== null;
+  // Slides the viewer pages itself (pdf, pictures), not a site in the iframe.
+  const paged = stage.show !== "site" && stage.src !== null;
   const nav = useCallback(
     (dir: "next" | "prev") => {
-      if (isPdf) {
+      if (paged) {
         setPage((p) => ({ ...p, index: step(p.index, p.count, dir) }));
         return;
       }
       const message: ParentMessage = { type: "dv:nav", dir };
       frame.current?.contentWindow?.postMessage(message, "*");
     },
-    [isPdf],
+    [paged],
   );
-  const onPdfLoad = useCallback(
+  const onPagedLoad = useCallback(
     (count: number) => setPage((p) => ({ ...p, count })),
     [],
   );
-  const onPdfTouch = useCallback(
+  const onPagedTouch = useCallback(
     (action: TouchAction) => (action === "tap" ? fs.toggleIdle() : nav(action)),
     [fs.toggleIdle, nav],
   );
@@ -107,11 +114,12 @@ export function Viewer({ data }: { data: ViewerData }) {
   }, [onKey, fs.wake, fs.toggleIdle]);
 
   const classes = ["vroot", fs.on && "fs", fs.on && fs.idle && "idle"];
-  const shownSlide: SlideInfo | null = isPdf
+  const shownSlide: SlideInfo | null = paged
     ? page.count > 0
       ? { key: String(page.index), ...page }
       : null
     : slide;
+  useSlideTracking(track, data.shown, shownSlide);
 
   return (
     <div ref={root} className={classes.filter(Boolean).join(" ")}>
@@ -172,23 +180,38 @@ export function Viewer({ data }: { data: ViewerData }) {
             frameRef={frame}
             slideKey={slide?.key ?? null}
           />
+        ) : stage.src && stage.show === "images" ? (
+          <ImageStage
+            key={data.shown}
+            slides={stage.slides ?? []}
+            title={data.title}
+            index={page.index}
+            onLoad={onPagedLoad}
+            onTouch={onPagedTouch}
+          />
         ) : stage.src ? (
           <PdfStage
             key={data.shown}
             src={stage.src}
             title={data.title}
             index={page.index}
-            onLoad={onPdfLoad}
-            onTouch={onPdfTouch}
+            onLoad={onPagedLoad}
+            onTouch={onPagedTouch}
           />
         ) : (
           <div className="stage">
-            <PptxNote download={download} />
+            {stage.show === "images" ? (
+              <div className="stage-note">
+                <p>The pictures of this version could not be found.</p>
+              </div>
+            ) : (
+              <PptxNote download={download} />
+            )}
           </div>
         )}
       </main>
       {stage.src && (
-        <ViewerFooter slide={shownSlide} bounded={isPdf} onNav={nav} />
+        <ViewerFooter slide={shownSlide} bounded={paged} onNav={nav} />
       )}
     </div>
   );
