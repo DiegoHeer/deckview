@@ -53,10 +53,7 @@ function startTracker(name: string) {
       count,
       ms: part.ms,
     };
-    const body = new Blob([JSON.stringify(event)], {
-      type: "application/json",
-    });
-    navigator.sendBeacon(`/s/${name}/track`, body);
+    navigator.sendBeacon(`/s/${name}/track`, JSON.stringify(event));
   };
   const clock = createSlideClock((part) => {
     if (visit) post(part);
