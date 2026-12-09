@@ -22,6 +22,14 @@ export function spotFromClick(
   };
 }
 
+const PIN_TARGET = ".pin, .pins.placing";
+
+// Touches on a pin, or anywhere while placing, belong to the pin layer, not the slide.
+export function isPinTouch(target: EventTarget | null): boolean {
+  const el = target as Pick<Element, "closest"> | null;
+  return !!el?.closest?.(PIN_TARGET);
+}
+
 export function PinLayer({
   threads,
   active,

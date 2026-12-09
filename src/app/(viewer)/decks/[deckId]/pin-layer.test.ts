@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { spotFromClick } from "./pin-layer";
+import { isPinTouch, spotFromClick } from "./pin-layer";
+
+describe("isPinTouch", () => {
+  const inside = (selectors: string[]) =>
+    ({
+      closest: (selector: string) =>
+        selectors.some((s) => selector.split(", ").includes(s)) ? {} : null,
+    }) as unknown as EventTarget;
+
+  it("claims touches on a pin or in place mode", () => {
+    expect(isPinTouch(inside([".pin"]))).toBe(true);
+    expect(isPinTouch(inside([".pins.placing"]))).toBe(true);
+  });
+
+  it("leaves the slide area and non-elements to the stage", () => {
+    expect(isPinTouch(inside([]))).toBe(false);
+    expect(isPinTouch(null)).toBe(false);
+  });
+});
 
 const rect = { left: 100, top: 50, width: 400, height: 200 };
 
