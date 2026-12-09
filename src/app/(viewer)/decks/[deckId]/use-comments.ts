@@ -33,7 +33,7 @@ const TEAM_BACKEND: Backend = {
   change: changeCommentAction,
 };
 
-// plan 3: return the guest backend for "guest" (and "regate") access.
+// Only the team has comment actions so far; other access shows no comments.
 function backendFor(access: CommentsAccess | null): Backend | null {
   return access?.mode === "team" ? TEAM_BACKEND : null;
 }
@@ -52,6 +52,14 @@ export function useComments({ access, deckId, version, openComment }: Options) {
   const [active, setActive] = useState<string | null>(openComment);
   const loadEpoch = useRef(0);
   const changeSeq = useRef(0);
+  const shownVersion = useRef(version);
+
+  useEffect(() => {
+    if (shownVersion.current === version) return;
+    shownVersion.current = version;
+    setActive(null);
+    setPlacing(false);
+  }, [version]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt re-runs the load on retry
   useEffect(() => {
@@ -83,7 +91,10 @@ export function useComments({ access, deckId, version, openComment }: Options) {
       setBusy(true);
       try {
         const result = await backend.change(deckId, version, c);
-        if (result.ok && epoch === loadEpoch.current) setView(result.view);
+        if (result.ok && epoch === loadEpoch.current) {
+          setView(result.view);
+          setFailed(false);
+        }
         return result.ok ? { ok: true } : { ok: false, error: result.error };
       } catch {
         return { ok: false };
