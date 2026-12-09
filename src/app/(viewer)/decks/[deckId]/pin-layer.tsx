@@ -1,35 +1,54 @@
 "use client";
 
-import type { MouseEvent } from "react";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+  useRef,
+  useState,
+} from "react";
 import type { ThreadView } from "@/db/comments";
+import { type Mark, type Point, spotFromGesture } from "@/lib/comments/gesture";
 
-type Spot = { x: number; y: number };
-type Box = { left: number; top: number; width: number; height: number };
+type Area = Mark & { w: number; h: number };
 
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
-const fourDecimals = (value: number) => Math.round(value * 10_000) / 10_000;
-const fraction = (offset: number, size: number) =>
-  fourDecimals(clamp01(offset / size));
-
-export function spotFromClick(
-  rect: Box,
-  clientX: number,
-  clientY: number,
-): Spot {
-  return {
-    x: fraction(clientX - rect.left, rect.width),
-    y: fraction(clientY - rect.top, rect.height),
-  };
-}
-
-const PIN_TARGET = ".pin, .pins.placing";
+const COMMENT_TARGET = ".pin, .carea";
+const PIN_TARGET = `${COMMENT_TARGET}, .pins.placing`;
+const SLIDE_CENTRE: Mark = { x: 0.5, y: 0.5, w: null, h: null };
+const GUEST_COLOUR = "#b45309";
 // A pin is drawn above its spot; near the top edge it would leave the slide, so it hangs below.
 const LOW_EDGE = 0.2;
 
-// Touches on a pin, or anywhere while placing, belong to the pin layer, not the slide.
+// Touches on a comment, or anywhere while placing, belong to the pin layer, not the slide.
 export function isPinTouch(target: EventTarget | null): boolean {
+  return closestIn(target, PIN_TARGET);
+}
+
+function closestIn(target: EventTarget | null, selector: string): boolean {
   const el = target as Pick<Element, "closest"> | null;
-  return !!el?.closest?.(PIN_TARGET);
+  return !!el?.closest?.(selector);
+}
+
+const isArea = (mark: Mark): mark is Area => mark.w !== null && mark.h !== null;
+
+const percent = (fraction: number) => `${fraction * 100}%`;
+
+export function areaStyle(area: Area): CSSProperties {
+  return {
+    left: percent(area.x),
+    top: percent(area.y),
+    width: percent(area.w),
+    height: percent(area.h),
+  };
+}
+
+const pointStyle = (mark: Mark): CSSProperties => ({
+  left: percent(mark.x),
+  top: percent(mark.y),
+});
+
+function colourStyle(thread: Pick<ThreadView, "guest">): CSSProperties {
+  return { "--pc": thread.guest ? GUEST_COLOUR : "var(--ac)" } as CSSProperties;
 }
 
 export function PinLayer({
@@ -43,51 +62,140 @@ export function PinLayer({
   threads: ThreadView[];
   active: string | null;
   placing: boolean;
-  draft: Spot | null;
+  draft: Mark | null;
   onPick: (id: string) => void;
-  onPlace: (spot: Spot) => void;
+  onPlace: (mark: Mark) => void;
 }) {
-  const place = (e: MouseEvent<HTMLDivElement>) => {
-    if (!placing) return;
-    onPlace(
-      spotFromClick(
-        e.currentTarget.getBoundingClientRect(),
-        e.clientX,
-        e.clientY,
-      ),
-    );
+  const gesture = useGesture(onPlace);
+
+  const placeAtCentre = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Enter" || e.target !== e.currentTarget) return;
+    e.preventDefault();
+    onPlace(SLIDE_CENTRE);
   };
 
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: placing is pointer-only; the panel offers the keyboard path
-    // biome-ignore lint/a11y/noStaticElementInteractions: a click target only while placing
-    <div className={placing ? "pins placing" : "pins"} onClick={place}>
+    <div
+      className={placing ? "pins placing" : "pins"}
+      {...(placing && {
+        role: "application",
+        tabIndex: 0,
+        "aria-label":
+          "Comment layer: click a spot or drag an area. Enter comments on the slide centre.",
+        onKeyDown: placeAtCentre,
+        ...gesture.handlers,
+      })}
+    >
       {threads.map((thread) => (
-        <button
+        <CommentMark
           key={thread.id}
-          type="button"
-          className={pinClass(thread, active)}
-          style={{ left: `${thread.x * 100}%`, top: `${thread.y * 100}%` }}
-          aria-label={`Comment ${thread.number}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            onPick(thread.id);
-          }}
-        >
-          <span>{thread.number}</span>
-        </button>
+          thread={thread}
+          active={active}
+          onPick={onPick}
+        />
       ))}
-      {draft && (
+      {draft && <DraftMark mark={draft} />}
+      {gesture.preview && (
         <span
-          className={draft.y < LOW_EDGE ? "pin on draft low" : "pin on draft"}
-          style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%` }}
+          className="carea preview"
+          style={areaStyle(gesture.preview)}
           aria-hidden="true"
-        >
-          <span>+</span>
-        </span>
+        />
       )}
     </div>
   );
+}
+
+// Pointer events give mouse and touch the same gesture: a short press drops a pin, a drag draws an area.
+function useGesture(onPlace: (mark: Mark) => void) {
+  const start = useRef<Point | null>(null);
+  const [preview, setPreview] = useState<Area | null>(null);
+
+  const markTo = (e: PointerEvent<HTMLDivElement>, from: Point) =>
+    spotFromGesture(e.currentTarget.getBoundingClientRect(), from, e);
+
+  const end = () => {
+    start.current = null;
+    setPreview(null);
+  };
+
+  const handlers = {
+    onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
+      if (e.button !== 0 || closestIn(e.target, COMMENT_TARGET)) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      start.current = { clientX: e.clientX, clientY: e.clientY };
+    },
+    onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
+      if (!start.current) return;
+      const mark = markTo(e, start.current);
+      setPreview(isArea(mark) ? mark : null);
+    },
+    onPointerUp: (e: PointerEvent<HTMLDivElement>) => {
+      if (!start.current) return;
+      const mark = markTo(e, start.current);
+      end();
+      onPlace(mark);
+    },
+    onPointerCancel: end,
+  };
+
+  return { preview, handlers };
+}
+
+function CommentMark({
+  thread,
+  active,
+  onPick,
+}: {
+  thread: ThreadView;
+  active: string | null;
+  onPick: (id: string) => void;
+}) {
+  const number = <span>{thread.number}</span>;
+  const area = isArea(thread);
+  const place = area ? areaStyle(thread) : pointStyle(thread);
+  return (
+    <button
+      type="button"
+      className={area ? areaClass(thread, active) : pinClass(thread, active)}
+      style={{ ...place, ...colourStyle(thread) }}
+      aria-label={`Comment ${thread.number}`}
+      onClick={() => onPick(thread.id)}
+    >
+      {area ? (
+        <span className={pinClass(thread, active)}>{number}</span>
+      ) : (
+        number
+      )}
+    </button>
+  );
+}
+
+function DraftMark({ mark }: { mark: Mark }) {
+  const pin = mark.y < LOW_EDGE ? "pin on draft low" : "pin on draft";
+  const plus = <span>+</span>;
+  if (!isArea(mark)) {
+    return (
+      <span className={pin} style={pointStyle(mark)} aria-hidden="true">
+        {plus}
+      </span>
+    );
+  }
+  return (
+    <span className="carea on draft" style={areaStyle(mark)} aria-hidden="true">
+      <span className={pin}>{plus}</span>
+    </span>
+  );
+}
+
+function areaClass(
+  thread: Pick<ThreadView, "id" | "resolved">,
+  active: string | null,
+) {
+  const classes = ["carea"];
+  if (thread.resolved) classes.push("resolved");
+  if (thread.id === active) classes.push("on");
+  return classes.join(" ");
 }
 
 export function pinClass(

@@ -25,6 +25,7 @@ import type { SlideInfo } from "./viewer-footer";
 type Comments = ReturnType<typeof useComments>;
 
 const SAVE_FAILED = "Could not save the comment. Try again.";
+const PLACE_HINT = "Click a spot or drag an area to comment.";
 
 export function CommentsPanel({
   comments,
@@ -32,9 +33,7 @@ export function CommentsPanel({
   slide,
   paged,
   draft,
-  canAdd,
   onDraftChange,
-  onAdd,
   onCancelDraft,
   onClose,
   onSelect,
@@ -45,9 +44,7 @@ export function CommentsPanel({
   slide: SlideInfo | null;
   paged: boolean;
   draft: Draft | null;
-  canAdd: boolean;
   onDraftChange: (body: string) => void;
-  onAdd: () => void;
   onCancelDraft: () => void;
   onClose: () => void;
   onSelect: (thread: ThreadView) => void;
@@ -75,11 +72,11 @@ export function CommentsPanel({
   };
   const post = async (body: string) => {
     if (!draft) return false;
-    const { x, y, slideKey, slideIndex } = draft;
+    const { x, y, w, h, slideKey, slideIndex } = draft;
     const change: CommentChange = {
       kind: "thread",
       version,
-      spot: { slideKey, slideIndex, x, y },
+      spot: { slideKey, slideIndex, x, y, w, h },
       body,
     };
     const saved = await run(change);
@@ -110,20 +107,9 @@ export function CommentsPanel({
   );
 
   return (
-    <aside
-      className={comments.placing ? "cpanel placing" : "cpanel"}
-      aria-label="Comments"
-    >
+    <aside className="cpanel" aria-label="Comments">
       <div className="cphead">
         <b>Comments</b>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={!canAdd || comments.placing}
-          onClick={onAdd}
-        >
-          + Add
-        </button>
         <button
           type="button"
           className="ib"
@@ -134,11 +120,7 @@ export function CommentsPanel({
           <Icon name="x" />
         </button>
       </div>
-      {comments.placing && (
-        <p className="chint" role="status">
-          Click a spot to comment · Esc to cancel
-        </p>
-      )}
+      {comments.canWrite && <p className="chint">{PLACE_HINT}</p>}
       {draft && (
         <div className="cdraft">
           {comments.guestEmail && (
@@ -204,11 +186,7 @@ function ThisSlide({
   children: (thread: ThreadView) => React.ReactNode;
 }) {
   if (threads.length === 0) {
-    return (
-      <p className="cempty">
-        No comments on this slide. Press C or click + Add.
-      </p>
-    );
+    return <p className="cempty">No comments on this slide. {PLACE_HINT}</p>;
   }
   return threads.map(children);
 }

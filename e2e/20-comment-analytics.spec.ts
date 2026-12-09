@@ -51,7 +51,6 @@ async function guestComments(browser: Browser) {
   await guest.locator("body").press("c");
   const panel = panelOn(guest);
   await expect(panel).toBeVisible();
-  await panel.getByRole("button", { name: "+ Add" }).click();
   await guest.locator(".pins.placing").click();
   await panel.getByPlaceholder("Write a comment…").fill(QUESTION);
   await panel.getByRole("button", { name: "Post", exact: true }).click();
