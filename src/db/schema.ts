@@ -153,6 +153,7 @@ export const publicLink = sqliteTable("public_link", {
   deckId: text().references(() => deck.id, { onDelete: "set null" }),
   name: text().notNull().unique(),
   requireEmail: flag(),
+  verifyEmail: flag(),
   allowDownload: flag(),
   allowOldVersions: flag(),
   expiresAt: timestamp(),
@@ -179,6 +180,7 @@ export const linkVisit = sqliteTable(
     visitorId: text(),
     // Fixed at creation, so removing a user later does not rewrite history.
     team: flag(),
+    emailVerified: flag(),
   },
   (t) => [index("link_visit_deck_idx").on(t.deckId, t.createdAt)],
 );
@@ -232,7 +234,30 @@ export const analyticsSeen = sqliteTable(
   (t) => [primaryKey({ columns: [t.userId, t.deckId] })],
 );
 
-export const MAIL_KINDS = ["invite", "share", "link_opened"] as const;
+// One emailed code per row. codeHash: HMAC of the code; the code itself is never stored here.
+export const linkCode = sqliteTable(
+  "link_code",
+  {
+    id: id(),
+    linkId: text()
+      .notNull()
+      .references(() => publicLink.id, { onDelete: "cascade" }),
+    email: text().notNull(),
+    codeHash: text().notNull(),
+    attempts: integer().notNull().default(0),
+    expiresAt: timestamp().notNull(),
+    usedAt: timestamp(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("link_code_lookup_idx").on(t.linkId, t.email, t.createdAt)],
+);
+
+export const MAIL_KINDS = [
+  "invite",
+  "share",
+  "link_opened",
+  "link_code",
+] as const;
 
 // Written by the app, sent by the mail worker (src/mailer/).
 export const emailOutbox = sqliteTable(
@@ -265,3 +290,4 @@ export type Deck = typeof deck.$inferSelect;
 export type DeckVersion = typeof deckVersion.$inferSelect;
 export type PublicLink = typeof publicLink.$inferSelect;
 export type LinkVisit = typeof linkVisit.$inferSelect;
+export type LinkCode = typeof linkCode.$inferSelect;

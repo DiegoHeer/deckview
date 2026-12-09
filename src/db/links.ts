@@ -5,6 +5,7 @@ import { type PublicLink, publicLink } from "./schema";
 
 export type LinkOptions = {
   requireEmail: boolean;
+  verifyEmail: boolean;
   allowDownload: boolean;
   allowOldVersions: boolean;
   expiresAt: Date | null;
