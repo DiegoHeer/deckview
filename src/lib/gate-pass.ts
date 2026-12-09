@@ -1,5 +1,5 @@
 import type { Db } from "@/db/client";
-import { findLinkByName, isLinkActive, recordVisit } from "@/db/links";
+import { findLinkByName, isLinkActive } from "@/db/links";
 import type { PublicLink } from "@/db/schema";
 import { normaliseEmail } from "./email";
 import { isGated, signGate } from "./link-gate";
@@ -39,8 +39,8 @@ export async function passGate(
   try {
     const email = checkEmail(link, input.email);
     await checkPassword(link, input.password, client.ip, now);
-    recordVisit(db, link.id, email, client.userAgent);
-    return { ok: true, cookie: signGate(link, secret), linkName: link.name };
+    const cookie = signGate(link, secret, email);
+    return { ok: true, cookie, linkName: link.name };
   } catch (e) {
     if (e instanceof GateRefusal) return { ok: false, error: e.message };
     throw e;
