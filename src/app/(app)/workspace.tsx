@@ -148,7 +148,7 @@ function Empty({ tab, query }: { tab: Tab; query: string }) {
       </b>
       <small className="max-w-[40ch] text-[13px] text-mu">
         {tab === "mine"
-          ? `Drop an ${typesText()} file anywhere on this page, or use Upload deck.`
+          ? `Drop an ${typesText()} file or a set of pictures anywhere on this page, or use Upload deck.`
           : "When someone shares a deck with you, it shows up here."}
       </small>
       {tab === "mine" && !query && <EmptyUpload />}

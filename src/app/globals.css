@@ -478,7 +478,8 @@
   }
   /* The box has the page's shape: filling it leaves no sub-pixel white edge.
      contain keeps the old slide unstretched while the box takes a new shape. */
-  .stage canvas {
+  .stage canvas,
+  .stage img {
     position: absolute;
     inset: 0;
     width: 100%;

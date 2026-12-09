@@ -1,7 +1,11 @@
 import { join } from "node:path";
 import { and, desc, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import { deckVersionDir } from "@/lib/data-dir";
-import { DECK_KINDS, type DeckKind } from "@/lib/formats/registry";
+import {
+  DECK_KINDS,
+  type DeckKind,
+  originalFileName,
+} from "@/lib/formats/registry";
 import { MAX_TITLE } from "@/lib/upload/title";
 import type { Db } from "./client";
 import {
@@ -381,7 +385,10 @@ function fromUpload(
   }
   return {
     kind: version.kind,
-    filePath: join(deckVersionDir(deckId, number), `original.${version.kind}`),
+    filePath: join(
+      deckVersionDir(deckId, number),
+      originalFileName(version.kind),
+    ),
     originalName: version.originalName,
     sizeBytes: version.sizeBytes,
     sha256: version.sha256,

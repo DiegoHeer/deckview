@@ -115,6 +115,42 @@ describe("loadViewer", () => {
     expect(data?.stage.src).toMatch(/^\/d\/[^/]+\/deck\.pdf$/);
   });
 
+  it("lists the slides of a photos deck in name order", async () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const zip = makeZip(
+      ["c.png", "a.png", "b.png"].map((name) => ({ name, data: png })),
+    );
+    const { deck } = await storeUpload(db, {
+      userId: "owner",
+      file: { name: "Pics.zip", bytes: zip },
+    });
+    const stage = loadViewer(db, secret, deck.id, "owner", undefined)?.stage;
+    expect(stage?.show).toBe("images");
+    const files = stage?.slides?.map((url) =>
+      url.split("/").slice(-2).join("/"),
+    );
+    expect(files).toEqual([
+      "slides/0001.png",
+      "slides/0002.png",
+      "slides/0003.png",
+    ]);
+    expect(stage?.src).toBe(stage?.slides?.[0]);
+  });
+
+  it("has no slides for a photos version without its folder", async () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const { deck, version } = await storeUpload(db, {
+      userId: "owner",
+      file: {
+        name: "Pics.zip",
+        bytes: makeZip([{ name: "a.png", data: png }]),
+      },
+    });
+    rmSync(join(dir, dirname(version.filePath), "slides"), { recursive: true });
+    const stage = loadViewer(db, secret, deck.id, "owner", undefined)?.stage;
+    expect(stage).toEqual({ show: "images", src: null, slides: [] });
+  });
+
   it("has no pdf link for a pptx version without a pdf", async () => {
     const { deck, version } = await upload("Slides.pptx");
     rmSync(join(dir, dirname(version.filePath), "render"), { recursive: true });

@@ -13,6 +13,13 @@ import { useNotify } from "@/components/toast";
 import { formatMb } from "@/lib/format";
 import { ACCEPT } from "@/lib/formats/registry";
 import { checkFile, sendUpload } from "@/lib/upload/client";
+import {
+  checkPictures,
+  checkPicturesSize,
+  picturesLabel,
+  splitPictures,
+  zipPictures,
+} from "@/lib/upload/picture-batch";
 import { DropOverlay } from "./drop-overlay";
 
 export type UploadTarget = {
@@ -21,7 +28,7 @@ export type UploadTarget = {
   nextVersion: number;
 };
 
-type Progress = { name: string; loaded: number; total: number };
+type Progress = { title: string; loaded: number; total: number };
 
 const FALLBACK_ERROR = "Upload failed. Try again.";
 
@@ -51,40 +58,64 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   const [dropDeckId, setDropDeckId] = useState<string | null>(null);
 
   const uploadOne = useCallback(
-    async (file: File, target?: UploadTarget) => {
+    async (file: File, target?: UploadTarget, pictures?: number) => {
       const problem = checkFile(file);
       if (problem) return show(problem, true);
-      setProgress({ name: file.name, loaded: 0, total: file.size });
+      const title = pictures
+        ? `Uploading ${picturesLabel(pictures)} as one deck`
+        : `Uploading “${file.name}”`;
+      setProgress({ title, loaded: 0, total: file.size });
       const result = await sendUpload(file, target?.deckId, (loaded, total) =>
-        setProgress({ name: file.name, loaded, total }),
+        setProgress({ title, loaded, total }),
       );
       setProgress(null);
       if (!result.ok) return show(result.message, true);
-      show(
-        target
-          ? `v${result.version} of “${result.title}” uploaded`
-          : `“${result.title}” uploaded`,
-      );
+      show(doneText(result, Boolean(target), pictures));
       if (pathname === "/") router.refresh();
       else router.push("/");
     },
     [pathname, router, show],
   );
 
-  // One file at a time, in the order they were dropped or picked.
+  const uploadPictures = useCallback(
+    async (pictures: File[], target?: UploadTarget) => {
+      const problem = checkPictures(pictures);
+      if (problem) return show(problem, true);
+      const zip = zipPictures(
+        await Promise.all(
+          pictures.map(async (f) => ({
+            name: f.name,
+            bytes: new Uint8Array(await f.arrayBuffer()),
+          })),
+        ),
+      );
+      const tooLarge = checkPicturesSize(pictures.length, zip.bytes.length);
+      if (tooLarge) return show(tooLarge, true);
+      const file = new File([zip.bytes], zip.name, { type: "application/zip" });
+      await uploadOne(file, target, pictures.length);
+    },
+    [uploadOne, show],
+  );
+
+  // Pictures go first, as one deck; then the other files, one at a time, in order.
   const upload = useCallback(
     (files: File[], target?: UploadTarget) => {
+      const { pictures, others } = splitPictures(files);
+      const jobs = [
+        ...(pictures.length ? [() => uploadPictures(pictures, target)] : []),
+        ...others.map((file) => () => uploadOne(file, target)),
+      ];
       queue.current = queue.current.then(async () => {
-        for (const file of files) {
+        for (const job of jobs) {
           // A crash in one upload must not stop the files after it.
-          await uploadOne(file, target).catch(() => {
+          await job().catch(() => {
             setProgress(null);
             show(FALLBACK_ERROR, true);
           });
         }
       });
     },
-    [uploadOne, show],
+    [uploadOne, uploadPictures, show],
   );
 
   const pick = useCallback((target?: UploadTarget) => {
@@ -122,17 +153,32 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+function doneText(
+  result: { title: string; version: number },
+  isVersion: boolean,
+  pictures?: number,
+): string {
+  const { title, version } = result;
+  if (pictures) {
+    const label = picturesLabel(pictures);
+    return isVersion
+      ? `${label} → v${version} of “${title}”`
+      : `${label} → 1 deck: “${title}”`;
+  }
+  return isVersion
+    ? `v${version} of “${title}” uploaded`
+    : `“${title}” uploaded`;
+}
+
 function ProgressPanel({ progress }: { progress: Progress }) {
   const percent = Math.round((progress.loaded / progress.total) * 100) || 0;
   return (
     <div className="fixed right-4 bottom-4 z-40 flex w-[min(340px,calc(100vw-32px))] flex-col gap-2 rounded-lg border-[1.5px] border-dashed border-bd2 bg-bg p-4 shadow-pop">
-      <b className="truncate text-sm font-medium">
-        Uploading “{progress.name}”
-      </b>
+      <b className="truncate text-sm font-medium">{progress.title}</b>
       <div
         className="prog"
         role="progressbar"
-        aria-label={`Uploading ${progress.name}`}
+        aria-label={progress.title}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
