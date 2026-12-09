@@ -3,6 +3,7 @@ import {
   index,
   integer,
   primaryKey,
+  real,
   sqliteTable,
   text,
   unique,
@@ -156,6 +157,7 @@ export const publicLink = sqliteTable("public_link", {
   verifyEmail: flag(),
   allowDownload: flag(),
   allowOldVersions: flag(),
+  allowComments: flag(),
   expiresAt: timestamp(),
   revokedAt: timestamp(),
   createdAt: createdAt(),
@@ -218,6 +220,46 @@ export const downloadEvent = sqliteTable(
   },
   (t) => [index("download_event_deck_idx").on(t.deckId)],
 );
+
+// A comment pinned to a slide (x, y in 0-1) or a reply (parentId set).
+export const comment = sqliteTable(
+  "comment",
+  {
+    id: id(),
+    deckId: text()
+      .notNull()
+      .references(() => deck.id, { onDelete: "cascade" }),
+    versionId: text()
+      .notNull()
+      .references(() => deckVersion.id, { onDelete: "cascade" }),
+    slideKey: text().notNull(),
+    slideIndex: integer(),
+    x: real(),
+    y: real(),
+    parentId: text().references((): AnySQLiteColumn => comment.id, {
+      onDelete: "cascade",
+    }),
+    authorUserId: text().references(() => user.id, { onDelete: "set null" }),
+    authorEmail: text(),
+    authorVisitorId: text(),
+    authorVerified: flag(),
+    linkId: text().references(() => publicLink.id, { onDelete: "set null" }),
+    visitId: text().references(() => linkVisit.id, { onDelete: "set null" }),
+    body: text().notNull(),
+    createdAt: createdAt(),
+    editedAt: timestamp(),
+    resolvedAt: timestamp(),
+    resolvedBy: text(),
+    deletedAt: timestamp(),
+  },
+  (t) => [
+    index("comment_deck_version_idx").on(t.deckId, t.versionId),
+    index("comment_parent_idx").on(t.parentId),
+    index("comment_visit_idx").on(t.visitId),
+  ],
+);
+
+export type Comment = typeof comment.$inferSelect;
 
 // When a user last opened a deck's analytics page: drives the "new views" chip.
 export const analyticsSeen = sqliteTable(
