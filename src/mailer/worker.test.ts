@@ -125,6 +125,46 @@ describe("deliverDue", () => {
   });
 });
 
+describe("stale code mails", () => {
+  const code = (): OutboxMessage => ({
+    ...message("c@example.com"),
+    kind: "link_code",
+  });
+  const MAX_AGE = 7 * 60_000;
+
+  it("drops a code mail older than 7 minutes without sending it", async () => {
+    insertOutbox(db, code(), new Date(now.getTime() - MAX_AGE - 1000));
+    const { transport, sent } = fakeTransport();
+    expect(await deliverDue(db, transport, FROM, now)).toEqual({
+      sent: 0,
+      failed: 1,
+    });
+    expect(sent).toHaveLength(0);
+    expect(rowFor("c@example.com")).toMatchObject({
+      status: "failed",
+      lastError: "expired",
+    });
+  });
+
+  it("still sends a code mail younger than 7 minutes", async () => {
+    insertOutbox(db, code(), new Date(now.getTime() - MAX_AGE + 1000));
+    const { transport, sent } = fakeTransport();
+    await deliverDue(db, transport, FROM, now);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("does not expire other mail kinds", async () => {
+    insertOutbox(
+      db,
+      message("c@example.com"),
+      new Date(now.getTime() - 60 * 60_000),
+    );
+    const { transport, sent } = fakeTransport();
+    await deliverDue(db, transport, FROM, now);
+    expect(sent).toHaveLength(1);
+  });
+});
+
 describe("isMissingTable", () => {
   it("is true before the migrations have run", () => {
     const empty = openDb(":memory:");

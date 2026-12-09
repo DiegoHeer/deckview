@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { inviteEmail } from "./invite";
 import { emailLayout, escapeHtml, renderEmail } from "./layout";
+import { linkCodeEmail } from "./link-code";
 import { linkOpenedEmail } from "./link-opened";
 import { shareEmail } from "./share";
 
@@ -9,6 +10,7 @@ describe("inviteEmail", () => {
     const email = inviteEmail({
       inviterName: "Diego <Admin>",
       signInUrl: "http://localhost:3917/sign-in",
+      appUrl: "http://localhost:3917",
     });
     expect(email.subject).toBe("Diego <Admin> invited you to DeckView");
     expect(email.text).toContain(
@@ -29,6 +31,7 @@ describe("shareEmail", () => {
     deckTitle: "Q4 <draft>",
     url: "http://localhost:3917/decks/d1",
     invited: false,
+    appUrl: "http://localhost:3917",
   };
 
   it("links a known user to the deck", () => {
@@ -68,6 +71,7 @@ describe("emailLayout", () => {
     paragraphs: ["P"],
     button: { label: "Go", url: "https://decks.test/x?a=1&b=2" },
     footer: "Because <you>.",
+    appUrl: "https://decks.test",
   };
 
   it("shows the logo from the attachment", () => {
@@ -98,6 +102,7 @@ describe("emailLayout", () => {
       paragraphs: ["a & b"],
       button: { label: "<go>", url: "https://x.test/?a=1&b=2" },
       footer: "f",
+      appUrl: "https://x.test",
     });
     expect(html).toContain("&lt;h&gt;");
     expect(html).toContain("a &amp; b");
@@ -114,6 +119,7 @@ describe("renderEmail", () => {
       paragraphs: ["P"],
       button: { label: "Go", url: "https://decks.test/x" },
       footer: "Because <you>.",
+      appUrl: "https://decks.test",
     });
     expect(email.text.endsWith("\n\nBecause <you>.\ndecks.test")).toBe(true);
   });
@@ -125,6 +131,7 @@ describe("linkOpenedEmail", () => {
     linkName: "brave-otter",
     viewerEmail: "anna@acme.com",
     deckUrl: "http://localhost:3917/decks/d1",
+    appUrl: "http://localhost:3917",
   };
 
   it("names the viewer when the link asked for an email", () => {
@@ -145,5 +152,30 @@ describe("linkOpenedEmail", () => {
     expect(linkOpenedEmail({ ...input, viewerEmail: null }).subject).toBe(
       "Someone on a new device opened “<b>Q4 & more</b>”",
     );
+  });
+});
+
+describe("linkCodeEmail", () => {
+  const email = linkCodeEmail({
+    deckTitle: "Q4 <draft>",
+    code: "482913",
+    appUrl: "https://decks.example.com",
+  });
+
+  it("puts the code first in the subject", () => {
+    expect(email.subject).toBe("482913 is your code for “Q4 <draft>”");
+  });
+
+  it("shows the code instead of a button", () => {
+    expect(email.html).toContain("482913");
+    expect(email.html).not.toContain("Button not working?");
+    expect(email.html).toContain("The code works for 10 minutes.");
+    expect(email.html).toContain("Q4 &lt;draft&gt;");
+    expect(email.text).toContain("Your code: 482913");
+  });
+
+  it("shows the app host in the footer", () => {
+    expect(email.html).toContain("decks.example.com");
+    expect(email.text).toContain("decks.example.com");
   });
 });

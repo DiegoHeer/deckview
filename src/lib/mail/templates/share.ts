@@ -5,6 +5,7 @@ export function shareEmail(input: {
   deckTitle: string;
   url: string;
   invited: boolean;
+  appUrl: string;
 }): RenderedEmail {
   const subject = `${input.sharerName} shared “${input.deckTitle}” with you`;
   return renderEmail(subject, {
@@ -18,5 +19,6 @@ export function shareEmail(input: {
       ? { label: "Sign in", url: input.url }
       : { label: "Open the deck", url: input.url },
     footer: `You got this because ${input.sharerName} shared a deck with you on DeckView.`,
+    appUrl: input.appUrl,
   });
 }

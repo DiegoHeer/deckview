@@ -70,6 +70,13 @@ export function markSent(db: Db, id: string, now = new Date()): void {
     .run();
 }
 
+export function markGivenUp(db: Db, id: string, reason: string): void {
+  db.update(emailOutbox)
+    .set({ status: "failed", lastError: reason })
+    .where(eq(emailOutbox.id, id))
+    .run();
+}
+
 export function markAttemptFailed(
   db: Db,
   id: string,
