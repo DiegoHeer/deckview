@@ -95,7 +95,9 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
     during `next build` and fetches OIDC discovery.
 13. The proxy only sees a cookie, not a valid session. Every page and Server Action must call
     `requireUser()` or `requireAdmin()`. Only `/s/<name>` (public links) skips this: it checks
-    the link row, its options and the gate cookie on every request instead.
+    the link row, its options and the gate cookie on every request instead. The phone remote
+    (`/remote/<code>`, `/api/remote/claim`, `/phone`, `/nav`) also skips it: the first phone to
+    claim the code gets a phone key, and that key is the check.
 14. Pages that read the database must be dynamic. `getSessionUser()` reads the request
     headers first for that; other pages call `await connection()`.
 15. With a proxy, Next 16 keeps only the first 10 MB of a body. `proxyClientMaxBodySize` in
