@@ -22,7 +22,7 @@ let deckId: string;
 const panelOn = (page: Page) =>
   page.getByRole("complementary", { name: "Comments" });
 
-const mark = (scope: Locator) => scope.getByRole("img", { name: "1 comments" });
+const mark = (scope: Locator) => scope.getByRole("img", { name: "1 comment" });
 
 async function openLinkTab() {
   await owner.goto("/");
