@@ -28,6 +28,8 @@ export type Spot = {
   slideIndex: number | null;
   x: number;
   y: number;
+  w: number | null;
+  h: number | null;
 };
 
 export type CommentErrorCode = "not_found" | "forbidden";
@@ -60,6 +62,8 @@ export type ThreadView = NoteView & {
   slideIndex: number | null;
   x: number;
   y: number;
+  w: number | null;
+  h: number | null;
   resolved: boolean;
   canResolve: boolean;
   replies: NoteView[];
@@ -324,6 +328,8 @@ function threadView(
     slideIndex: starter.slideIndex,
     x: starter.x ?? 0,
     y: starter.y ?? 0,
+    w: starter.w,
+    h: starter.h,
     resolved: starter.resolvedAt !== null,
     canResolve: canResolveThread(actor, starter),
     replies: replies.map((r) => noteView(actor, r)),

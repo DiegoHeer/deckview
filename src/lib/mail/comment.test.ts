@@ -12,7 +12,7 @@ import { notifyComment, queueComment } from "./index";
 const MIN = 60_000;
 const now = new Date("2026-12-08T12:00:00Z");
 const at = (ms: number) => new Date(now.getTime() + ms);
-const spot = { slideKey: "1", slideIndex: 0, x: 0.1, y: 0.2 };
+const spot = { slideKey: "1", slideIndex: 0, x: 0.1, y: 0.2, w: null, h: null };
 
 vi.mock("./templates/comment", async (original) => {
   const actual = await original<typeof import("./templates/comment")>();

@@ -16,7 +16,14 @@ import type { CommentActor, GuestActor } from "@/lib/comments/rules";
 import { commentRecipients } from "./comment-recipients";
 
 const APP = "http://localhost:3917";
-const spot: Spot = { slideKey: "1", slideIndex: 0, x: 0.1, y: 0.2 };
+const spot: Spot = {
+  slideKey: "1",
+  slideIndex: 0,
+  x: 0.1,
+  y: 0.2,
+  w: null,
+  h: null,
+};
 
 let db: Db;
 let deckId: string;

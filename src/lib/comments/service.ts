@@ -102,7 +102,7 @@ function requireBody(input: unknown): string {
 
 function requireSpot(input: unknown): Spot {
   const raw = (input ?? {}) as Record<string, unknown>;
-  const point = cleanSpot(raw.x, raw.y);
+  const point = cleanSpot(raw.x, raw.y, raw.w, raw.h);
   const { slideKey, slideIndex } = raw;
   const keyOk =
     typeof slideKey === "string" && slideKey.length <= MAX_SLIDE_KEY;

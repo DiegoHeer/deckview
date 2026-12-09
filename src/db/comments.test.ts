@@ -34,7 +34,14 @@ const pdf = {
   sizeBytes: 1,
   sha256: "x",
 };
-const spot: Spot = { slideKey: "1", slideIndex: 0, x: 0.1, y: 0.2 };
+const spot: Spot = {
+  slideKey: "1",
+  slideIndex: 0,
+  x: 0.1,
+  y: 0.2,
+  w: null,
+  h: null,
+};
 const at = (minutes: number) =>
   new Date(Date.UTC(2026, 11, 1) + minutes * 60_000);
 
@@ -85,6 +92,8 @@ describe("insertThread and listThreads", () => {
       body: "Hello",
       versionNumber: 1,
       slideKey: "1",
+      w: null,
+      h: null,
       resolved: false,
       canEdit: true,
       canDelete: true,

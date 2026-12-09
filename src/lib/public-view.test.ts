@@ -203,7 +203,14 @@ describe("loadPublicView", () => {
   });
 
   describe("?comment=", () => {
-    const spot = { slideKey: "1", slideIndex: 0, x: 0.1, y: 0.2 };
+    const spot = {
+      slideKey: "1",
+      slideIndex: 0,
+      x: 0.1,
+      y: 0.2,
+      w: null,
+      h: null,
+    };
 
     function openComment(id: string, visitor = VISITOR) {
       const page = load({
