@@ -4,6 +4,7 @@ import {
   deckSummary,
   getSeenAt,
   listPeople,
+  listVisits,
   markSeen,
   personKey,
   slideTimes,
@@ -12,7 +13,13 @@ import {
 import type { Db } from "./client";
 import { addVersion, createDeck } from "./decks";
 import { createLink } from "./links";
-import { deckVersion, linkVisit, slideTime, user } from "./schema";
+import {
+  deckVersion,
+  downloadEvent,
+  linkVisit,
+  slideTime,
+  user,
+} from "./schema";
 import { createTestDb } from "./test-db";
 import { findVersionId } from "./visits";
 
@@ -274,5 +281,69 @@ describe("seen marker", () => {
     markSeen(db, "me", deckId, at(1));
     markSeen(db, "me", deckId, at(2));
     expect(getSeenAt(db, "me", deckId)).toEqual(at(2));
+  });
+});
+
+function download(visitId: string) {
+  const versionId = findVersionId(db, deckId, 2) ?? "";
+  db.insert(downloadEvent).values({ visitId, deckId, versionId }).run();
+}
+
+describe("listVisits", () => {
+  it("lists visits newest first with their labels", () => {
+    visit({ minute: 0 });
+    visit({ visitorId: "vid-a", minute: 1 });
+    visit({ email: "jan@acme.com", minute: 2 });
+    const { rows, more } = listVisits(db, deckId, at(1));
+    expect(more).toBe(false);
+    expect(rows.map((r) => [r.label, r.isNew])).toEqual([
+      ["jan@acme.com", true],
+      ["Unknown visitor 1", false],
+      ["Unknown visitor (older visits)", false],
+    ]);
+  });
+
+  it("says none for a visit without slide rows and whole for a key-less visit", () => {
+    const none = visit({ minute: 1 });
+    const whole = visit({ minute: 2 });
+    const slides = visit({ minute: 3 });
+    time(whole, 2, "", 4000);
+    time(slides, 1, "0", 1000);
+    time(slides, 2, "0", 1000);
+    const byId = new Map(
+      listVisits(db, deckId, null).rows.map((r) => [r.id, r]),
+    );
+    expect(byId.get(none)).toMatchObject({
+      slideData: "none",
+      seen: null,
+      version: null,
+      totalMs: 0,
+    });
+    expect(byId.get(whole)).toMatchObject({
+      slideData: "whole",
+      version: 2,
+      totalMs: 4000,
+    });
+    expect(byId.get(slides)).toMatchObject({ slideData: "slides", version: 2 });
+  });
+
+  it("marks downloads on visits and people", () => {
+    const a = visit({ email: "jan@acme.com", minute: 1 });
+    visit({ email: "jan@acme.com", minute: 2 });
+    visit({ email: "cfo@acme.com", minute: 3 });
+    download(a);
+    const visits = listVisits(db, deckId, null).rows;
+    expect(visits.filter((r) => r.downloaded).map((r) => r.id)).toEqual([a]);
+    const people = listPeople(db, deckId, null);
+    expect(
+      Object.fromEntries(people.map((p) => [p.key, p.downloaded])),
+    ).toEqual({ "e:jan@acme.com": true, "e:cfo@acme.com": false });
+  });
+
+  it("stops at the limit and says there are more", () => {
+    for (const minute of [1, 2, 3]) visit({ minute });
+    const { rows, more } = listVisits(db, deckId, null, 2);
+    expect(rows.map((r) => r.at)).toEqual([at(3), at(2)]);
+    expect(more).toBe(true);
   });
 });
