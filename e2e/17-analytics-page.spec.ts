@@ -25,7 +25,7 @@ async function upload(name: string, type: string, buffer: Buffer) {
   return (await res.json()).deckId as string;
 }
 
-async function openShare(title: string, tab: "People" | "Public link") {
+async function openShare(title: string, tab: "Team" | "Public link") {
   await owner.goto("/");
   await card(title).getByRole("button", { name: "Share" }).click();
   const dialog = owner.getByRole("dialog", { name: `Share “${title}”` });
@@ -116,8 +116,8 @@ test("the owner sees a gated visitor in People", async ({ browser }) => {
 });
 
 test("someone with view access gets not found", async ({ browser }) => {
-  const dialog = await openShare(TITLE, "People");
-  const add = dialog.getByLabel("Add people");
+  const dialog = await openShare(TITLE, "Team");
+  const add = dialog.getByLabel("Add teammate");
   await add.fill("b@");
   await expect(
     dialog.getByRole("option", { name: new RegExp(VIEWER) }),

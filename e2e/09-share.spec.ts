@@ -39,7 +39,7 @@ async function openShare(page: Page, title: string) {
   await page.goto("/");
   await card(page, title).getByRole("button", { name: "Share" }).click();
   const dialog = page.getByRole("dialog", { name: `Share “${title}”` });
-  await dialog.getByRole("tab", { name: "People" }).click();
+  await dialog.getByRole("tab", { name: "Team" }).click();
   return dialog;
 }
 
@@ -63,7 +63,7 @@ test("the owner sees the share dialog", async () => {
   await expect(dialog.getByText(ADMIN, { exact: true })).toBeVisible();
   await expect(dialog.getByText("Owner", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Not shared with anyone yet")).toBeVisible();
-  await dialog.getByLabel("Add people").fill("zzz");
+  await dialog.getByLabel("Add teammate").fill("zzz");
   await expect(
     dialog.getByText("No one found. Type a full email to invite."),
   ).toBeVisible();
@@ -71,7 +71,7 @@ test("the owner sees the share dialog", async () => {
 
 test("the owner shares with a person, who can view only", async () => {
   const dialog = await openShare(owner, TITLE);
-  const add = dialog.getByLabel("Add people");
+  const add = dialog.getByLabel("Add teammate");
   await add.fill("b@");
   await expect(
     dialog.getByRole("option", { name: new RegExp(B) }),
@@ -132,7 +132,7 @@ test("the owner removes the person", async () => {
 
 test("the arrow keys pick a person from the list", async () => {
   const dialog = await openShare(owner, TITLE);
-  const add = dialog.getByLabel("Add people");
+  const add = dialog.getByLabel("Add teammate");
   await add.fill("b@");
   const option = dialog.getByRole("option", { name: new RegExp(B) });
   await expect(option).toHaveAttribute("aria-selected", "false");
@@ -150,7 +150,7 @@ test("the arrow keys pick a person from the list", async () => {
 
 test("an admin invites a new email and shares in one step", async () => {
   const dialog = await openShare(owner, TITLE);
-  const add = dialog.getByLabel("Add people");
+  const add = dialog.getByLabel("Add teammate");
   await add.fill(NEW);
   await expect(
     dialog.getByRole("button", { name: `Invite ${NEW} and share` }),
@@ -185,11 +185,11 @@ test("a member cannot invite a new email", async ({ page }) => {
   await openAs(page, MEMBER);
   await upload(page, "Member deck.html");
   const dialog = await openShare(page, "Member deck");
-  await dialog.getByLabel("Add people").fill("zzz");
+  await dialog.getByLabel("Add teammate").fill("zzz");
   await expect(
     dialog.getByText("No one found.", { exact: true }),
   ).toBeVisible();
-  await dialog.getByLabel("Add people").fill("nobody@example.com");
+  await dialog.getByLabel("Add teammate").fill("nobody@example.com");
   await expect(
     dialog.getByText("Not in DeckView yet. Ask an admin to invite them."),
   ).toBeVisible();

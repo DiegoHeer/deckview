@@ -53,7 +53,7 @@ test("a tooltip shows in a dialog and goes when the dialog closes", async () => 
   await page.goto(`/decks/${deckId}`);
   await page.getByRole("button", { name: "Share" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("tab", { name: "People" }).click();
+  await dialog.getByRole("tab", { name: "Team" }).click();
   await expect(dialog.getByText("Owner", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Close" }).hover();
   const tip = page.getByRole("tooltip");
@@ -165,8 +165,8 @@ test.describe("on a 360 px phone", () => {
     await phone.goto(`/decks/${deckId}`);
     await expect(phone.getByRole("button", { name: "Share" })).toBeVisible();
     await phone.getByRole("button", { name: "Share" }).click();
-    await phone.getByRole("tab", { name: "People" }).click();
-    await phone.getByLabel("Add people").fill(`x${LONG}`);
+    await phone.getByRole("tab", { name: "Team" }).click();
+    await phone.getByLabel("Add teammate").fill(`x${LONG}`);
     await expect(
       phone.getByRole("button", { name: /^Invite .* and share$/ }),
     ).toBeVisible();
