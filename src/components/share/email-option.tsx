@@ -45,6 +45,18 @@ export function EmailOption({
           />
         </div>
       </div>
+      <SwitchButton
+        nested
+        label="Allow comments"
+        hint={
+          open
+            ? "Viewers who gave their email can comment"
+            : "Turn on “Ask for email” first."
+        }
+        on={link.allowComments}
+        disabled={disabled || !open}
+        onChange={(allowComments) => setOptions({ allowComments })}
+      />
     </div>
   );
 }

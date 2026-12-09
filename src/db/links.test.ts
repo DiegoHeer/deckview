@@ -150,6 +150,12 @@ describe("setLinkOptions", () => {
       expiresAt: null,
     });
   });
+
+  it("stores allowComments", () => {
+    const link = createLink(db, deckId);
+    setLinkOptions(db, link.id, { allowComments: true });
+    expect(deckLink(db, deckId)?.allowComments).toBe(true);
+  });
 });
 
 describe("setLinkPassword", () => {

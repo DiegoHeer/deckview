@@ -194,6 +194,7 @@ describe("linkView", () => {
       name: "kve-pitch",
       url: "https://deck.example.com/s/kve-pitch",
       requireEmail: false,
+      allowComments: false,
       allowDownload: false,
       allowOldVersions: false,
       expiresAt: null,
@@ -248,6 +249,43 @@ describe("verify email option", () => {
     opts({ requireEmail: true, verifyEmail: true });
     opts({ requireEmail: false }, off);
     expect(link()).toMatchObject({ requireEmail: false, verifyEmail: false });
+  });
+});
+
+describe("allow comments option", () => {
+  const link = () => deckLink(db, deckId);
+  const opts = (options: LinkOptionsInput) =>
+    linkChange(
+      db,
+      owner,
+      deckId,
+      { kind: "options", options },
+      NOW,
+      () => true,
+    );
+
+  beforeEach(() => change({ kind: "create" }));
+
+  it("accepts both in one call", () => {
+    expect(opts({ requireEmail: true, allowComments: true }).ok).toBe(true);
+    expect(link()).toMatchObject({ requireEmail: true, allowComments: true });
+  });
+  it("refuses comments without ask-for-email", () => {
+    expect(opts({ allowComments: true })).toEqual({
+      ok: false,
+      error: "Turn on “Ask for email” first.",
+    });
+    expect(link()?.allowComments).toBe(false);
+  });
+  it("always accepts comments off", () => {
+    opts({ requireEmail: true, allowComments: true });
+    expect(opts({ allowComments: false }).ok).toBe(true);
+    expect(link()?.allowComments).toBe(false);
+  });
+  it("turning off ask-for-email also turns off comments", () => {
+    opts({ requireEmail: true, allowComments: true });
+    opts({ requireEmail: false });
+    expect(link()).toMatchObject({ requireEmail: false, allowComments: false });
   });
 });
 
