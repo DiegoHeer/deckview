@@ -249,7 +249,6 @@ describe("inviteAndShare", () => {
         email: "new@example.com",
         access: "view",
       },
-      invited: true,
       isNewShare: true,
     });
   });
@@ -268,7 +267,6 @@ describe("inviteAndShare", () => {
 
     expect(shared.person.userId).toBe(known.id);
     expect(shared.person.access).toBe("upload");
-    expect(shared.invited).toBe(false);
     expect(shared.isNewShare).toBe(true);
     expect(db.select().from(user).all().length).toBe(before);
   });
@@ -282,7 +280,6 @@ describe("inviteAndShare", () => {
     const again = inviteAndShare(db, { ...input, access: "upload" });
 
     expect(again.isNewShare).toBe(false);
-    expect(again.invited).toBe(false);
     expect(again.person.access).toBe("upload");
   });
 

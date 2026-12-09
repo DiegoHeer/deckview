@@ -67,21 +67,32 @@ export function emailInvite(
 
 export function emailShare(
   db: Db,
-  input: { to: string; sharerId: string; deckId: string; invited: boolean },
+  input: { userId: string; sharerId: string; deckId: string },
 ): boolean {
   return neverThrow("share", () => {
     const found = sharedDeck(db, input.deckId, input.sharerId);
-    if (!found) return false;
+    const to = recipient(db, input.userId);
+    if (!found || !to) return false;
+    // Someone who has not signed in yet cannot open a deck link.
+    const invited = to.status === "invited";
     const email = shareEmail({
       sharerName: found.sharerName || found.sharerEmail,
       deckTitle: found.deckTitle,
-      url: input.invited
+      url: invited
         ? `${appUrl()}/sign-in`
         : `${appUrl()}/decks/${input.deckId}`,
-      invited: input.invited,
+      invited,
     });
-    return enqueueEmail(db, { kind: "share", to: input.to, ...email });
+    return enqueueEmail(db, { kind: "share", to: to.email, ...email });
   });
+}
+
+function recipient(db: Db, userId: string) {
+  return db
+    .select({ email: user.email, status: user.status })
+    .from(user)
+    .where(eq(user.id, userId))
+    .get();
 }
 
 // An email must never fail the action that caused it.

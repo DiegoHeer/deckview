@@ -14,7 +14,7 @@ const admin: ShareActor = { id: "owner", role: "admin" };
 
 function addUser(id: string, name = id) {
   db.insert(user)
-    .values({ id, name, email: `${id}@example.com` })
+    .values({ id, name, email: `${id}@example.com`, status: "active" })
     .run();
 }
 
@@ -259,6 +259,19 @@ describe("shareChange emails", () => {
     expect(outbox()).toHaveLength(1);
     expect(outbox()[0].to).toBe("new@example.com");
     expect(outbox()[0].text).toContain("http://localhost:3917/sign-in");
+  });
+
+  it("sends a pending invitee the sign-in link", () => {
+    db.insert(user)
+      .values({ id: "p", name: "", email: "p@example.com", status: "invited" })
+      .run();
+    shareChange(db, owner, deckId, {
+      kind: "set",
+      userId: "p",
+      access: "view",
+    });
+    expect(outbox()[0].text).toContain("http://localhost:3917/sign-in");
+    expect(outbox()[0].text).not.toContain("/decks/");
   });
 
   it("sends nothing when an invite hits an existing share", () => {

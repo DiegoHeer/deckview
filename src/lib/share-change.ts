@@ -108,15 +108,14 @@ function apply(
       const person = setShare(db, deckId, change.userId, change.access);
       if (!isNew) return "Access changed";
       const emailed = emailShare(db, {
-        to: person.email,
+        userId: person.userId,
         sharerId: actor.id,
         deckId,
-        invited: false,
       });
       return sharedMessage(person, emailed);
     }
     case "invite": {
-      const { person, invited, isNewShare } = inviteAndShare(db, {
+      const { person, isNewShare } = inviteAndShare(db, {
         email: change.email,
         invitedBy: actor.id,
         deckId,
@@ -124,12 +123,7 @@ function apply(
       });
       const emailed =
         isNewShare &&
-        emailShare(db, {
-          to: person.email,
-          sharerId: actor.id,
-          deckId,
-          invited,
-        });
+        emailShare(db, { userId: person.userId, sharerId: actor.id, deckId });
       return sharedMessage(person, emailed);
     }
   }

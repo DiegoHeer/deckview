@@ -86,14 +86,14 @@ export function inviteAndShare(
     deckId: string;
     access: ShareAccess;
   },
-): { person: SharePerson; invited: boolean; isNewShare: boolean } {
+): { person: SharePerson; isNewShare: boolean } {
   const email = requireEmail(input.email);
   return db.transaction((tx) => {
-    const knownId = userIdByEmail(tx, email);
-    const userId = knownId ?? insertInvite(tx, email, input.invitedBy).id;
+    const userId =
+      userIdByEmail(tx, email) ?? insertInvite(tx, email, input.invitedBy).id;
     const isNewShare = !hasShare(tx, input.deckId, userId);
     const person = setShare(tx, input.deckId, userId, input.access);
-    return { person, invited: !knownId, isNewShare };
+    return { person, isNewShare };
   });
 }
 
