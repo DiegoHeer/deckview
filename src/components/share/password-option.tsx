@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { setLinkPasswordAction } from "@/app/(app)/link-actions";
-import { copyText } from "@/components/share/copy-text";
+import { CopyLabel } from "@/components/share/copy-label";
 import { Switch } from "@/components/share/option-switch";
-import { useNotify } from "@/components/toast";
+import { useCopy } from "@/components/share/use-copy";
 import type { ActionResult } from "@/lib/action-result";
 import { formatWhen } from "@/lib/format";
 import { passwordError, suggestPassword } from "@/lib/password-rules";
@@ -92,7 +92,7 @@ function PasswordEditor({
   onSave: () => void;
   onCancel?: () => void;
 }) {
-  const notify = useNotify();
+  const { copied, copy } = useCopy("Copy this password:");
   const error = passwordError(value);
 
   return (
@@ -127,15 +127,9 @@ function PasswordEditor({
           type="button"
           className="btn btn-secondary"
           disabled={disabled}
-          onClick={() =>
-            copyText(
-              value,
-              { copied: "Password copied", prompt: "Copy this password:" },
-              notify,
-            )
-          }
+          onClick={() => copy(value)}
         >
-          Copy
+          <CopyLabel copied={copied}>Copy</CopyLabel>
         </button>
       </div>
       <div className="flex items-center justify-between gap-2">
