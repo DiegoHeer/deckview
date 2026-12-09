@@ -35,8 +35,13 @@ export type CommentsResult =
 
 type Extra = { visitId?: string | null };
 
-export const COMMENT_ERRORS: Record<CommentErrorCode | "invalid", string> = {
+export const COMMENT_ERRORS: Record<
+  CommentErrorCode | "invalid" | "invalid_spot" | "failed",
+  string
+> = {
   invalid: "Write 1 to 2000 characters.",
+  invalid_spot: "Pick a spot on the slide.",
+  failed: "Could not save the comment. Try again.",
   not_found: "This comment is gone.",
   forbidden: "You can't change this comment.",
 };
@@ -44,6 +49,7 @@ export const COMMENT_ERRORS: Record<CommentErrorCode | "invalid", string> = {
 const MAX_SLIDE_KEY = 200;
 
 class InvalidInput extends Error {}
+class InvalidSpot extends Error {}
 
 function versionIdOf(db: Db, deckId: string, number: number): string | null {
   return listVersions(db, deckId).find((v) => v.number === number)?.id ?? null;
@@ -83,7 +89,7 @@ function requireSpot(input: unknown): Spot {
     (typeof slideIndex === "number" &&
       Number.isInteger(slideIndex) &&
       slideIndex >= 0);
-  if (!point || !keyOk || !indexOk) throw new InvalidInput();
+  if (!point || !keyOk || !indexOk) throw new InvalidSpot();
   return { slideKey, slideIndex, ...point };
 }
 
@@ -128,8 +134,10 @@ function apply(
 
 function errorMessage(error: unknown): string {
   if (error instanceof InvalidInput) return COMMENT_ERRORS.invalid;
+  if (error instanceof InvalidSpot) return COMMENT_ERRORS.invalid_spot;
   if (error instanceof CommentError) return COMMENT_ERRORS[error.code];
-  return COMMENT_ERRORS.not_found;
+  console.error("Could not change a comment:", error);
+  return COMMENT_ERRORS.failed;
 }
 
 export function applyCommentChange(

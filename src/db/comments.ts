@@ -5,6 +5,7 @@ import {
   getTableColumns,
   isNull,
   ne,
+  or,
   type SQL,
   sql,
 } from "drizzle-orm";
@@ -63,7 +64,18 @@ export type ThreadView = NoteView & {
 
 type Extra = { visitId?: string | null };
 type Row = Comment & { userName: string | null; versionNumber: number };
-type Thread = { starter: Row; replies: Row[] };
+type Slim = Pick<
+  Comment,
+  | "id"
+  | "parentId"
+  | "deletedAt"
+  | "resolvedAt"
+  | "authorUserId"
+  | "authorEmail"
+  | "authorVisitorId"
+  | "authorVerified"
+>;
+type Thread<R extends Slim = Row> = { starter: R; replies: R[] };
 
 const FORMER_MEMBER = "Former member";
 
@@ -268,7 +280,10 @@ function loadRows(db: Db, deckId: string, scope?: SQL) {
 }
 
 // A deleted first note stays only while live replies hang under it.
-function visibleThreads(rows: Row[], actor: CommentActor): Thread[] {
+function visibleThreads<R extends Slim>(
+  rows: R[],
+  actor: CommentActor,
+): Thread<R>[] {
   const live = rows.filter((r) => r.deletedAt === null);
   return rows
     .filter((r) => r.parentId === null && canSeeThread(actor, r))
@@ -296,11 +311,11 @@ function noteView(actor: CommentActor, row: Row): NoteView {
 function threadView(
   actor: CommentActor,
   { starter, replies }: Thread,
-  index: number,
+  number: number,
 ): ThreadView {
   return {
     ...noteView(actor, starter),
-    number: index + 1,
+    number,
     versionNumber: starter.versionNumber,
     slideKey: starter.slideKey,
     slideIndex: starter.slideIndex,
@@ -312,6 +327,16 @@ function threadView(
   };
 }
 
+// Users count every first note, so a number never moves when a thread is
+// deleted or hidden. A guest counts only their own, so totals stay private.
+function threadNumbers(rows: Row[], actor: CommentActor): Map<string, number> {
+  const counted =
+    actor.kind === "user"
+      ? rows.filter((r) => r.parentId === null)
+      : visibleThreads(rows, actor).map((t) => t.starter);
+  return new Map(counted.map((r, i) => [r.id, i + 1]));
+}
+
 export function listThreads(
   db: Db,
   actor: CommentActor,
@@ -319,7 +344,10 @@ export function listThreads(
   versionId: string,
 ): ThreadView[] {
   const rows = loadRows(db, deckId, eq(comment.versionId, versionId));
-  return visibleThreads(rows, actor).map((t, i) => threadView(actor, t, i));
+  const numbers = threadNumbers(rows, actor);
+  return visibleThreads(rows, actor).map((t) =>
+    threadView(actor, t, numbers.get(t.starter.id) ?? 0),
+  );
 }
 
 export function openThreadsElsewhere(
@@ -328,7 +356,22 @@ export function openThreadsElsewhere(
   deckId: string,
   versionId: string,
 ): { count: number; newest: number | null } {
-  const rows = loadRows(db, deckId, ne(comment.versionId, versionId));
+  const rows = db
+    .select({
+      id: comment.id,
+      parentId: comment.parentId,
+      deletedAt: comment.deletedAt,
+      resolvedAt: comment.resolvedAt,
+      authorUserId: comment.authorUserId,
+      authorEmail: comment.authorEmail,
+      authorVisitorId: comment.authorVisitorId,
+      authorVerified: comment.authorVerified,
+      versionNumber: deckVersion.number,
+    })
+    .from(comment)
+    .innerJoin(deckVersion, eq(deckVersion.id, comment.versionId))
+    .where(and(eq(comment.deckId, deckId), ne(comment.versionId, versionId)))
+    .all();
   const open = visibleThreads(rows, actor).filter(
     (t) => t.starter.resolvedAt === null,
   );
@@ -345,8 +388,11 @@ export function findThread(
   deckId: string,
   threadId: string,
 ): { versionNumber: number } | null {
-  const thread = visibleThreads(loadRows(db, deckId), actor).find(
-    (t) => t.starter.id === threadId,
+  const rows = loadRows(
+    db,
+    deckId,
+    or(eq(comment.id, threadId), eq(comment.parentId, threadId)),
   );
+  const [thread] = visibleThreads(rows, actor);
   return thread ? { versionNumber: thread.starter.versionNumber } : null;
 }

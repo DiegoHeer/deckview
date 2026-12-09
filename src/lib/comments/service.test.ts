@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db/client";
 import { addVersion, createDeck, deckAccess } from "@/db/decks";
 import { user } from "@/db/schema";
@@ -63,7 +63,17 @@ describe("applyCommentChange", () => {
       spot: { ...spot, x: 2 },
       body: "Hi",
     });
-    expect(result).toEqual({ ok: false, error: COMMENT_ERRORS.invalid });
+    expect(result).toEqual({ ok: false, error: "Pick a spot on the slide." });
+  });
+
+  it("accepts an empty slide key", () => {
+    const result = applyCommentChange(db, me(), deckId, 1, {
+      kind: "thread",
+      version: 1,
+      spot: { ...spot, slideKey: "", slideIndex: null },
+      body: "Hi",
+    });
+    expect(result.ok).toBe(true);
   });
 
   it("rejects a bad slide key or index", () => {
@@ -76,7 +86,7 @@ describe("applyCommentChange", () => {
         spot: bad,
         body: "Hi",
       });
-      expect(result).toEqual({ ok: false, error: COMMENT_ERRORS.invalid });
+      expect(result).toEqual({ ok: false, error: COMMENT_ERRORS.invalid_spot });
     }
   });
 
@@ -183,13 +193,19 @@ describe("applyCommentChange", () => {
   it("catches a database error", () => {
     const actor = me();
     db.$client.close();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const result = applyCommentChange(db, actor, deckId, 1, {
       kind: "thread",
       version: 1,
       spot,
       body: "Hi",
     });
-    expect(result.ok).toBe(false);
+    expect(result).toEqual({
+      ok: false,
+      error: "Could not save the comment. Try again.",
+    });
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
   });
 });
 

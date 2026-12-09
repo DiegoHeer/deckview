@@ -132,6 +132,32 @@ describe("insertThread and listThreads", () => {
       1, 2,
     ]);
   });
+
+  it("keeps a thread number when an earlier thread is deleted", () => {
+    const first = insertThread(
+      db,
+      me(),
+      deckId,
+      v1,
+      spot,
+      "A",
+      undefined,
+      at(0),
+    );
+    insertThread(db, me(), deckId, v1, spot, "B", undefined, at(1));
+    deleteNote(db, me(), deckId, first.id);
+    const threads = listThreads(db, me(), deckId, v1);
+    expect(threads.map((t) => [t.body, t.number])).toEqual([["B", 2]]);
+  });
+
+  it("numbers a guest's threads among their own only", () => {
+    const jan = guest("jan@x.com", "b1");
+    insertThread(db, me(), deckId, v1, spot, "T1", undefined, at(0));
+    insertThread(db, me(), deckId, v1, spot, "T2", undefined, at(1));
+    insertThread(db, jan, deckId, v1, spot, "Jan", undefined, at(2));
+    expect(listThreads(db, jan, deckId, v1).map((t) => t.number)).toEqual([1]);
+    expect(listThreads(db, me(), deckId, v1)[2].number).toBe(3);
+  });
 });
 
 describe("insertReply", () => {
