@@ -76,10 +76,11 @@ test("a comment on a pdf deck gets a pin, a reply, and can be resolved", async (
 
   await page.reload();
   await expect(page.locator(".stage canvas")).toBeVisible();
-  if (!(await panel().isVisible())) await openPanel();
-  if ((await showResolved().getAttribute("aria-checked")) !== "true") {
-    await showResolved().click();
-  }
+  await expect(panel()).toBeHidden();
+  await openPanel();
+  await expect(showResolved()).toHaveAttribute("aria-checked", "false");
+  await expect(pins()).toHaveCount(0);
+  await showResolved().click();
   await expect(pins()).toHaveCount(1);
   await expect(panel().getByText("Price too high")).toBeVisible();
   await expect(panel().getByText("Agreed")).toBeVisible();
