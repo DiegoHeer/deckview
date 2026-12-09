@@ -66,7 +66,7 @@ export function ImageStage({
         slideBroken={broken === index}
         loading={drawn === null}
       />
-      {overlay}
+      {drawn === index && broken !== index && overlay}
     </div>
   );
 }

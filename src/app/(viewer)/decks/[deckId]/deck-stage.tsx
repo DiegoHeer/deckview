@@ -41,7 +41,7 @@ export function DeckStage({
           </div>
         </div>
       )}
-      {overlay}
+      {loaded && overlay}
     </div>
   );
 }

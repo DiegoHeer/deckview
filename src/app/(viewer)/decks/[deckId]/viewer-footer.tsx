@@ -9,11 +9,13 @@ const MAX_DOTS = 20;
 export function ViewerFooter({
   slide,
   bounded,
+  comments,
   onNav,
 }: {
   slide: SlideInfo | null;
   // Only a PDF knows its ends: a site deck can still have steps on its last slide.
   bounded: boolean;
+  comments: boolean;
   onNav: (dir: "next" | "prev") => void;
 }) {
   const count = slide?.count;
@@ -69,6 +71,12 @@ export function ViewerFooter({
         <span>full screen</span>
         <kbd>R</kbd>
         <span>remote</span>
+        {comments && (
+          <>
+            <kbd>C</kbd>
+            <span>comments</span>
+          </>
+        )}
       </span>
     </footer>
   );

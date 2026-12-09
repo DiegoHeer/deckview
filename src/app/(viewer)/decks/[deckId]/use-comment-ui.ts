@@ -1,0 +1,114 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ThreadView } from "@/db/comments";
+import { type Draft, draftAt, escapeStep } from "@/lib/comments/ui-rules";
+import { threadsOnSlide } from "@/lib/comments/view-state";
+import type { useComments } from "./use-comments";
+import type { SlideInfo } from "./viewer-footer";
+
+export type { Draft };
+
+type Comments = ReturnType<typeof useComments>;
+type Spot = { x: number; y: number };
+
+// The panel, pins and place mode of the viewer, on top of the comments data.
+export function useCommentUi({
+  comments,
+  slide,
+  paged,
+  fullscreen,
+  openComment,
+  goToSlide,
+}: {
+  comments: Comments;
+  slide: SlideInfo | null;
+  paged: boolean;
+  fullscreen: boolean;
+  openComment: string | null;
+  goToSlide: (index: number) => void;
+}) {
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const { setOpen, setPlacing, setActive } = comments;
+  const showing = comments.enabled && comments.open && !fullscreen;
+  const slideKey = slide?.key ?? null;
+
+  const cancel = useCallback(() => {
+    setDraft(null);
+    setPlacing(false);
+  }, [setPlacing]);
+
+  useEffect(() => {
+    if (!showing) cancel();
+  }, [showing, cancel]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new slide drops the draft made on the old one
+  useEffect(() => setDraft(null), [slideKey]);
+  useOpenedThread(comments, openComment, paged && slide !== null, goToSlide);
+
+  const startPlacing = useCallback(() => {
+    if (!slide) return;
+    setDraft(null);
+    setPlacing(true);
+  }, [slide, setPlacing]);
+
+  const place = (spot: Spot) => {
+    if (!slide) return;
+    setDraft(draftAt(slide, spot));
+    setPlacing(false);
+  };
+
+  const select = (thread: ThreadView) => {
+    setActive(thread.id);
+    if (paged && thread.slideIndex !== null) goToSlide(thread.slideIndex);
+  };
+
+  const close = useCallback(() => setOpen(false), [setOpen]);
+
+  // Returns false when the viewer should handle Esc itself.
+  const escapeKey = (): boolean => {
+    const step = escapeStep({ showing, placing: comments.placing, draft });
+    if (step === "cancel") cancel();
+    else if (step === "close") close();
+    return step !== "pass";
+  };
+
+  const toggleKey = () => {
+    if (!comments.enabled || fullscreen) return;
+    if (comments.open) startPlacing();
+    else setOpen(true);
+  };
+
+  const pins =
+    showing && comments.view
+      ? threadsOnSlide(comments.view.threads, slideKey, comments.showResolved)
+      : [];
+
+  return {
+    showing,
+    draft: draft?.slideKey === slideKey ? draft : null,
+    pins,
+    startPlacing,
+    cancel,
+    close,
+    place,
+    select,
+    pick: setActive,
+    escapeKey,
+    toggleKey,
+  };
+}
+
+// A ?comment= link opens the panel on its thread; paged decks also turn to its slide.
+function useOpenedThread(
+  comments: Comments,
+  openComment: string | null,
+  ready: boolean,
+  goToSlide: (index: number) => void,
+) {
+  const done = useRef(false);
+  const threads = comments.view?.threads;
+  useEffect(() => {
+    if (done.current || !openComment || !ready || !threads) return;
+    done.current = true;
+    const index = threads.find((t) => t.id === openComment)?.slideIndex;
+    if (index !== null && index !== undefined) goToSlide(index);
+  }, [openComment, ready, threads, goToSlide]);
+}

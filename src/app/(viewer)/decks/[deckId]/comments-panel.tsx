@@ -1,0 +1,251 @@
+"use client";
+
+import { useEffect } from "react";
+import { Icon } from "@/components/icon";
+import { TabList, useTabs } from "@/components/tabs";
+import { useNotify } from "@/components/toast";
+import type { ThreadView } from "@/db/comments";
+import type { CommentChange } from "@/lib/comments/service";
+import type { Draft } from "@/lib/comments/ui-rules";
+import {
+  groupBySlide,
+  type SlideGroup,
+  threadsOnSlide,
+  visibleThreads,
+} from "@/lib/comments/view-state";
+import { CommentComposer } from "./comment-composer";
+import {
+  CommentThread,
+  type RunChange,
+  threadElementId,
+} from "./comment-thread";
+import type { useComments } from "./use-comments";
+import type { SlideInfo } from "./viewer-footer";
+
+type Comments = ReturnType<typeof useComments>;
+
+const SAVE_FAILED = "Could not save the comment. Try again.";
+
+export function CommentsPanel({
+  comments,
+  version,
+  slide,
+  paged,
+  draft,
+  onAdd,
+  onCancelDraft,
+  onClose,
+  onSelect,
+  onOlderVersion,
+}: {
+  comments: Comments;
+  version: number;
+  slide: SlideInfo | null;
+  paged: boolean;
+  draft: Draft | null;
+  onAdd: () => void;
+  onCancelDraft: () => void;
+  onClose: () => void;
+  onSelect: (thread: ThreadView) => void;
+  onOlderVersion: (version: number) => void;
+}) {
+  const notify = useNotify();
+  const tabs = useTabs(comments.tab);
+  const { view, tab, showResolved, active } = comments;
+  const shown = view ? visibleThreads(view.threads, showResolved) : [];
+  const here = view
+    ? threadsOnSlide(view.threads, slide?.key ?? null, showResolved)
+    : [];
+
+  useScrollTo(active);
+
+  const run: RunChange = async (change) => {
+    const result = await comments.change(change);
+    if (!result.ok) notify(result.error ?? SAVE_FAILED, true);
+    return result.ok;
+  };
+  const post = async (body: string) => {
+    if (!draft) return false;
+    const { x, y, slideKey, slideIndex } = draft;
+    const change: CommentChange = {
+      kind: "thread",
+      version,
+      spot: { slideKey, slideIndex, x, y },
+      body,
+    };
+    const saved = await run(change);
+    if (saved) onCancelDraft();
+    return saved;
+  };
+
+  const renderThread = (thread: ThreadView) => (
+    <CommentThread
+      key={thread.id}
+      thread={thread}
+      active={thread.id === active}
+      onAnotherSlide={!paged && thread.slideKey !== slide?.key}
+      onSelect={() => onSelect(thread)}
+      run={run}
+    />
+  );
+
+  return (
+    <aside
+      className={comments.placing ? "cpanel placing" : "cpanel"}
+      aria-label="Comments"
+    >
+      <div className="cphead">
+        <b>Comments</b>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={slide === null || comments.placing}
+          onClick={onAdd}
+        >
+          + Add
+        </button>
+        <button
+          type="button"
+          className="ib"
+          aria-label="Close comments"
+          data-k="Esc"
+          onClick={onClose}
+        >
+          <Icon name="x" />
+        </button>
+      </div>
+      {comments.placing && (
+        <p className="chint" role="status">
+          Click a spot to comment · Esc to cancel
+        </p>
+      )}
+      {draft && (
+        <div className="cdraft">
+          <CommentComposer onSubmit={post} onCancel={onCancelDraft} />
+        </div>
+      )}
+      <div className="cbar">
+        <TabList label="Comments">
+          <button
+            type="button"
+            {...tabs.tab("slide")}
+            onClick={() => comments.setTab("slide")}
+          >
+            This slide <small>{view ? here.length : ""}</small>
+          </button>
+          <button
+            type="button"
+            {...tabs.tab("all")}
+            onClick={() => comments.setTab("all")}
+          >
+            All <small>{view ? shown.length : ""}</small>
+          </button>
+        </TabList>
+        <ResolvedSwitch on={showResolved} onChange={comments.setShowResolved} />
+      </div>
+      <div className="clist" {...tabs.panel}>
+        {comments.failed ? (
+          <LoadFailed onRetry={comments.retry} />
+        ) : !view ? (
+          <p className="cempty">Loading comments…</p>
+        ) : tab === "slide" ? (
+          <ThisSlide threads={here}>{renderThread}</ThisSlide>
+        ) : (
+          <AllSlides threads={shown}>{renderThread}</AllSlides>
+        )}
+        {view && view.elsewhere.count > 0 && view.elsewhere.newest !== null && (
+          <OlderNote
+            count={view.elsewhere.count}
+            onClick={() => onOlderVersion(view.elsewhere.newest as number)}
+          />
+        )}
+      </div>
+    </aside>
+  );
+}
+
+function ThisSlide({
+  threads,
+  children,
+}: {
+  threads: ThreadView[];
+  children: (thread: ThreadView) => React.ReactNode;
+}) {
+  if (threads.length === 0) {
+    return (
+      <p className="cempty">
+        No comments on this slide. Press C or click + Add.
+      </p>
+    );
+  }
+  return threads.map(children);
+}
+
+function AllSlides({
+  threads,
+  children,
+}: {
+  threads: ThreadView[];
+  children: (thread: ThreadView) => React.ReactNode;
+}) {
+  if (threads.length === 0) return <p className="cempty">No comments yet.</p>;
+  return groupBySlide(threads).map((group) => (
+    <section key={group.slideKey} className="cgroup">
+      <h3>{slideLabel(group)}</h3>
+      {group.threads.map(children)}
+    </section>
+  ));
+}
+
+function slideLabel({ slideIndex }: SlideGroup): string {
+  return slideIndex === null ? "Whole deck" : `Slide ${slideIndex + 1}`;
+}
+
+function ResolvedSwitch({
+  on,
+  onChange,
+}: {
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      className="cswitch"
+      onClick={() => onChange(!on)}
+    >
+      <span className="tg" aria-hidden="true" />
+      Show resolved
+    </button>
+  );
+}
+
+function LoadFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <p className="cempty">
+      Could not load the comments.{" "}
+      <button type="button" className="clink" onClick={onRetry}>
+        Try again
+      </button>
+    </p>
+  );
+}
+
+function OlderNote({ count, onClick }: { count: number; onClick: () => void }) {
+  return (
+    <button type="button" className="colder" onClick={onClick}>
+      {count} open {count === 1 ? "comment" : "comments"} on other versions
+    </button>
+  );
+}
+
+function useScrollTo(threadId: string | null) {
+  useEffect(() => {
+    if (!threadId) return;
+    document
+      .getElementById(threadElementId(threadId))
+      ?.scrollIntoView({ block: "nearest" });
+  }, [threadId]);
+}

@@ -155,7 +155,7 @@ export function PdfStage({
         slideBroken={brokenSlide === index}
         loading={shown === null}
       />
-      {overlay}
+      {shown === index && brokenSlide !== index && !failed && overlay}
     </div>
   );
 }
