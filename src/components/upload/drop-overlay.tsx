@@ -99,6 +99,9 @@ function IdleMessage() {
     <div className="flex flex-col items-center gap-1">
       <Logo size={44} loading />
       <b className="text-xl font-semibold">Drop to upload</b>
+      <small className="text-mu">
+        Pictures dropped together become one deck
+      </small>
       <small className="text-mu">Drop on a card to add a new version</small>
     </div>
   );
