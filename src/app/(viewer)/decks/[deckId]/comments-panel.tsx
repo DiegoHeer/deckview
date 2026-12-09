@@ -33,6 +33,7 @@ export function CommentsPanel({
   slide,
   paged,
   draft,
+  placing,
   onDraftChange,
   onCancelDraft,
   onClose,
@@ -44,6 +45,7 @@ export function CommentsPanel({
   slide: SlideInfo | null;
   paged: boolean;
   draft: Draft | null;
+  placing: boolean;
   onDraftChange: (body: string) => void;
   onCancelDraft: () => void;
   onClose: () => void;
@@ -120,7 +122,7 @@ export function CommentsPanel({
           <Icon name="x" />
         </button>
       </div>
-      {comments.canWrite && <p className="chint">{PLACE_HINT}</p>}
+      {placing && <p className="chint">{PLACE_HINT}</p>}
       {draft && (
         <div className="cdraft">
           {comments.guestEmail && (

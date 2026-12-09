@@ -193,6 +193,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
       slide={shownSlide}
       paged={paged}
       draft={ui.draft}
+      placing={ui.placing}
       onDraftChange={ui.typeDraft}
       onCancelDraft={ui.cancel}
       onClose={ui.close}

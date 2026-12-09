@@ -4,6 +4,8 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
+  useCallback,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -66,7 +68,7 @@ export function PinLayer({
   onPick: (id: string) => void;
   onPlace: (mark: Mark) => void;
 }) {
-  const gesture = useGesture(onPlace);
+  const gesture = useGesture(placing, onPlace);
 
   const placeAtCentre = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "Enter" || e.target !== e.currentTarget) return;
@@ -107,36 +109,51 @@ export function PinLayer({
 }
 
 // Pointer events give mouse and touch the same gesture: a short press drops a pin, a drag draws an area.
-function useGesture(onPlace: (mark: Mark) => void) {
-  const start = useRef<Point | null>(null);
+// Only the pointer that started it counts, so a second finger cannot take over a drag.
+function useGesture(placing: boolean, onPlace: (mark: Mark) => void) {
+  const start = useRef<(Point & { pointerId: number }) | null>(null);
   const [preview, setPreview] = useState<Area | null>(null);
 
-  const markTo = (e: PointerEvent<HTMLDivElement>, from: Point) =>
-    spotFromGesture(e.currentTarget.getBoundingClientRect(), from, e);
-
-  const end = () => {
+  const end = useCallback(() => {
     start.current = null;
     setPreview(null);
+  }, []);
+
+  useEffect(() => {
+    if (!placing) end();
+  }, [placing, end]);
+
+  // The mark so far, or null for a pointer that did not start the gesture.
+  const markOf = (e: PointerEvent<HTMLDivElement>) => {
+    const from = start.current;
+    if (from?.pointerId !== e.pointerId) return null;
+    return spotFromGesture(e.currentTarget.getBoundingClientRect(), from, e);
   };
 
   const handlers = {
     onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
-      if (e.button !== 0 || closestIn(e.target, COMMENT_TARGET)) return;
+      if (start.current || e.button !== 0) return;
+      if (closestIn(e.target, COMMENT_TARGET)) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      start.current = { clientX: e.clientX, clientY: e.clientY };
+      start.current = {
+        pointerId: e.pointerId,
+        clientX: e.clientX,
+        clientY: e.clientY,
+      };
     },
     onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
-      if (!start.current) return;
-      const mark = markTo(e, start.current);
-      setPreview(isArea(mark) ? mark : null);
+      const mark = markOf(e);
+      if (mark) setPreview(isArea(mark) ? mark : null);
     },
     onPointerUp: (e: PointerEvent<HTMLDivElement>) => {
-      if (!start.current) return;
-      const mark = markTo(e, start.current);
+      const mark = markOf(e);
+      if (!mark) return;
       end();
       onPlace(mark);
     },
-    onPointerCancel: end,
+    onPointerCancel: (e: PointerEvent<HTMLDivElement>) => {
+      if (start.current?.pointerId === e.pointerId) end();
+    },
   };
 
   return { preview, handlers };
