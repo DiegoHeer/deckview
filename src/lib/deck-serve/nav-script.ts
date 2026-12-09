@@ -1,4 +1,6 @@
 // Runs inside every deck page (sandboxed, opaque origin). Messages: see protocol.ts.
+import { MAX_NOTES } from "./protocol";
+
 export const NAV_SCRIPT = `(() => {
   const parent = window.parent;
   if (parent === window) return;
@@ -74,9 +76,10 @@ export const NAV_SCRIPT = `(() => {
   // reveal.js gives notes as HTML; the phone shows plain text only.
   const notesText = (html) => {
     const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("script, style").forEach((el) => el.remove());
     doc.querySelectorAll("br").forEach((br) => br.replaceWith("\\n"));
     doc.querySelectorAll("p, li, div, h1, h2, h3, h4, h5, h6").forEach((el) => el.append("\\n"));
-    return (doc.body.textContent || "").replace(/\\n{3,}/g, "\\n\\n").trim().slice(0, 5000);
+    return (doc.body.textContent || "").replace(/\\n{3,}/g, "\\n\\n").trim().slice(0, ${MAX_NOTES});
   };
   const reportSlide = () => {
     const message = { type: "dv:slide", key: location.hash };

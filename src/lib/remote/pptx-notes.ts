@@ -58,17 +58,20 @@ export function pptxNotesFor(
   if (row?.kind !== "pptx") return null;
   const cached = cache.get(row.id);
   if (cached) return cached;
-  const notes = readNotesFile(join(dataDir(), row.filePath));
+  const bytes = readOriginal(join(dataDir(), row.filePath));
+  // A failed read may pass (a disk hiccup): try again on the next slide.
+  if (!bytes) return [];
+  const notes = readPptxNotes(bytes);
   if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value ?? "");
   cache.set(row.id, notes);
   return notes;
 }
 
-function readNotesFile(path: string): SlideNotes[] {
+function readOriginal(path: string): Uint8Array | null {
   try {
-    return readPptxNotes(readFileSync(path));
+    return readFileSync(path);
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -132,13 +135,15 @@ const ENTITIES: Record<string, string> = {
   apos: "'",
 };
 
+const MAX_CODE_POINT = 0x10ffff;
+
 function decode(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (whole, code: string) => {
     if (code[0] !== "#") return ENTITIES[code] ?? whole;
     const n =
-      code[1] === "x"
+      code[1].toLowerCase() === "x"
         ? Number.parseInt(code.slice(2), 16)
         : Number(code.slice(1));
-    return Number.isFinite(n) ? String.fromCodePoint(n) : whole;
+    return n <= MAX_CODE_POINT ? String.fromCodePoint(n) : whole;
   });
 }

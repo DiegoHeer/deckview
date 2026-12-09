@@ -79,7 +79,7 @@ test("dv:nav drives reveal.js through its API", async ({ page }) => {
 
 test("dv:slide carries reveal.js notes as plain text", async ({ page }) => {
   const reveal = `window.Reveal = { next() {}, prev() {}, on() {},
-    getSlideNotes() { return "<p>One</p><p>Two<br>Three</p>"; } };`;
+    getSlideNotes() { return "<p>One</p><style>p{}</style><p>Two<br>Three</p>"; } };`;
   await openDeck(page, "<p>deck</p>", reveal);
   await expect
     .poll(() =>

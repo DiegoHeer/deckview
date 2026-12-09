@@ -43,8 +43,10 @@ describe("readPptxNotes", () => {
   });
 
   it("keeps paragraphs and decodes entities", () => {
-    const [first] = readPptxNotes(pptx(["Q2 &amp; Q3 &#x2192;\nGrowth"]));
-    expect(first.text).toBe("Q2 & Q3 →\nGrowth");
+    const [first] = readPptxNotes(
+      pptx(["Q2 &amp; Q3 &#x2192; &#X2192; &#1114112;\nGrowth"]),
+    );
+    expect(first.text).toBe("Q2 & Q3 → → &#1114112;\nGrowth");
   });
 
   it("marks hidden slides", () => {
