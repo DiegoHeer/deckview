@@ -6,10 +6,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { UploadError } from "@/lib/upload/errors";
 import { checkPdf } from "@/lib/upload/pdf";
 import { type ConvertPptx, sanitizePptx } from "@/lib/upload/pptx";
-import { extractZip } from "@/lib/upload/zip";
+import { extractPictures, extractZip } from "@/lib/upload/zip";
 import type { DeckKind } from "./registry";
 
 export type PrepareContext = { convertPptx: ConvertPptx };
@@ -36,8 +35,8 @@ export const PREPARE: Record<DeckKind, Prepare> = {
     mkdirSync(join(dir, "render"));
     linkOrCopy(join(dir, "original.pdf"), join(dir, "render", "deck.pdf"));
   },
-  photos: async () => {
-    throw new UploadError("server_error");
+  photos: async (dir, bytes) => {
+    await extractPictures(bytes, join(dir, "slides"));
   },
 };
 

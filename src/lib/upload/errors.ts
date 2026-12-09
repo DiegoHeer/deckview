@@ -19,6 +19,7 @@ export type UploadErrorCode =
   | "zip_too_many_files"
   | "zip_too_large"
   | "zip_broken"
+  | "photo_broken"
   | "pptx_broken"
   | "pdf_locked"
   | "pdf_broken"
@@ -37,6 +38,7 @@ const STATUS: Record<UploadErrorCode, number> = {
   zip_too_many_files: 400,
   zip_too_large: 400,
   zip_broken: 400,
+  photo_broken: 400,
   pptx_broken: 422,
   pdf_locked: 422,
   pdf_broken: 422,
@@ -52,11 +54,13 @@ const MESSAGE: Record<Exclude<UploadErrorCode, "wrong_kind">, string> = {
   too_large: "The file is larger than 25 MB.",
   not_found: "This deck is gone, or you cannot add versions to it.",
   zip_no_index:
-    "The .zip needs an index.html at the top, or in one folder at the top.",
+    "The .zip needs an index.html at the top or in one folder at the top, or only pictures (.jpg, .png, .webp, .gif).",
   zip_unsafe: "The .zip has a file path that is not allowed.",
   zip_too_many_files: "The .zip has more than 2,000 files.",
   zip_too_large: "The .zip is larger than 100 MB when unpacked.",
   zip_broken: "The .zip is damaged or has a password.",
+  photo_broken:
+    "A file in the .zip is not a .jpg, .png, .webp or .gif picture.",
   pptx_broken:
     "This PowerPoint could not be turned into slides. Check that it opens in PowerPoint, or download and re-save it.",
   pdf_locked:

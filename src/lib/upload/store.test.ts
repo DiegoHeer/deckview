@@ -31,6 +31,7 @@ const hooks = vi.hoisted(() => ({
 vi.mock("./zip", async (importOriginal) => {
   const real = await importOriginal<typeof import("./zip")>();
   return {
+    ...real,
     extractZip: async (...args: Parameters<typeof real.extractZip>) => {
       hooks.duringBuild?.();
       return real.extractZip(...args);
@@ -46,6 +47,11 @@ const pptx = makeZip([{ name: "ppt/presentation.xml", data: "<p/>" }]);
 const fixture = (name: string) =>
   new Uint8Array(readFileSync(join(process.cwd(), "e2e/fixtures", name)));
 const file = (name: string, bytes: Uint8Array = html) => ({ name, bytes });
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const pictures = makeZip([
+  { name: "b.png", data: PNG },
+  { name: "a.png", data: PNG },
+]);
 const at = (...parts: string[]) => join(dir, ...parts);
 
 function addUser(id: string) {
@@ -195,6 +201,31 @@ describe("storeUpload, new deck", () => {
     });
   });
 
+  it("stores a picture zip as photos", async () => {
+    const { deck, version } = await storeUpload(db, {
+      userId: "owner",
+      file: file("Export.zip", pictures),
+    });
+    expect(deck).toMatchObject({ title: "Export", kind: "photos" });
+    expect(version.filePath.endsWith("original.zip")).toBe(true);
+    const v1 = at("decks", deck.id, "v1");
+    expect(existsSync(join(v1, "slides/0001.png"))).toBe(true);
+    expect(existsSync(join(v1, "slides/0002.png"))).toBe(true);
+    expect(existsSync(join(v1, "site"))).toBe(false);
+  });
+
+  it("leaves nothing behind for a broken picture", async () => {
+    const zip = makeZip([{ name: "bad.png", data: "<html>" }]);
+    expect(
+      await codeOf(
+        storeUpload(db, { userId: "owner", file: file("x.zip", zip) }),
+      ),
+    ).toBe("photo_broken");
+    expect(listWorkspace(db, "owner").mine).toHaveLength(0);
+    expect(existsSync(at("decks"))).toBe(false);
+    expect(stagingIsEmpty()).toBe(true);
+  });
+
   it("leaves nothing behind for a broken zip", async () => {
     const junk = Buffer.from("not a zip");
     expect(
@@ -305,6 +336,32 @@ describe("storeUpload, new version", () => {
       deckId: deck.id,
     });
     expect(added.version).toMatchObject({ number: 2, kind: "pdf" });
+  });
+
+  it("takes a picture zip as a version of a pdf deck", async () => {
+    const { deck } = await storeUpload(db, {
+      userId: "owner",
+      file: file("slides.pdf", fixture("slides.pdf")),
+    });
+    const added = await storeUpload(db, {
+      userId: "owner",
+      file: file("slides.zip", pictures),
+      deckId: deck.id,
+    });
+    expect(added.version).toMatchObject({ number: 2, kind: "photos" });
+  });
+
+  it("keeps a picture zip apart from an html deck", async () => {
+    const deckId = await existing();
+    expect(
+      await codeOf(
+        storeUpload(db, {
+          userId: "owner",
+          file: file("x.zip", pictures),
+          deckId,
+        }),
+      ),
+    ).toBe("wrong_kind");
   });
 
   it("keeps pdf apart from html", async () => {
