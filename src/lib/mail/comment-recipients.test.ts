@@ -143,9 +143,13 @@ describe("commentRecipients", () => {
     );
   });
 
-  it("names a guest by their email", () => {
-    const note = thread(guest("Jan@x.com", false));
-    expect(commentRecipients(db, note.id, APP)?.who).toBe("jan@x.com");
+  it("names a guest by their email, marked when not verified", () => {
+    const loose = thread(guest("Jan@x.com", false));
+    expect(commentRecipients(db, loose.id, APP)?.who).toBe(
+      "jan@x.com (not verified)",
+    );
+    const checked = thread(guest("Jan@x.com", true));
+    expect(commentRecipients(db, checked.id, APP)?.who).toBe("jan@x.com");
   });
 
   it("never mails an unverified guest in the thread", () => {

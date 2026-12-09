@@ -3,6 +3,7 @@ import type { Db } from "@/db/client";
 import * as client from "@/db/client";
 import { insertThread } from "@/db/comments";
 import { createDeck, deckAccess } from "@/db/decks";
+import { createLink } from "@/db/links";
 import { emailOutbox, user } from "@/db/schema";
 import { setShare } from "@/db/shares";
 import { createTestDb } from "@/db/test-db";
@@ -105,6 +106,30 @@ describe("queueComment", () => {
       throw new Error("db down");
     });
     expect(queueComment(db, id, now)).toBe(0);
+  });
+});
+
+describe("who wrote it", () => {
+  function guestPost(verified: boolean) {
+    const actor = {
+      kind: "guest",
+      email: "jan@x.com",
+      verified,
+      visitorId: "v1",
+      linkId: createLink(db, deckId).id,
+    } as const;
+    return insertThread(db, actor, deckId, versionId, spot, "Hi", {}, now).id;
+  }
+
+  it("marks an unverified guest's email as not verified", () => {
+    queueComment(db, guestPost(false), now);
+    expect(rows()[0].text).toContain("jan@x.com (not verified) wrote");
+  });
+
+  it("leaves a verified guest's email as it is", () => {
+    queueComment(db, guestPost(true), now);
+    expect(rows()[0].text).toContain("jan@x.com wrote");
+    expect(rows()[0].text).not.toContain("not verified");
   });
 });
 

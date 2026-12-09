@@ -22,7 +22,11 @@ function noteWriter(db: Db, note: Comment): Writer | null {
   if (note.authorUserId) return memberWriter(db, note.authorUserId);
   if (!note.authorEmail) return null;
   const email = note.authorEmail.toLowerCase();
-  return { email, name: email };
+  // Anyone can type an email, so an unverified one must not read as a name.
+  return {
+    email,
+    name: note.authorVerified ? email : `${email} (not verified)`,
+  };
 }
 
 function threadIdOf(note: Comment): string {
