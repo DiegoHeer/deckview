@@ -1,5 +1,8 @@
 export type RenderedEmail = { subject: string; text: string; html: string };
 
+// The mail worker attaches the logo PNG under this content id.
+export const LOGO_CID = "logo@deckview";
+
 type EmailContent = {
   heading: string;
   paragraphs: string[];
