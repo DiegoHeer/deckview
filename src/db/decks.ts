@@ -50,6 +50,7 @@ export type WorkspaceDeck = {
   shareCount: number;
   isPublic: boolean;
   thumbStamp: number | null;
+  newViews: number;
 };
 
 export type ViewerVersion = {
@@ -271,6 +272,10 @@ const hasActiveLink =
     Boolean,
   );
 
+// Customer visits since this user last opened the deck's Analytics page.
+const newViewsFor = (userId: string) =>
+  sql<number>`(select count(*) from link_visit lv where lv.deck_id = "deck"."id" and lv.team = 0 and lv.created_at > coalesce((select a.seen_at from analytics_seen a where a.user_id = ${userId} and a.deck_id = "deck"."id"), -1))`;
+
 const workspaceFields = {
   id: deck.id,
   title: deck.title,
@@ -290,14 +295,22 @@ export function listWorkspace(
   userId: string,
 ): { mine: WorkspaceDeck[]; sharedWithMe: WorkspaceDeck[] } {
   const mine = db
-    .select({ ...workspaceFields, access: sql<DeckAccess>`'owner'` })
+    .select({
+      ...workspaceFields,
+      access: sql<DeckAccess>`'owner'`,
+      newViews: newViewsFor(userId),
+    })
     .from(deck)
     .leftJoin(user, eq(user.id, deck.ownerId))
     .where(eq(deck.ownerId, userId))
     .orderBy(desc(deck.updatedAt))
     .all();
   const sharedWithMe = db
-    .select({ ...workspaceFields, access: deckShare.access })
+    .select({
+      ...workspaceFields,
+      access: deckShare.access,
+      newViews: sql<number>`case when ${deckShare.access} = 'upload' then ${newViewsFor(userId)} else 0 end`,
+    })
     .from(deckShare)
     .innerJoin(deck, eq(deck.id, deckShare.deckId))
     .leftJoin(user, eq(user.id, deck.ownerId))
