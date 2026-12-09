@@ -19,6 +19,6 @@ export function browserLabel(userAgent: string | null): string {
   const ua = userAgent ?? "";
   const browser = BROWSERS.find(([re]) => re.test(ua))?.[1];
   const system = SYSTEMS.find(([re]) => re.test(ua))?.[1];
-  if (!browser || !system) return "Unknown browser";
-  return `${browser} · ${system}`;
+  if (!browser) return "Unknown browser";
+  return system ? `${browser} · ${system}` : browser;
 }

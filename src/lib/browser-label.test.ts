@@ -21,6 +21,12 @@ describe("browserLabel", () => {
     expect(browserLabel(CHROME_ANDROID)).toBe("Chrome · Android");
   });
 
+  it("names only the browser when the system is unknown", () => {
+    expect(browserLabel("Mozilla/5.0 (FreeBSD amd64) Firefox/133.0")).toBe(
+      "Firefox",
+    );
+  });
+
   it("says unknown for an empty or strange user agent", () => {
     expect(browserLabel(null)).toBe("Unknown browser");
     expect(browserLabel("")).toBe("Unknown browser");

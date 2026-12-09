@@ -2,32 +2,27 @@
 
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useEffect, useState } from "react";
+import { createPdfCache } from "@/lib/pdf-cache";
 import { loadPdf } from "@/lib/pdfjs";
 
-// One document per version PDF and one picture per page and size, kept for
-// the life of the tab: the bars re-open often, the PDFs do not change.
-const documents = new Map<string, Promise<PDFDocumentProxy>>();
+const MAX_DOCUMENTS = 3;
+
+// Documents per version, a few at a time; pictures per page, size and pixel
+// ratio, kept for the life of the tab: the PDFs never change.
+const documents = createPdfCache<PDFDocumentProxy>(loadPdf, MAX_DOCUMENTS);
 const pictures = new Map<string, Promise<string>>();
 
-function documentOf(src: string): Promise<PDFDocumentProxy> {
-  let doc = documents.get(src);
-  if (!doc) {
-    doc = loadPdf(src).promise;
-    // A failed load (an expired link, say) may work after a page reload.
-    doc.catch(() => documents.delete(src));
-    documents.set(src, doc);
-  }
-  return doc;
-}
+export type PdfSource = { id: string; src: string };
 
 async function drawPage(
-  src: string,
+  pdf: PdfSource,
   pageIndex: number,
   width: number,
+  ratio: number,
 ): Promise<string> {
-  const page = await (await documentOf(src)).getPage(pageIndex + 1);
+  const doc = await documents.get(pdf.id, pdf.src);
+  const page = await doc.getPage(pageIndex + 1);
   const base = page.getViewport({ scale: 1 });
-  const ratio = window.devicePixelRatio || 1;
   const viewport = page.getViewport({ scale: (width * ratio) / base.width });
   const canvas = document.createElement("canvas");
   canvas.width = Math.floor(viewport.width);
@@ -40,11 +35,12 @@ async function drawPage(
   return canvas.toDataURL("image/png");
 }
 
-function pictureOf(src: string, pageIndex: number, width: number) {
-  const key = `${src}#${pageIndex}@${width}`;
+function pictureOf(pdf: PdfSource, pageIndex: number, width: number) {
+  const ratio = window.devicePixelRatio || 1;
+  const key = `${pdf.id}#${pageIndex}@${width}x${ratio}`;
   let picture = pictures.get(key);
   if (!picture) {
-    picture = drawPage(src, pageIndex, width);
+    picture = drawPage(pdf, pageIndex, width, ratio);
     picture.catch(() => pictures.delete(key));
     pictures.set(key, picture);
   }
@@ -54,22 +50,22 @@ function pictureOf(src: string, pageIndex: number, width: number) {
 // A data URL of the page drawn `width` css px wide; null while it loads or
 // when it cannot be drawn.
 export function usePdfPage(
-  src: string | null,
+  pdf: PdfSource | null,
   pageIndex: number,
   width: number,
 ): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     setUrl(null);
-    if (!src) return;
+    if (!pdf) return;
     let live = true;
-    pictureOf(src, pageIndex, width).then(
+    pictureOf(pdf, pageIndex, width).then(
       (next) => live && setUrl(next),
       () => {},
     );
     return () => {
       live = false;
     };
-  }, [src, pageIndex, width]);
+  }, [pdf, pageIndex, width]);
   return url;
 }

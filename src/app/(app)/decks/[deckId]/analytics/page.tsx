@@ -85,7 +85,7 @@ function pictureSources(deckId: string): Record<number, PictureSource> {
     if (stage.show === "images" && stage.slides?.length) {
       sources[version.number] = { images: stage.slides };
     } else if (stage.show === "pdf" && stage.src) {
-      sources[version.number] = { pdf: stage.src };
+      sources[version.number] = { pdf: { id: version.id, src: stage.src } };
     }
   }
   return sources;
