@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  commentCounts,
   deckSummary,
   getSeenAt,
   listPeople,
@@ -14,6 +15,7 @@ import type { Db } from "./client";
 import { addVersion, createDeck } from "./decks";
 import { createLink } from "./links";
 import {
+  comment,
   deckVersion,
   downloadEvent,
   linkVisit,
@@ -266,11 +268,11 @@ describe("versions and slide times", () => {
     time(v, 2, "0", 7000);
     time(v, 2, "1", 3000);
     expect(slideTimes(db, { deckId, visitId: v }, 1)).toEqual([
-      { key: "0", index: 0, ms: 1000 },
+      { key: "0", index: 0, ms: 1000, comments: 0, threadId: null },
     ]);
     expect(slideTimes(db, { deckId, person: "e:jan@acme.com" }, 2)).toEqual([
-      { key: "0", index: 0, ms: 7000 },
-      { key: "1", index: 1, ms: 3000 },
+      { key: "0", index: 0, ms: 7000, comments: 0, threadId: null },
+      { key: "1", index: 1, ms: 3000, comments: 0, threadId: null },
     ]);
   });
 });
@@ -345,5 +347,123 @@ describe("listVisits", () => {
     const { rows, more } = listVisits(db, deckId, null, 2);
     expect(rows.map((r) => r.at)).toEqual([at(3), at(2)]);
     expect(more).toBe(true);
+  });
+});
+
+function note(
+  values: {
+    email?: string | null;
+    userId?: string;
+    parentId?: string;
+    visitId?: string;
+    version?: number;
+    slideKey?: string;
+    minute?: number;
+    resolved?: boolean;
+    deleted?: boolean;
+  } = {},
+) {
+  const version = values.version ?? 1;
+  const slideKey = values.slideKey ?? "0";
+  return db
+    .insert(comment)
+    .values({
+      deckId,
+      versionId: findVersionId(db, deckId, version) ?? "",
+      slideKey,
+      slideIndex: Number(slideKey),
+      parentId: values.parentId ?? null,
+      authorUserId: values.userId ?? null,
+      authorEmail: values.userId ? null : (values.email ?? "jan@acme.com"),
+      visitId: values.visitId ?? null,
+      body: "hi",
+      createdAt: at(values.minute ?? 0),
+      resolvedAt: values.resolved ? at(1) : null,
+      deletedAt: values.deleted ? at(1) : null,
+    })
+    .returning()
+    .get().id;
+}
+
+describe("comment counts", () => {
+  it("counts a person's threads and replies", () => {
+    visit({ email: "jan@acme.com" });
+    const t1 = note();
+    note({ slideKey: "1" });
+    note({ parentId: t1 });
+    const people = listPeople(db, deckId, null);
+    expect(people[0].comments).toBe(3);
+    expect(commentCounts(db, deckId).byPerson.get("e:jan@acme.com")).toBe(3);
+  });
+
+  it("counts only the notes of a visit on its row", () => {
+    const a = visit({ email: "jan@acme.com", minute: 1 });
+    const b = visit({ email: "jan@acme.com", minute: 2 });
+    note({ visitId: a });
+    note({ visitId: a });
+    note({ visitId: b });
+    note();
+    const rows = listVisits(db, deckId, null).rows;
+    expect(rows.find((r) => r.id === a)?.comments).toBe(2);
+    expect(rows.find((r) => r.id === b)?.comments).toBe(1);
+  });
+
+  it("ignores team notes", () => {
+    visit({ email: "jan@acme.com" });
+    note({ userId: "me" });
+    expect(listPeople(db, deckId, null)[0].comments).toBe(0);
+    expect(commentCounts(db, deckId).bySlide.size).toBe(0);
+  });
+
+  it("counts threads only per slide and points at the first one", () => {
+    const first = note({ minute: 1 });
+    note({ minute: 2 });
+    note({ parentId: first, minute: 3 });
+    note({ slideKey: "1", version: 2 });
+    const { bySlide } = commentCounts(db, deckId);
+    expect(bySlide.get("1:0")).toMatchObject({ count: 2, threadId: first });
+    expect(bySlide.get("2:1")?.count).toBe(1);
+  });
+
+  it("gives a guest whose visits are all team no person row and no crash", () => {
+    visit({ email: "jan@acme.com", team: true });
+    note({ email: "other@acme.com" });
+    const people = listPeople(db, deckId, null);
+    expect(people.map((p) => p.key)).toEqual(["e:jan@acme.com"]);
+    expect(people[0].comments).toBe(0);
+  });
+
+  it("still counts resolved threads", () => {
+    visit({ email: "jan@acme.com" });
+    note({ resolved: true });
+    expect(listPeople(db, deckId, null)[0].comments).toBe(1);
+    expect(commentCounts(db, deckId).bySlide.get("1:0")?.count).toBe(1);
+  });
+
+  it("shows a commented slide with no time recorded", () => {
+    const v = visit({ email: "jan@acme.com" });
+    time(v, 1, "0", 1000);
+    const id = note({ slideKey: "3" });
+    expect(slideTimes(db, { deckId }, 1)).toEqual([
+      { key: "0", index: 0, ms: 1000, comments: 0, threadId: null },
+      { key: "3", index: 3, ms: 0, comments: 1, threadId: id },
+    ]);
+    expect(slideTimes(db, { deckId, visitId: "none" }, 1)).toHaveLength(1);
+  });
+
+  it("matches a note email to a visit email in any case", () => {
+    visit({ email: "jan@acme.com" });
+    note({ email: "Jan@Acme.com" });
+    const people = listPeople(db, deckId, null);
+    expect(people).toHaveLength(1);
+    expect(people[0].comments).toBe(1);
+  });
+
+  it("does not count deleted notes", () => {
+    visit({ email: "jan@acme.com" });
+    const t = note({ deleted: true });
+    note({ parentId: t, deleted: true });
+    expect(listPeople(db, deckId, null)[0].comments).toBe(0);
+    expect(commentCounts(db, deckId).bySlide.size).toBe(0);
   });
 });
