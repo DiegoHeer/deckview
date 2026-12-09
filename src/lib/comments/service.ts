@@ -89,7 +89,7 @@ export function commentsView(
 function requireUnderLimit(db: Db, actor: CommentActor, now = new Date()) {
   if (actor.kind !== "guest") return;
   const since = new Date(now.getTime() - GUEST_NOTE_WINDOW_MS);
-  const posted = countGuestNotesSince(db, actor.linkId, actor.email, since);
+  const posted = countGuestNotesSince(db, actor, since);
   if (posted >= GUEST_NOTE_LIMIT) throw new Limited();
 }
 

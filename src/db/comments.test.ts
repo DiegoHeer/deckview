@@ -317,9 +317,24 @@ describe("countGuestNotesSince", () => {
     deleteNote(db, jan, deckId, kept.id);
     insertThread(db, guest("eve@x.com", "b2"), deckId, v1, spot, "D");
     insertReply(db, me(), deckId, old.id, "Team", undefined, at(7));
-    expect(countGuestNotesSince(db, linkId, "Jan@X.com", at(1))).toBe(2);
-    expect(countGuestNotesSince(db, linkId, "jan@x.com", at(0))).toBe(3);
-    expect(countGuestNotesSince(db, "other", "jan@x.com", at(0))).toBe(0);
+    expect(countGuestNotesSince(db, guest("Jan@X.com", "b1"), at(1))).toBe(2);
+    expect(countGuestNotesSince(db, jan, at(0))).toBe(3);
+    const elsewhere = { ...jan, linkId: "other" };
+    expect(countGuestNotesSince(db, elsewhere, at(0))).toBe(0);
+  });
+
+  it("counts an unverified guest's notes from their browser only", () => {
+    insertThread(db, guest("jan@x.com", "b1"), deckId, v1, spot, "A");
+    expect(countGuestNotesSince(db, guest("jan@x.com", "b2"), at(0))).toBe(0);
+  });
+
+  it("counts a verified guest's notes from every browser", () => {
+    const verified = (visitorId: string) => ({
+      ...guest("jan@x.com", visitorId),
+      verified: true,
+    });
+    insertThread(db, verified("b1"), deckId, v1, spot, "A");
+    expect(countGuestNotesSince(db, verified("b2"), at(0))).toBe(1);
   });
 });
 

@@ -17,6 +17,7 @@ import {
   canEditNote,
   canResolveThread,
   canSeeThread,
+  type GuestActor,
   type NoteAuthor,
 } from "@/lib/comments/rules";
 import type { Db } from "./client";
@@ -369,11 +370,11 @@ export function listThreadsElsewhere(
   );
 }
 
-// Deleted notes count too, so deleting does not make room for more.
+// Deleted notes count too, so deleting does not make room for more. An
+// unverified email may be typed by anyone, so only this browser's notes count.
 export function countGuestNotesSince(
   db: Db,
-  linkId: string,
-  email: string,
+  guest: GuestActor,
   since: Date,
 ): number {
   const row = db
@@ -381,9 +382,12 @@ export function countGuestNotesSince(
     .from(comment)
     .where(
       and(
-        eq(comment.linkId, linkId),
-        eq(comment.authorEmail, email.toLowerCase()),
+        eq(comment.linkId, guest.linkId),
+        eq(comment.authorEmail, guest.email.toLowerCase()),
         isNull(comment.authorUserId),
+        guest.verified
+          ? undefined
+          : eq(comment.authorVisitorId, guest.visitorId),
         gte(comment.createdAt, since),
       ),
     )
