@@ -10,7 +10,7 @@ import {
 import { createDeck, deckAccess } from "@/db/decks";
 import { createLink, revokeLink } from "@/db/links";
 import { comment, user } from "@/db/schema";
-import { setShare } from "@/db/shares";
+import { removeShare, setShare } from "@/db/shares";
 import { createTestDb } from "@/db/test-db";
 import type { CommentActor, GuestActor } from "@/lib/comments/rules";
 import { commentRecipients } from "./comment-recipients";
@@ -198,6 +198,13 @@ describe("commentRecipients", () => {
     expect(recipientsOf(note.id)).toEqual([
       { to: "sam@team.com", url: `${APP}/decks/${deckId}?comment=${start.id}` },
     ]);
+  });
+
+  it("skips a teammate who lost access to the deck", () => {
+    const start = thread(team("sam"));
+    const note = reply(team("owner"), start.id);
+    removeShare(db, deckId, "sam");
+    expect(recipientsOf(note.id)).toEqual([]);
   });
 
   it("skips a former member", () => {

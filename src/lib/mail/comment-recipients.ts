@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull, or } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { getDeck } from "@/db/decks";
+import { deckAccess, getDeck } from "@/db/decks";
 import { isLinkActive } from "@/db/links";
 import { type Comment, comment, publicLink, user } from "@/db/schema";
 
@@ -84,6 +84,7 @@ export function commentRecipients(
   if (note.parentId) {
     for (const n of liveThreadNotes(db, threadIdOf(note))) {
       if (n.authorUserId) {
+        if (!deckAccess(db, deck.id, n.authorUserId)) continue;
         add(memberWriter(db, n.authorUserId)?.email, teamUrl);
       } else if (n.authorVerified) {
         add(n.authorEmail, liveGuestUrl(db, n, appUrl, now));
