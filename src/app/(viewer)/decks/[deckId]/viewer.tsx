@@ -7,6 +7,7 @@ import { Icon } from "@/components/icon";
 import { Logo } from "@/components/logo";
 import { ShareButton } from "@/components/share/share-button";
 import { usePopupMenu } from "@/components/use-popup-menu";
+import { openCount } from "@/lib/comments/view-state";
 import {
   type DeckMessage,
   isDeckMessage,
@@ -16,17 +17,22 @@ import { DECK_LINK_REFRESH_MS } from "@/lib/deck-token-ttl";
 import type { TouchAction } from "@/lib/pdf-nav";
 import type { ViewerKeyAction } from "@/lib/viewer-keys";
 import { deckSubtitle } from "@/lib/viewer-messages";
+import { CommentsButton } from "./comments-button";
+import { CommentsPanel } from "./comments-panel";
 import { DeckStage } from "./deck-stage";
 import { ImageStage } from "./image-stage";
 import type { ViewerData } from "./load";
 import { OldVersionBanner } from "./old-version-banner";
 import { PdfStage } from "./pdf-stage";
+import { PinLayer } from "./pin-layer";
 import { RemoteControl } from "./remote-control";
+import { useCommentUi } from "./use-comment-ui";
+import { useComments } from "./use-comments";
 import { useFullscreen } from "./use-fullscreen";
 import { useRemote } from "./use-remote";
 import { useSlideTracking } from "./use-slide-tracking";
 import { useViewerKeys } from "./use-viewer-keys";
-import { VersionMenu } from "./version-menu";
+import { VersionMenu, versionHref } from "./version-menu";
 import { type SlideInfo, ViewerFooter } from "./viewer-footer";
 
 // track: the public link name; set only on /s/<name>, where visits count.
@@ -41,6 +47,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
     null,
   );
   const [page, setPage] = useState({ index: 0, count: 0 });
+  const [stageReady, setStageReady] = useState(false);
   const { download, versions, publicBy } = data.links;
 
   // A new version starts unknown. Reset while rendering, not in an effect: a stage
@@ -90,11 +97,34 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
     (action: TouchAction) => (action === "tap" ? fs.toggleIdle() : nav(action)),
     [fs.toggleIdle, nav],
   );
+  const goToSlide = useCallback(
+    (index: number) =>
+      setPage((p) => ({
+        ...p,
+        index: Math.max(0, Math.min(index, p.count - 1)),
+      })),
+    [],
+  );
 
   const shownSlide = useMemo<SlideInfo | null>(() => {
     if (!paged) return slide;
     return page.count > 0 ? { key: String(page.index), ...page } : null;
   }, [paged, slide, page]);
+  const comments = useComments({
+    access: data.comments,
+    deckId: data.deckId,
+    version: data.shown,
+    openComment: data.openComment,
+  });
+  const ui = useCommentUi({
+    comments,
+    slide: shownSlide,
+    paged,
+    fullscreen: fs.on,
+    stageReady,
+    openComment: data.openComment,
+    goToSlide,
+  });
   const remote = useRemote({
     createUrl: data.links.remote,
     deckId: data.deckId,
@@ -110,13 +140,14 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
       else if (action === "fullscreen") fs.toggle();
       else if (action === "remote") {
         if (stage.src && remote.status === "off") remote.start();
-      } else if (action === "comments") {
-        // Handled here so it never falls through to leaving full screen.
-      } else if (menuOpen) setMenuOpen(false);
-      else fs.exit();
+      } else if (action === "comments") ui.toggleKey();
+      else if (menuOpen) setMenuOpen(false);
+      else if (!ui.escapeKey()) fs.exit();
     },
     [
       nav,
+      ui.toggleKey,
+      ui.escapeKey,
       fs.toggle,
       fs.exit,
       menuOpen,
@@ -143,6 +174,34 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
     return () => window.removeEventListener("message", onMessage);
   }, [onKey, fs.wake, fs.toggleIdle]);
 
+  const overlay = ui.showing && (
+    <PinLayer
+      threads={ui.pins}
+      active={comments.active}
+      placing={comments.placing}
+      draft={ui.draft}
+      onPick={ui.pick}
+      onPlace={ui.place}
+    />
+  );
+  const panel = (
+    <CommentsPanel
+      comments={comments}
+      version={data.shown}
+      slide={shownSlide}
+      paged={paged}
+      draft={ui.draft}
+      canAdd={ui.canPlace}
+      onAdd={ui.startPlacing}
+      onDraftChange={ui.typeDraft}
+      onCancelDraft={ui.cancel}
+      onClose={ui.close}
+      onSelect={ui.select}
+      onOlderVersion={(v) =>
+        router.push(versionHref(data.links.home, v, data.current))
+      }
+    />
+  );
   const classes = ["vroot", fs.on && "fs", fs.on && fs.idle && "idle"];
   useSlideTracking(track, data.shown, shownSlide);
 
@@ -183,6 +242,13 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
         {data.access === "owner" && (
           <ShareButton deckId={data.deckId} title={data.title} className="ib" />
         )}
+        {comments.enabled && !fs.on && (
+          <CommentsButton
+            open={comments.open}
+            count={comments.view ? openCount(comments.view.threads) : null}
+            onClick={() => comments.setOpen(!comments.open)}
+          />
+        )}
         {/* Kept while paired, so a version without slides can still end it. */}
         {(stage.src || remote.status !== "off") && (
           <RemoteControl remote={remote} />
@@ -200,47 +266,61 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
         </button>
       </header>
       <OldVersionBanner data={data} />
-      <main className="stagewrap">
-        {stage.src && stage.show === "site" ? (
-          <DeckStage
-            key={data.shown}
-            src={stage.src}
-            title={data.title}
-            frameRef={frame}
-            slideKey={slide?.key ?? null}
-          />
-        ) : stage.src && stage.show === "images" ? (
-          <ImageStage
-            key={data.shown}
-            slides={stage.slides ?? []}
-            title={data.title}
-            index={page.index}
-            onLoad={onPagedLoad}
-            onTouch={onPagedTouch}
-          />
-        ) : stage.src ? (
-          <PdfStage
-            key={data.shown}
-            src={stage.src}
-            title={data.title}
-            index={page.index}
-            onLoad={onPagedLoad}
-            onTouch={onPagedTouch}
-          />
-        ) : (
-          <div className="stage">
-            {stage.show === "images" ? (
-              <div className="stage-note">
-                <p>The pictures of this version could not be found.</p>
-              </div>
-            ) : (
-              <PptxNote download={download} />
-            )}
-          </div>
-        )}
-      </main>
+      <div className="vbody">
+        <main className="stagewrap">
+          {stage.src && stage.show === "site" ? (
+            <DeckStage
+              key={data.shown}
+              src={stage.src}
+              title={data.title}
+              frameRef={frame}
+              slideKey={slide?.key ?? null}
+              overlay={overlay}
+              onReady={setStageReady}
+            />
+          ) : stage.src && stage.show === "images" ? (
+            <ImageStage
+              key={data.shown}
+              slides={stage.slides ?? []}
+              title={data.title}
+              index={page.index}
+              onLoad={onPagedLoad}
+              onTouch={onPagedTouch}
+              overlay={overlay}
+              onReady={setStageReady}
+            />
+          ) : stage.src ? (
+            <PdfStage
+              key={data.shown}
+              src={stage.src}
+              title={data.title}
+              index={page.index}
+              onLoad={onPagedLoad}
+              onTouch={onPagedTouch}
+              overlay={overlay}
+              onReady={setStageReady}
+            />
+          ) : (
+            <div className="stage">
+              {stage.show === "images" ? (
+                <div className="stage-note">
+                  <p>The pictures of this version could not be found.</p>
+                </div>
+              ) : (
+                <PptxNote download={download} />
+              )}
+            </div>
+          )}
+        </main>
+        {ui.showing && panel}
+      </div>
       {stage.src && (
-        <ViewerFooter slide={shownSlide} bounded={paged} onNav={nav} />
+        <ViewerFooter
+          slide={shownSlide}
+          bounded={paged}
+          comments={comments.enabled}
+          onNav={nav}
+        />
       )}
     </div>
   );

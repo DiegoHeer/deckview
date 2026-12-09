@@ -35,6 +35,7 @@ const PATHS = {
     </>
   ),
   x: <path d="M4 4l8 8M12 4l-8 8" />,
+  comment: <path d="M2.5 3.5h11v7.5h-5.5l-3 2.5V11h-2.5z" />,
   phone: (
     <>
       <rect x="4.5" y="1.5" width="7" height="13" rx="1.5" />

@@ -3,6 +3,7 @@
 import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import { DECK_SANDBOX } from "@/lib/deck-serve/sandbox";
+import { useReportReady } from "./use-report-ready";
 
 export function DeckStage({
   src,
@@ -10,15 +11,19 @@ export function DeckStage({
   frameRef,
   slideKey,
   overlay,
+  onReady,
 }: {
   src: string;
   title: string;
   frameRef: RefObject<HTMLIFrameElement | null>;
   slideKey: string | null;
   overlay?: ReactNode;
+  onReady?: (ready: boolean) => void;
 }) {
   const [loaded, setLoaded] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const ready = loaded;
+  useReportReady(ready, onReady);
   useEffect(() => setHydrated(true), []);
 
   return (
@@ -41,7 +46,7 @@ export function DeckStage({
           </div>
         </div>
       )}
-      {overlay}
+      {ready && overlay}
     </div>
   );
 }

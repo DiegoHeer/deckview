@@ -561,6 +561,302 @@
   .pin.draft {
     pointer-events: none;
   }
+  .pin:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+    z-index: 1;
+  }
+  .vbody {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  .vbody > .stagewrap {
+    min-width: 0;
+  }
+  .cbtn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--bd);
+    border-radius: 6px;
+    background: var(--sf2);
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .cbtn:hover {
+    background: var(--bd);
+  }
+  .cbtn[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--ac) 35%, transparent);
+    background: var(--acs);
+    color: var(--ac);
+  }
+  .cbtn i {
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--ac);
+    color: var(--bg);
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: 18px;
+    text-align: center;
+  }
+  .cpanel {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 300px;
+    min-height: 0;
+    border-left: 1px solid var(--bd);
+    background: #111113;
+    font-size: 13px;
+  }
+  .cphead {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--bd);
+  }
+  .cphead b {
+    flex: 1;
+    font-weight: 600;
+  }
+  .cphead .btn {
+    height: 28px;
+    padding: 0 10px;
+    background: var(--sf2);
+    font-size: 13px;
+  }
+  .vroot .cphead .ib {
+    width: 28px;
+    height: 28px;
+  }
+  .chint {
+    margin: 0;
+    padding: 8px 12px;
+    background: var(--acs);
+    color: var(--ac);
+  }
+  .cdraft {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--bd);
+  }
+  .cbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px 0;
+    border-bottom: 1px solid var(--bd);
+  }
+  .cbar .tabs {
+    gap: 14px;
+    border-bottom: 0;
+  }
+  .cbar .tabs button {
+    font-size: 13px;
+  }
+  .cbar small {
+    color: var(--mu);
+    font-size: 12px;
+  }
+  .cswitch {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 8px;
+    color: var(--mu);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .clist {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    padding: 10px 12px;
+    overflow-y: auto;
+  }
+  .cempty {
+    margin: 0;
+    color: var(--mu);
+  }
+  .clink {
+    color: var(--ink);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .cgroup {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cgroup h3 {
+    color: var(--mu);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .cthread {
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid var(--bd);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .cthread.on {
+    border-color: var(--ac);
+    background: color-mix(in srgb, var(--acs) 60%, transparent);
+  }
+  .cthread.resolved {
+    opacity: 0.65;
+  }
+  .cnum {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    border-radius: 50%;
+    background: var(--ac);
+    color: var(--bg);
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .cnum.guest {
+    background: #b45309;
+    color: #fff;
+  }
+  .cthread-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .cwho {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .cwho b {
+    overflow: hidden;
+    max-width: 100%;
+    font-weight: 600;
+    text-overflow: ellipsis;
+  }
+  .cwho small {
+    color: var(--mu);
+    font-size: 12px;
+  }
+  .cchip {
+    height: 18px;
+    padding: 0 6px;
+    border: 1px solid var(--bd2);
+    color: var(--mu);
+    font-size: 11px;
+  }
+  .cmore {
+    position: relative;
+    margin-left: auto;
+  }
+  .vroot .cmore .ib {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    background: transparent;
+  }
+  .cmore .menu {
+    width: 130px;
+    top: calc(100% + 4px);
+    background: #18181b;
+  }
+  .cbody {
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .cbody.gone {
+    color: var(--mu);
+    font-style: italic;
+  }
+  .creply {
+    padding-left: 8px;
+    border-left: 2px solid var(--bd);
+  }
+  .cother {
+    margin: 0;
+    color: var(--mu);
+    font-size: 12px;
+  }
+  .cacts {
+    display: flex;
+    gap: 12px;
+    color: var(--ac);
+    font-size: 12px;
+  }
+  .vroot .cacts button {
+    cursor: pointer;
+  }
+  .cconfirm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .cconfirm .btn,
+  .ccomposer .btn {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .ccomposer {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .ccomposer textarea {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--bd2);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 16px;
+    resize: vertical;
+  }
+  .ccomposer textarea:focus {
+    border-color: var(--ac);
+    outline: 0;
+  }
+  .ccomposer-acts {
+    display: flex;
+    gap: 6px;
+  }
+  .colder {
+    margin-top: auto;
+    padding-top: 6px;
+    color: var(--mu);
+    font-size: 12px;
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
+  }
   .loadscr {
     position: absolute;
     inset: 0;
@@ -708,8 +1004,27 @@
     .vfoot .vdots {
       display: none;
     }
-    .stage:not(.pdf) {
-      width: 100%;
+    .stagewrap {
+      container-type: size;
+    }
+    .stage {
+      width: min(100cqw, 100cqh * 16 / 9);
+    }
+    .stage.pdf {
+      width: min(100cqw, 100cqh * var(--ratio, 16 / 9));
+    }
+    .vbody {
+      flex-direction: column;
+    }
+    .cpanel {
+      width: auto;
+      max-height: 60dvh;
+      border-top: 1px solid var(--bd);
+      border-left: 0;
+    }
+    .cpanel.placing .cbar,
+    .cpanel.placing .clist {
+      display: none;
     }
   }
   .logo-loading .lg-front {
