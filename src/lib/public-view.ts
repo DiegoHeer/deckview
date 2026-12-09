@@ -60,6 +60,7 @@ export function loadPublicView(
       download: link.allowDownload ? `${home}/download?v=${shown}` : null,
       versions: link.allowOldVersions,
       publicBy: owner ?? "the owner",
+      remote: `${home}/remote`,
     }),
   );
   return { kind: "view", linkId: link.id, gated, data };

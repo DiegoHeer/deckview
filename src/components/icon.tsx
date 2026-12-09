@@ -35,6 +35,12 @@ const PATHS = {
     </>
   ),
   x: <path d="M4 4l8 8M12 4l-8 8" />,
+  phone: (
+    <>
+      <rect x="4.5" y="1.5" width="7" height="13" rx="1.5" />
+      <circle cx="8" cy="12" r=".6" />
+    </>
+  ),
   out: (
     <path d="M6 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6M10.5 11l3-3-3-3M13.5 8H6" />
   ),

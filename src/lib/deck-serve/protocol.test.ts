@@ -8,6 +8,7 @@ describe("isDeckMessage", () => {
       { type: "dv:slide", key: "", index: 0, count: 12 },
       { type: "dv:key", key: "f" },
       { type: "dv:key", key: "Escape" },
+      { type: "dv:key", key: "r" },
       { type: "dv:move" },
       { type: "dv:tap" },
     ]) {

@@ -12,6 +12,8 @@ describe("viewerKeyAction", () => {
     expect(viewerKeyAction("f", "BODY")).toBe("fullscreen");
     expect(viewerKeyAction("F", "BODY")).toBe("fullscreen");
     expect(viewerKeyAction("Escape", "BUTTON")).toBe("escape");
+    expect(viewerKeyAction("r", "BODY")).toBe("remote");
+    expect(viewerKeyAction("R", "BODY")).toBe("remote");
   });
 
   it("ignores other keys and form fields", () => {
@@ -19,6 +21,7 @@ describe("viewerKeyAction", () => {
     for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
       expect(viewerKeyAction("ArrowRight", tag)).toBeNull();
       expect(viewerKeyAction("f", tag)).toBeNull();
+      expect(viewerKeyAction("r", tag)).toBeNull();
     }
   });
 });

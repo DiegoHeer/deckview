@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
 import { Logo } from "@/components/logo";
 import { ShareButton } from "@/components/share/share-button";
@@ -21,7 +21,9 @@ import { ImageStage } from "./image-stage";
 import type { ViewerData } from "./load";
 import { OldVersionBanner } from "./old-version-banner";
 import { PdfStage } from "./pdf-stage";
+import { RemoteControl } from "./remote-control";
 import { useFullscreen } from "./use-fullscreen";
+import { useRemote } from "./use-remote";
 import { useSlideTracking } from "./use-slide-tracking";
 import { useViewerKeys } from "./use-viewer-keys";
 import { VersionMenu } from "./version-menu";
@@ -86,22 +88,45 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
     [fs.toggleIdle, nav],
   );
 
+  const shownSlide = useMemo<SlideInfo | null>(() => {
+    if (!paged) return slide;
+    return page.count > 0 ? { key: String(page.index), ...page } : null;
+  }, [paged, slide, page]);
+  const remote = useRemote({
+    createUrl: data.links.remote,
+    deckId: data.deckId,
+    version: data.shown,
+    slide: shownSlide,
+    notes: null,
+    onNav: nav,
+  });
+
   const onKey = useCallback(
     (action: ViewerKeyAction) => {
       if (action === "next" || action === "prev") nav(action);
       else if (action === "fullscreen") fs.toggle();
-      else if (menuOpen) setMenuOpen(false);
+      else if (action === "remote") {
+        if (stage.src && remote.status === "off") remote.start();
+      } else if (menuOpen) setMenuOpen(false);
       else fs.exit();
     },
-    [nav, fs.toggle, fs.exit, menuOpen, setMenuOpen],
+    [
+      nav,
+      fs.toggle,
+      fs.exit,
+      menuOpen,
+      setMenuOpen,
+      stage.src,
+      remote.status,
+      remote.start,
+    ],
   );
   useViewerKeys(onKey);
 
   useEffect(() => {
     const handle = (m: DeckMessage) => {
       if (m.type === "dv:slide") setSlide(m);
-      else if (m.type === "dv:key")
-        onKey(m.key === "f" ? "fullscreen" : "escape");
+      else if (m.type === "dv:key") onKey(DECK_KEYS[m.key]);
       else if (m.type === "dv:move") fs.wake();
       else fs.toggleIdle();
     };
@@ -114,11 +139,6 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
   }, [onKey, fs.wake, fs.toggleIdle]);
 
   const classes = ["vroot", fs.on && "fs", fs.on && fs.idle && "idle"];
-  const shownSlide: SlideInfo | null = paged
-    ? page.count > 0
-      ? { key: String(page.index), ...page }
-      : null
-    : slide;
   useSlideTracking(track, data.shown, shownSlide);
 
   return (
@@ -157,6 +177,10 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
         )}
         {data.access === "owner" && (
           <ShareButton deckId={data.deckId} title={data.title} className="ib" />
+        )}
+        {/* Kept while paired, so a version without slides can still end it. */}
+        {(stage.src || remote.status !== "off") && (
+          <RemoteControl remote={remote} />
         )}
         <button
           type="button"
@@ -216,6 +240,12 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
     </div>
   );
 }
+
+const DECK_KEYS = {
+  f: "fullscreen",
+  r: "remote",
+  Escape: "escape",
+} as const satisfies Record<string, ViewerKeyAction>;
 
 function PptxNote({ download }: { download: string | null }) {
   return (
