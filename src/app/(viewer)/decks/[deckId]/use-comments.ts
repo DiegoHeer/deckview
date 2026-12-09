@@ -1,0 +1,112 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import type {
+  CommentChange,
+  CommentsResult,
+  CommentsView,
+} from "@/lib/comments/service";
+import { changeCommentAction, loadCommentsAction } from "./comment-actions";
+import type { CommentsAccess } from "./load";
+
+type Tab = "slide" | "all";
+type ChangeOutcome = { ok: boolean; error?: string };
+
+type Options = {
+  access: CommentsAccess | null;
+  deckId: string;
+  version: number;
+  openComment: string | null;
+};
+
+type Backend = {
+  load(deckId: string, version: number): Promise<CommentsResult>;
+  change(
+    deckId: string,
+    version: number,
+    change: CommentChange,
+  ): Promise<CommentsResult>;
+};
+
+const TEAM_BACKEND: Backend = {
+  load: loadCommentsAction,
+  change: changeCommentAction,
+};
+
+// plan 3: return the guest backend for "guest" (and "regate") access.
+function backendFor(access: CommentsAccess | null): Backend | null {
+  return access?.mode === "team" ? TEAM_BACKEND : null;
+}
+
+export function useComments({ access, deckId, version, openComment }: Options) {
+  const backend = backendFor(access);
+  const enabled = backend !== null;
+  const [view, setView] = useState<CommentsView | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [open, setOpen] = useState(openComment !== null);
+  const [placing, setPlacing] = useState(false);
+  const [tab, setTab] = useState<Tab>(openComment ? "all" : "slide");
+  const [showResolved, setShowResolved] = useState(false);
+  const [active, setActive] = useState<string | null>(openComment);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: attempt re-runs the load on retry
+  useEffect(() => {
+    if (!backend) return;
+    let stale = false;
+    setView(null);
+    setFailed(false);
+    backend
+      .load(deckId, version)
+      .then((result) => {
+        if (stale) return;
+        if (result.ok) setView(result.view);
+        else setFailed(true);
+      })
+      .catch(() => {
+        if (!stale) setFailed(true);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [backend, deckId, version, attempt]);
+
+  const change = useCallback(
+    async (c: CommentChange): Promise<ChangeOutcome> => {
+      if (!backend) return { ok: false };
+      setBusy(true);
+      try {
+        const result = await backend.change(deckId, version, c);
+        if (result.ok) setView(result.view);
+        return result.ok ? { ok: true } : { ok: false, error: result.error };
+      } catch {
+        return { ok: false };
+      } finally {
+        setBusy(false);
+      }
+    },
+    [backend, deckId, version],
+  );
+
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+
+  return {
+    enabled,
+    view,
+    failed,
+    busy,
+    open,
+    setOpen,
+    placing,
+    setPlacing,
+    tab,
+    setTab,
+    showResolved,
+    setShowResolved,
+    active,
+    setActive,
+    change,
+    retry,
+  };
+}
