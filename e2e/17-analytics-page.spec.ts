@@ -1,0 +1,115 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import { ADMIN, openAs } from "./helpers";
+
+test.describe.configure({ mode: "serial" });
+
+const TITLE = "Analytics page";
+const EMPTY = "Analytics empty";
+const NAME = "analytics-page-e2e";
+const VIEWER = "b@example.com";
+
+let owner: Page;
+let deckId: string;
+let emptyId: string;
+
+const card = (title: string) =>
+  owner.getByRole("article", { name: title, exact: true });
+
+async function upload(name: string, type: string, buffer: Buffer) {
+  const res = await owner.request.post("/api/decks", {
+    multipart: { file: { name, mimeType: type, buffer } },
+  });
+  expect(res.ok()).toBe(true);
+  return (await res.json()).deckId as string;
+}
+
+async function openShare(title: string, tab: "People" | "Public link") {
+  await owner.goto("/");
+  await card(title).getByRole("button", { name: "Share" }).click();
+  const dialog = owner.getByRole("dialog", { name: `Share “${title}”` });
+  await dialog.getByRole("tab", { name: tab }).click();
+  return dialog;
+}
+
+async function signedInPage(browser: Browser, email: string) {
+  const page = await (await browser.newContext()).newPage();
+  await openAs(page, email);
+  return page;
+}
+
+test.beforeAll(async ({ browser }) => {
+  owner = await signedInPage(browser, ADMIN);
+  const pdf = readFileSync(join(process.cwd(), "e2e/fixtures/slides.pdf"));
+  deckId = await upload(`${TITLE}.pdf`, "application/pdf", pdf);
+  emptyId = await upload(
+    `${EMPTY}.html`,
+    "text/html",
+    Buffer.from("<h1>e</h1>"),
+  );
+
+  const dialog = await openShare(TITLE, "Public link");
+  await dialog.getByRole("button", { name: "Create public link" }).click();
+  await dialog.getByLabel("Link name").fill(NAME);
+  await expect(dialog.getByText("Available")).toBeVisible();
+  await dialog.getByRole("button", { name: "Save name" }).click();
+  await expect(dialog.getByLabel("Link address")).toHaveValue(
+    new RegExp(`/s/${NAME}$`),
+  );
+  const gate = dialog.getByRole("switch", { name: /Ask for email/ });
+  await gate.click();
+  await expect(gate).toHaveAttribute("aria-checked", "true");
+});
+
+test("the owner sees a gated visitor in People", async ({ browser }) => {
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(`/s/${NAME}`);
+  await visitor.getByLabel("Your email").fill("cfo@acme.com");
+  await visitor.getByRole("button", { name: "View deck" }).click();
+  await expect(visitor.locator(".vcount")).toHaveText("1 / 2");
+  await visitor.waitForTimeout(1500);
+  await visitor.locator("body").press("ArrowRight");
+  await expect(visitor.locator(".vcount")).toHaveText("2 / 2");
+  await visitor.waitForTimeout(1000);
+  await visitor.close({ runBeforeUnload: true });
+
+  await owner.goto(`/decks/${deckId}/analytics`);
+  await expect(
+    owner.getByRole("heading", { name: `${TITLE} · Analytics` }),
+  ).toBeVisible();
+  const stat = (label: string) =>
+    owner.locator("dl > div").filter({ hasText: label });
+  await expect(stat("visits")).toContainText("1");
+  await expect(stat("people")).toContainText("1");
+
+  const row = owner.getByRole("button", { name: /cfo@acme\.com/ });
+  await expect(row).toContainText("new");
+  await row.click();
+  const first = owner.getByRole("listitem").filter({ hasText: "Slide 1" });
+  await expect(first).toBeVisible();
+  await expect(first).not.toContainText("—");
+});
+
+test("someone with view access gets not found", async ({ browser }) => {
+  const dialog = await openShare(TITLE, "People");
+  const add = dialog.getByLabel("Add people");
+  await add.fill("b@");
+  await expect(
+    dialog.getByRole("option", { name: new RegExp(VIEWER) }),
+  ).toBeVisible();
+  await add.press("Enter");
+  await expect(owner.getByRole("status")).toHaveText(/^Shared with /);
+
+  const viewer = await signedInPage(browser, VIEWER);
+  const res = await viewer.goto(`/decks/${deckId}/analytics`);
+  expect(res?.status()).toBe(404);
+  await viewer.context().close();
+});
+
+test("an empty deck shows the empty text", async () => {
+  await owner.goto(`/decks/${emptyId}/analytics`);
+  await expect(
+    owner.getByText("No one has opened a public link of this deck yet."),
+  ).toBeVisible();
+});

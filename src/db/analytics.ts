@@ -172,6 +172,19 @@ export function slideTimes(
   );
 }
 
+export function versionSlideCount(
+  db: Db,
+  deckId: string,
+  number: number,
+): number | null {
+  const row = db
+    .select({ count: deckVersion.slideCount })
+    .from(deckVersion)
+    .where(and(eq(deckVersion.deckId, deckId), eq(deckVersion.number, number)))
+    .get();
+  return row?.count ?? null;
+}
+
 export function getSeenAt(db: Db, userId: string, deckId: string): Date | null {
   const row = db
     .select({ seenAt: analyticsSeen.seenAt })
