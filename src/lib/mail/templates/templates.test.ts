@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { commentEmail } from "./comment";
 import { inviteEmail } from "./invite";
 import { emailLayout, escapeHtml, renderEmail } from "./layout";
 import { linkCodeEmail } from "./link-code";
@@ -179,5 +180,39 @@ describe("linkCodeEmail", () => {
   it("shows the app host in the footer", () => {
     expect(email.html).toContain("decks.example.com");
     expect(email.text).toContain("decks.example.com");
+  });
+});
+
+describe("commentEmail", () => {
+  const input = {
+    deckTitle: "Q4 <draft>",
+    who: "Sam <S>",
+    excerpt: "Fix this & that",
+    url: "http://localhost:3917/decks/d1?comment=c1",
+  };
+
+  it("shows who wrote what and links to the comment", () => {
+    const email = commentEmail(input);
+    expect(email.subject).toBe("New comments on “Q4 <draft>”");
+    expect(email.text).toContain("Sam <S> wrote: “Fix this & that”");
+    expect(email.text).toContain("Open the deck to see all comments.");
+    expect(email.text).toContain(`Open the comment: ${input.url}`);
+    expect(email.text).toContain(
+      "You get at most one comment email per deck every 15 minutes.",
+    );
+  });
+
+  it("escapes HTML", () => {
+    const email = commentEmail({ ...input, excerpt: "<script>x</script>" });
+    expect(email.html).toContain("Sam &lt;S&gt; wrote");
+    expect(email.html).toContain("&lt;script&gt;x&lt;/script&gt;");
+    expect(email.html).not.toContain("<script>");
+  });
+
+  it("cuts a long excerpt at 200 characters", () => {
+    const long = commentEmail({ ...input, excerpt: "a".repeat(201) });
+    expect(long.text).toContain(`“${"a".repeat(200)}…”`);
+    const exact = commentEmail({ ...input, excerpt: "a".repeat(200) });
+    expect(exact.text).toContain(`“${"a".repeat(200)}”`);
   });
 });

@@ -299,6 +299,7 @@ export const MAIL_KINDS = [
   "share",
   "link_opened",
   "link_code",
+  "comment",
 ] as const;
 
 // Written by the app, sent by the mail worker (src/mailer/).
