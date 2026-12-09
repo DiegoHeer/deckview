@@ -20,7 +20,7 @@ export function ShareButton({
         type="button"
         className={className}
         aria-label="Share"
-        data-tip="Share with people or by public link"
+        data-tip="Share with your team or by public link"
         onClick={() => setOpen(true)}
       >
         <Icon name="share" />

@@ -1,7 +1,7 @@
 import { normaliseEmail } from "./email";
 import type { ShareView } from "./share-change";
 
-// The quiet line under the add-people field, or null for none.
+// The quiet line under the add-teammate field, or null for none.
 export function searchHint(
   view: ShareView,
   query: string,
