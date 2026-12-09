@@ -10,13 +10,22 @@ type TestWindow = Window & {
   Reveal: { calls: string[] };
 };
 
+const DECK_HOST = "http://deck.test";
+
 const deckLog = `
   window.log = [];
   document.addEventListener("keydown", (e) => log.push(e.key + ":" + e.keyCode));
   document.addEventListener("click", () => log.push("click"));
 `;
 
-async function openDeck(page: Page, body: string, head = ""): Promise<Frame> {
+// srcdoc by default. served: from a real URL like the viewer's
+// /d/<token>/index.html, which pushState needs (srcdoc pages refuse it).
+async function openDeck(
+  page: Page,
+  body: string,
+  head = "",
+  served = false,
+): Promise<Frame> {
   const deck = `<html><head><script>${deckLog}${head}</script></head>
     <body style="margin:0;height:100vh">${body}<script>${NAV_SCRIPT}</script></body></html>`;
   await page.setContent(`<html><body style="margin:0">
@@ -25,9 +34,19 @@ async function openDeck(page: Page, body: string, head = ""): Promise<Frame> {
       window.messages = [];
       addEventListener("message", (e) => messages.push(e.data));
     </script></body></html>`);
-  await page.evaluate((html) => {
-    (document.getElementById("deck") as HTMLIFrameElement).srcdoc = html;
-  }, deck);
+  if (served) {
+    await page.route(`${DECK_HOST}/**`, (route) =>
+      route.fulfill({ contentType: "text/html", body: deck }),
+    );
+  }
+  await page.evaluate(
+    ({ html, url }) => {
+      const frame = document.getElementById("deck") as HTMLIFrameElement;
+      if (url) frame.src = url;
+      else frame.srcdoc = html;
+    },
+    { html: deck, url: served ? `${DECK_HOST}/d/t/index.html` : null },
+  );
   const frame = page.frames()[1];
   await expect
     .poll(() =>
@@ -87,6 +106,35 @@ test.describe("slide reports", () => {
     await expect
       .poll(() => slideMessages(page))
       .toContainEqual({ type: "dv:slide", key: "#b", index: 1, count: 3 });
+  });
+
+  const pushOnRight = `document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") history.pushState({}, "", "2");
+  });`;
+
+  test("reports pushState slide routes", async ({ page }) => {
+    await openDeck(page, "<p>deck</p>", pushOnRight, true);
+    await navigate(page, "next");
+    await expect.poll(() => slideKeys(page)).toEqual(["", "2"]);
+  });
+
+  test("reports back navigation", async ({ page }) => {
+    const frame = await openDeck(page, "<p>deck</p>", pushOnRight, true);
+    await navigate(page, "next");
+    await expect.poll(() => slideKeys(page)).toEqual(["", "2"]);
+    await frame.evaluate(() => history.back());
+    await expect.poll(() => slideKeys(page)).toEqual(["", "2", ""]);
+  });
+
+  test("keeps working when the deck's pushState throws", async ({ page }) => {
+    const badPush = `document.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight") return;
+      try { history.pushState({}, "", "http://other.example/x"); } catch (_) {}
+      location.hash = "#later";
+    });`;
+    await openDeck(page, "<p>deck</p>", badPush, true);
+    await navigate(page, "next");
+    await expect.poll(() => slideKeys(page)).toEqual(["", "#later"]);
   });
 
   test("does not repeat an unchanged slide", async ({ page }) => {

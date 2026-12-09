@@ -95,8 +95,19 @@ export const NAV_SCRIPT = `(() => {
     const id = steps[index].id;
     return { key: id ? "#" + id : "step-" + (index + 1), index, count: steps.length };
   };
+  // Hash only, as long as path and query stay as loaded (hash decks keep their
+  // keys); else the path from the deck's folder, plus query and hash.
+  const loadPath = location.pathname;
+  const loadSearch = location.search;
+  const loadFolder = loadPath.slice(0, loadPath.lastIndexOf("/") + 1);
+  const urlKey = () => {
+    const { pathname, search, hash } = location;
+    if (pathname === loadPath && search === loadSearch) return hash;
+    const path = pathname.startsWith(loadFolder) ? pathname.slice(loadFolder.length) : pathname;
+    return path + search + hash;
+  };
   const currentSlide = () =>
-    attempt(revealSlide) || attempt(impressSlide) || { key: location.hash };
+    attempt(revealSlide) || attempt(impressSlide) || { key: urlKey() };
 
   let lastReport = null;
   const reportSlide = () => {
@@ -124,6 +135,19 @@ export const NAV_SCRIPT = `(() => {
   const RECHECK_MS = 400;
   const recheckSoon = () => setTimeout(checkSlide, RECHECK_MS);
 
+  // Decks like Slidev route slides with the History API. The original runs
+  // first, so a deck that relies on its errors still gets them.
+  for (const name of ["pushState", "replaceState"]) {
+    attempt(() => {
+      const original = history[name];
+      history[name] = function (...args) {
+        const result = original.apply(this, args);
+        checkSlide();
+        return result;
+      };
+    });
+  }
+  window.addEventListener("popstate", checkSlide);
   window.addEventListener("hashchange", checkSlide);
   document.addEventListener("impress:stepenter", checkSlide);
   document.addEventListener("keydown", recheckSoon);
