@@ -175,6 +175,35 @@ test.describe("slide reports", () => {
     await expect.poll(() => slideKeys(page)).toEqual(["slide-1", "slide-2"]);
   });
 
+  test("does not count parts of a slide as slides", async ({ page }) => {
+    const bullets = '<span class="slide-bullet">.</span>'.repeat(5);
+    const slide = (cls: string) => `<div class="${cls}">${bullets}</div>`;
+    await openDeck(
+      page,
+      slide("slide active") + slide("slide") + slide("slide"),
+    );
+    await expect
+      .poll(() => slideMessages(page))
+      .toEqual([{ type: "dv:slide", key: "slide-1", index: 0, count: 3 }]);
+  });
+
+  test("waits for reveal.js instead of guessing blocks", async ({ page }) => {
+    const notReady = `window.Reveal = { next() {}, prev() {}, on() {} };`;
+    await openDeck(page, sections(3), notReady);
+    await settle(page);
+    expect(await slideKeys(page)).toEqual([""]);
+  });
+
+  test("keeps slide keys within 200 characters", async ({ page }) => {
+    const longPush = `document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") history.pushState({}, "", "${"x".repeat(300)}");
+    });`;
+    await openDeck(page, "<p>deck</p>", longPush, true);
+    await navigate(page, "next");
+    await expect.poll(async () => (await slideKeys(page)).length).toBe(2);
+    expect((await slideKeys(page))[1]).toHaveLength(200);
+  });
+
   test("ignores a page with one block", async ({ page }) => {
     await openDeck(page, sections(1));
     await navigate(page, "next");

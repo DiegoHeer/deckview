@@ -109,7 +109,10 @@ export const NAV_SCRIPT = `(() => {
   // The largest group of slide-like siblings (at least 2) is the slide list.
   const slideBlocks = () => {
     const groups = new Map();
-    for (const el of document.querySelectorAll('section, .slide, [class*="slide"]')) {
+    for (const el of document.querySelectorAll('section, [class*="slide"]')) {
+      // "slide" or "swiper-slide", not parts like "slide-bullet".
+      const named = Array.from(el.classList).some((name) => /(^|-)slide$/.test(name));
+      if (el.tagName !== "SECTION" && !named) continue;
       const group = groups.get(el.parentElement) || [];
       group.push(el);
       groups.set(el.parentElement, group);
@@ -159,15 +162,19 @@ export const NAV_SCRIPT = `(() => {
     if (key !== loadKey) addressMoved = true;
     return addressMoved ? { key } : null;
   };
+  // A deck tool that has not started yet must not get a guessed block slide.
+  const knownTool = () => !!window.Reveal || !!document.getElementById("impress");
   const currentSlide = () =>
     attempt(revealSlide) ||
     attempt(impressSlide) ||
     attempt(addressSlide) ||
-    attempt(blockSlide) || { key: urlKey() };
+    (!knownTool() && attempt(blockSlide)) || { key: urlKey() };
 
   let lastReport = null;
   const reportSlide = () => {
     const slide = currentSlide();
+    // The server refuses longer keys.
+    slide.key = slide.key.slice(0, 200);
     const signature = [slide.key, slide.index, slide.count].join("|");
     if (signature === lastReport) return;
     lastReport = signature;
