@@ -1,13 +1,14 @@
 import { readAuthEnv } from "@/lib/env";
 import { clientIp } from "@/lib/link-limit";
-import { createRoom } from "./hub";
+import { createRoom, type RoomGrant } from "./hub";
 import { pairQr } from "./pair-qr";
 
 export async function openRoom(
   deckId: string,
+  grant: RoomGrant,
   headers: Headers,
 ): Promise<Response> {
-  const room = createRoom(deckId, clientIp(headers));
+  const room = createRoom(deckId, grant, clientIp(headers));
   if (!room) return Response.json({ error: "busy" }, { status: 429 });
   const qr = await pairQr(readAuthEnv().appUrl, room.pairCode);
   return Response.json({

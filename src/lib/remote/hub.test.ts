@@ -11,12 +11,13 @@ import {
   type RemoteEvent,
   reportSlide,
   resetRemoteHub,
-  roomDeck,
+  roomGrant,
   type SlideState,
   sendNav,
 } from "./hub";
 
 const T = 1_000_000;
+const GRANT = { linkId: "link-1", gate: "[]" };
 const SLIDE: SlideState = {
   version: 1,
   index: 3,
@@ -31,7 +32,7 @@ function collector() {
 }
 
 function room(ip = "1.1.1.1", now = T) {
-  const created = createRoom("deck-1", ip, now);
+  const created = createRoom("deck-1", GRANT, ip, now);
   if (!created) throw new Error("no room");
   return created;
 }
@@ -135,8 +136,11 @@ describe("remote hub", () => {
     expect(sendNav("nope", p.phoneKey, "next")).toBe(false);
     expect(attachPhone(p.roomId, p.screenKey, () => {})).toBeNull();
     expect(attachScreen(p.roomId, p.phoneKey, () => {})).toBeNull();
-    expect(roomDeck(p.roomId, p.phoneKey)).toBeNull();
-    expect(roomDeck(p.roomId, p.screenKey)).toBe("deck-1");
+    expect(roomGrant(p.roomId, p.phoneKey)).toBeNull();
+    expect(roomGrant(p.roomId, p.screenKey)).toEqual({
+      deckId: "deck-1",
+      grant: GRANT,
+    });
   });
 
   it("sends the last slide to a phone that attaches", () => {
@@ -163,8 +167,8 @@ describe("remote hub", () => {
     attachScreen(open.roomId, open.screenKey, () => {});
     const kept = paired();
     room("2.2.2.2", T + 5 * 60_000 + 1);
-    expect(roomDeck(open.roomId, open.screenKey)).toBeNull();
-    expect(roomDeck(kept.roomId, kept.screenKey)).toBe("deck-1");
+    expect(roomGrant(open.roomId, open.screenKey)).toBeNull();
+    expect(roomGrant(kept.roomId, kept.screenKey)?.deckId).toBe("deck-1");
   });
 
   it("ends a room 15 seconds after its screen left", () => {
@@ -201,9 +205,9 @@ describe("remote hub", () => {
 
   it("caps rooms per IP and in total", () => {
     for (let i = 0; i < 5; i++) room("1.1.1.1");
-    expect(createRoom("deck-1", "1.1.1.1", T)).toBeNull();
+    expect(createRoom("deck-1", GRANT, "1.1.1.1", T)).toBeNull();
     resetRemoteHub();
     for (let i = 0; i < 200; i++) room(`10.0.${Math.floor(i / 5)}.${i % 5}`);
-    expect(createRoom("deck-1", "9.9.9.9", T)).toBeNull();
+    expect(createRoom("deck-1", GRANT, "9.9.9.9", T)).toBeNull();
   });
 });

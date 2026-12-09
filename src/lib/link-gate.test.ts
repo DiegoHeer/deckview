@@ -118,6 +118,14 @@ describe("gate cookie with verified email", () => {
     expect(readGate(verified, link, secret)).toBeNull();
     expect(readGate(verified, on, secret)).toEqual({ email: "a@x.com" });
   });
+
+  it("refuses a cookie made before verify was turned on, even with a crafted email", () => {
+    const b64 = (text: string) => Buffer.from(text).toString("base64url");
+    const on = { ...link, verifyEmail: true };
+    const [id, , mac] = signGate(link, secret, "victim@corp.com:v").split(".");
+    const forged = `${id}.${b64("victim@corp.com")}.${mac}`;
+    expect(readGate(forged, on, secret)).toBeNull();
+  });
 });
 
 describe("isGated", () => {

@@ -1,6 +1,7 @@
 import { getDb } from "@/db/client";
 import { noContent, notFound, readJson } from "@/lib/remote/http";
-import { reportSlide, roomDeck } from "@/lib/remote/hub";
+import { endRoom, reportSlide, roomGrant } from "@/lib/remote/hub";
+import { notesAccess } from "@/lib/remote/notes-access";
 import { noteForPage, pptxNotesFor } from "@/lib/remote/pptx-notes";
 import { parseSlideBody, type SlideBody } from "@/lib/remote/requests";
 
@@ -12,13 +13,25 @@ export async function POST(
 ): Promise<Response> {
   const { roomId } = await context.params;
   const body = parseSlideBody(await readJson(request));
-  const deckId = body && roomDeck(roomId, body.key);
-  if (!body || !deckId) return notFound();
+  const room = body && roomGrant(roomId, body.key);
+  if (!body || !room) return notFound();
+
+  const access = notesAccess(
+    getDb(),
+    room.deckId,
+    room.grant,
+    body.slide.version,
+  );
+  if (access === "revoked") {
+    endRoom(roomId, body.key);
+    return notFound();
+  }
   const { notes: _sent, ...slide } = body.slide;
-  reportSlide(roomId, body.key, {
-    ...slide,
-    notes: notesFor(deckId, body.slide),
-  });
+  const notes =
+    access === "allowed"
+      ? notesFor(room.deckId, body.slide)
+      : (body.slide.notes ?? null);
+  reportSlide(roomId, body.key, { ...slide, notes });
   return noContent();
 }
 
