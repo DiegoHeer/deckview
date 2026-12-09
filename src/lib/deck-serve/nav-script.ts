@@ -6,7 +6,7 @@ export const NAV_SCRIPT = `(() => {
   if (parent === window) return;
   const post = (message) => parent.postMessage(message, "*");
 
-  const KEY_CODES = { ArrowRight: 39, ArrowLeft: 37 };
+  const KEY_CODES = { ArrowRight: 39, ArrowLeft: 37, Home: 36, End: 35 };
   const press = (key) => {
     const target = document.activeElement || document.body;
     for (const type of ["keydown", "keyup"]) {
@@ -24,6 +24,16 @@ export const NAV_SCRIPT = `(() => {
   };
   const next = () => (reveal() ? reveal().next() : press("ArrowRight"));
   const prev = () => (reveal() ? reveal().prev() : press("ArrowLeft"));
+  const jump = (toEnd) => {
+    const r = reveal();
+    const canSlide =
+      r && typeof r.slide === "function" && typeof r.getHorizontalSlides === "function";
+    if (!canSlide) return press(toEnd ? "End" : "Home");
+    // reveal.js clamps the vertical index, so Infinity lands on the last slide of the column.
+    if (toEnd) r.slide(r.getHorizontalSlides().length - 1, Infinity);
+    else r.slide(0, 0);
+  };
+  const MOVES = { next, prev, start: () => jump(false), end: () => jump(true) };
 
   // A deck's own <base> may point elsewhere, so the library sits next to this script.
   const captureLibrarySrc = document.currentScript.src.replace(/nav\\.js$/, "capture.js");
@@ -69,8 +79,8 @@ export const NAV_SCRIPT = `(() => {
   window.addEventListener("message", (event) => {
     if (event.source !== parent) return;
     const data = event.data;
-    if (data && data.type === "dv:nav") {
-      data.dir === "next" ? next() : prev();
+    if (data && data.type === "dv:nav" && Object.prototype.hasOwnProperty.call(MOVES, data.dir)) {
+      MOVES[data.dir]();
       recheckSoon();
     }
     if (data && data.type === "dv:capture") answerCapture();

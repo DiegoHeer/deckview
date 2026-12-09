@@ -123,6 +123,12 @@ describe("remote hub", () => {
     expect(p.screen.events).toContainEqual({ type: "nav", dir: "next" });
   });
 
+  it("forwards start and end to the screen", () => {
+    const p = paired();
+    expect(sendNav(p.roomId, p.phoneKey, "end")).toBe(true);
+    expect(p.screen.events).toContainEqual({ type: "nav", dir: "end" });
+  });
+
   it("rejects wrong keys", () => {
     const p = paired();
     expect(sendNav(p.roomId, p.screenKey, "next")).toBe(false);

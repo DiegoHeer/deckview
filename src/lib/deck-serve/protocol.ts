@@ -1,7 +1,9 @@
 // postMessage protocol between the viewer page and the nav script in a deck.
 
+import type { NavDir } from "@/lib/nav-dir";
+
 export type ParentMessage =
-  | { type: "dv:nav"; dir: "next" | "prev" }
+  | { type: "dv:nav"; dir: NavDir }
   | { type: "dv:capture" };
 
 // Kept apart from DeckMessage: the viewer treats an unknown deck message as a tap.

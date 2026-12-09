@@ -16,10 +16,19 @@ describe("viewerKeyAction", () => {
     expect(viewerKeyAction("R", "BODY")).toBe("remote");
     expect(viewerKeyAction("c", "DIV")).toBe("comments");
     expect(viewerKeyAction("C", "DIV")).toBe("comments");
+    expect(viewerKeyAction("Home", "BODY")).toBe("start");
+    expect(viewerKeyAction("End", "BODY")).toBe("end");
   });
 
   it("leaves the arrow keys to a tab list but keeps the other keys", () => {
-    for (const key of ["ArrowLeft", "ArrowRight", "PageDown", "PageUp"]) {
+    for (const key of [
+      "ArrowLeft",
+      "ArrowRight",
+      "PageDown",
+      "PageUp",
+      "Home",
+      "End",
+    ]) {
       expect(viewerKeyAction(key, "BUTTON", true)).toBeNull();
     }
     expect(viewerKeyAction("Escape", "BUTTON", true)).toBe("escape");
@@ -33,6 +42,7 @@ describe("viewerKeyAction", () => {
       expect(viewerKeyAction("f", tag)).toBeNull();
       expect(viewerKeyAction("r", tag)).toBeNull();
       expect(viewerKeyAction("c", tag)).toBeNull();
+      expect(viewerKeyAction("Home", tag)).toBeNull();
     }
   });
 });

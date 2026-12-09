@@ -1,4 +1,5 @@
 import { MAX_NOTES } from "@/lib/deck-serve/protocol";
+import { isNavDir } from "@/lib/nav-dir";
 import type { NavDir, SlideState } from "./hub";
 
 const MAX_TEXT = 200;
@@ -17,7 +18,7 @@ export function parseNavBody(
 ): { key: string; dir: NavDir } | null {
   const key = parseKeyBody(body)?.key;
   const dir = fields(body)?.dir;
-  if (!key || (dir !== "next" && dir !== "prev")) return null;
+  if (!key || !isNavDir(dir)) return null;
   return { key, dir };
 }
 
