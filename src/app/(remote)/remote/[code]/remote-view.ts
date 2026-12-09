@@ -1,3 +1,5 @@
+import { slideEnds } from "@/lib/slide-ends";
+
 export type SlideLabel = {
   number: string;
   total: string | null;
@@ -26,4 +28,13 @@ export function formatElapsed(ms: number): string {
   const m = Math.floor((seconds % 3600) / 60);
   const s = String(seconds % 60).padStart(2, "0");
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+
+// Holding at the end the deck is already on does nothing; an unknown place can always jump.
+export function canJump(
+  slide: { index?: number; count?: number } | null,
+  dir: "prev" | "next",
+): boolean {
+  const ends = slideEnds(slide);
+  return dir === "prev" ? !ends.atFirst : !ends.atLast;
 }

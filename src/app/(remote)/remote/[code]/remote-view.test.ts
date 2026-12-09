@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatElapsed, slideLabel } from "./remote-view";
+import { canJump, formatElapsed, slideLabel } from "./remote-view";
 
 describe("slideLabel", () => {
   it("shows the number and the total", () => {
@@ -45,5 +45,15 @@ describe("formatElapsed", () => {
 
   it("never goes below zero", () => {
     expect(formatElapsed(-5)).toBe("0:00");
+  });
+});
+
+describe("canJump", () => {
+  it("is off only at the known end", () => {
+    expect(canJump({ index: 0, count: 3 }, "prev")).toBe(false);
+    expect(canJump({ index: 0, count: 3 }, "next")).toBe(true);
+    expect(canJump({ index: 2, count: 3 }, "next")).toBe(false);
+    expect(canJump({ index: 2 }, "next")).toBe(true);
+    expect(canJump(null, "prev")).toBe(true);
   });
 });

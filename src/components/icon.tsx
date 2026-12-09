@@ -27,6 +27,12 @@ const PATHS = {
   r: <path d="M6 3l5 5-5 5" />,
   first: <path d="M4 3.5v9M12 3L7 8l5 5" />,
   last: <path d="M12 3.5v9M4 3l5 5-5 5" />,
+  clock: (
+    <>
+      <circle cx="8" cy="8" r="5.5" />
+      <path d="M8 5v3l2 1.5" />
+    </>
+  ),
   check: <path d="M3 8.5l3 3 7-7" />,
   share: (
     <>

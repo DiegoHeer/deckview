@@ -1099,3 +1099,8 @@
     transform: rotate(360deg);
   }
 }
+@keyframes dv-flash {
+  from {
+    filter: brightness(1.35);
+  }
+}
