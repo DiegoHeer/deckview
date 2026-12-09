@@ -4,7 +4,7 @@ import {
   createSlideClock,
   HEARTBEAT_MS,
 } from "@/lib/slide-clock";
-import { settleVisit, startVisit } from "@/lib/visit-ready";
+import { endVisit, settleVisit, startVisit } from "@/lib/visit-ready";
 import type { SlideInfo } from "./viewer-footer";
 
 type Clock = ReturnType<typeof createSlideClock>;
@@ -87,6 +87,7 @@ function startTracker(name: string) {
     stop() {
       clock.flush();
       clearInterval(timer);
+      endVisit(name);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", clock.flush);
     },

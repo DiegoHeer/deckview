@@ -29,6 +29,12 @@ export function startVisit(name: string): void {
   if (gates.get(name)?.settled) newGate(name);
 }
 
+// The comments hook runs its effects before the tracker, so the next load must
+// already meet a pending gate: forget a settled one when its tracker stops.
+export function endVisit(name: string): void {
+  if (gates.get(name)?.settled) gates.delete(name);
+}
+
 export function settleVisit(name: string): void {
   gateFor(name).settle();
 }

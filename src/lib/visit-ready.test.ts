@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  endVisit,
   resetVisitGates,
   settleVisit,
   startVisit,
@@ -44,6 +45,34 @@ describe("visit gate", () => {
     startVisit("a");
     settleVisit("a");
     await expect(waiter).resolves.toBeUndefined();
+  });
+
+  it("holds a load that runs before the next tracker starts", async () => {
+    settleVisit("a");
+    endVisit("a");
+    const waiter = whenVisitSettled("a");
+    startVisit("a");
+    expect(await isSettled("a")).toBe(false);
+    settleVisit("a");
+    await expect(waiter).resolves.toBeUndefined();
+  });
+
+  it("keeps a pending gate when its tracker stops", async () => {
+    const waiter = whenVisitSettled("a");
+    endVisit("a");
+    settleVisit("a");
+    await expect(waiter).resolves.toBeUndefined();
+  });
+
+  it("gives up waiting after the cap", async () => {
+    vi.useFakeTimers();
+    try {
+      const waiter = whenVisitSettled("a");
+      await vi.advanceTimersByTimeAsync(5000);
+      await expect(waiter).resolves.toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("is per link", async () => {
