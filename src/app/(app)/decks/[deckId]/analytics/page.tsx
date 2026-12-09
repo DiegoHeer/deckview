@@ -8,7 +8,6 @@ import {
   getSeenAt,
   listPeople,
   listVisits,
-  markSeen,
   recentVisitTimes,
 } from "@/db/analytics";
 import { getDb } from "@/db/client";
@@ -17,6 +16,7 @@ import { canSeeAnalytics } from "@/lib/analytics-format";
 import { readAuthEnv } from "@/lib/env";
 import { requireUser } from "@/lib/session";
 import { AnalyticsView } from "./analytics-view";
+import { MarkSeen } from "./mark-seen";
 import type { PictureSource } from "./slide-picture";
 
 const CHART_DAYS = 14;
@@ -46,9 +46,8 @@ export default async function AnalyticsPage({
   if (!found) notFound();
   const { deck, userId } = found;
   const db = getDb();
-  // Read the old mark first: it decides which rows are "new" this time.
+  // The old mark decides which rows are "new"; MarkSeen moves it on mount.
   const seenAt = getSeenAt(db, userId, deck.id);
-  markSeen(db, userId, deck.id);
   // One extra day: the chart's oldest local day may start before UTC's.
   const since = new Date(Date.now() - (CHART_DAYS + 1) * 86_400_000);
 
@@ -62,6 +61,7 @@ export default async function AnalyticsPage({
           {deck.title} · Analytics
         </h1>
       </div>
+      <MarkSeen deckId={deck.id} />
       <AnalyticsView
         deckId={deck.id}
         summary={deckSummary(db, deck.id)}
