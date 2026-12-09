@@ -28,9 +28,13 @@ export function activateInvited(db: Db, userId: string): void {
     .run();
 }
 
+// Browsers drop tabs and newlines from a URL, so "/\t/x" would become "//x".
+// biome-ignore lint/suspicious/noControlCharactersInRegex: matching them is the point
+const UNSAFE = /[\x00-\x1f\x7f\\]/;
+
 // Where to go after sign-in: only a path on this site, never back to /sign-in.
 export function safeNextPath(next: string | undefined): string {
-  if (!next?.startsWith("/") || next.startsWith("//") || next.startsWith("/\\"))
+  if (!next?.startsWith("/") || next.startsWith("//") || UNSAFE.test(next))
     return "/";
   if (next === "/sign-in" || next.startsWith("/sign-in?")) return "/";
   return next;

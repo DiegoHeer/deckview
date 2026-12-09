@@ -76,6 +76,7 @@ describe("safeNextPath", () => {
   it.each([
     ["/users", "/users"],
     ["/users?tab=invited", "/users?tab=invited"],
+    ["/decks/abc?comment=x y", "/decks/abc?comment=x y"],
   ])("keeps the same-site path %s", (input, expected) => {
     expect(safeNextPath(input)).toBe(expected);
   });
@@ -88,7 +89,13 @@ describe("safeNextPath", () => {
     "/\\evil.example.com",
     "https://evil.example.com/",
     "/sign-in",
-  ])("falls back to / for %s", (input) => {
+    "/\t/evil.example.com",
+    "/\n/evil.example.com",
+    "/\r/evil.example.com",
+    "/\x00x",
+    "/\x7fx",
+    "/a\\b",
+  ])("falls back to / for %j", (input) => {
     expect(safeNextPath(input)).toBe("/");
   });
 });
