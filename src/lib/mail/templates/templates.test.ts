@@ -130,7 +130,7 @@ describe("linkOpenedEmail", () => {
     deckTitle: "<b>Q4 & more</b>",
     linkName: "brave-otter",
     viewerEmail: "anna@acme.com",
-    deckUrl: "http://localhost:3917/decks/d1",
+    analyticsUrl: "http://localhost:3917/decks/d1/analytics",
     appUrl: "http://localhost:3917",
   };
 
@@ -139,10 +139,12 @@ describe("linkOpenedEmail", () => {
     expect(email.subject).toBe("anna@acme.com opened “<b>Q4 & more</b>”");
     expect(email.text).toContain("Your link “brave-otter” was opened.");
     expect(email.text).toContain("<b>Q4 & more</b>");
-    expect(email.text).toContain("http://localhost:3917/decks/d1");
+    expect(email.text).toContain("http://localhost:3917/decks/d1/analytics");
     expect(email.html).toContain("&lt;b&gt;Q4 &amp; more&lt;/b&gt;");
     expect(email.html).not.toContain("<b>Q4");
-    expect(email.html).toContain("Open the deck");
+    expect(email.text).toContain(
+      "See the analytics: http://localhost:3917/decks/d1/analytics",
+    );
     expect(email.text).toContain(
       "You got this because you own this deck. You get at most one alert per link every 15 minutes.",
     );
