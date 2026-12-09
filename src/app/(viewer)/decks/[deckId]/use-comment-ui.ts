@@ -103,12 +103,22 @@ function useOpenedThread(
   ready: boolean,
   goToSlide: (index: number) => void,
 ) {
-  const done = useRef(false);
+  const turned = useRef(false);
+  const revealed = useRef(false);
+  const { setShowResolved } = comments;
   const threads = comments.view?.threads;
+  const opened = threads?.find((t) => t.id === openComment);
+
+  // A resolved thread is filtered out of the list and the pins until shown.
   useEffect(() => {
-    if (done.current || !openComment || !ready || !threads) return;
-    done.current = true;
-    const index = threads.find((t) => t.id === openComment)?.slideIndex;
-    if (index !== null && index !== undefined) goToSlide(index);
-  }, [openComment, ready, threads, goToSlide]);
+    if (revealed.current || !opened) return;
+    revealed.current = true;
+    if (opened.resolved) setShowResolved(true);
+  }, [opened, setShowResolved]);
+
+  useEffect(() => {
+    if (turned.current || !ready || !opened) return;
+    turned.current = true;
+    if (opened.slideIndex !== null) goToSlide(opened.slideIndex);
+  }, [opened, ready, goToSlide]);
 }
