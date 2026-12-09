@@ -12,6 +12,7 @@ import {
   type ViewerVersion,
 } from "@/db/decks";
 import { type Deck, type DeckVersion, user } from "@/db/schema";
+import { writerColour } from "@/lib/comments/colours";
 import { dataDir } from "@/lib/data-dir";
 import { signDeckToken } from "@/lib/deck-token";
 import { type DeckKind, FORMATS, type Show } from "@/lib/formats/registry";
@@ -32,8 +33,14 @@ export type ViewerData = {
 };
 
 export type CommentsAccess =
-  | { mode: "team" }
-  | { mode: "guest"; link: string; email: string; verified: boolean }
+  | { mode: "team"; colour: string }
+  | {
+      mode: "guest";
+      link: string;
+      email: string;
+      verified: boolean;
+      colour: string;
+    }
   | { mode: "regate"; link: string };
 
 // What the viewer may link to: the team viewer or a public link page.
@@ -82,7 +89,7 @@ export function loadViewer(
   );
   return {
     ...data,
-    comments: { mode: "team" },
+    comments: { mode: "team", colour: writerColour({ userId }) },
     openComment: thread ? (comment ?? null) : null,
   };
 }

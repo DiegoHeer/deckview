@@ -182,6 +182,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
       active={comments.active}
       placing={ui.placing}
       draft={ui.draft}
+      colour={comments.colour}
       onPick={ui.pick}
       onPlace={ui.place}
     />
