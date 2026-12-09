@@ -1,13 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db/client";
 import { addVersion, createDeck, deckAccess } from "@/db/decks";
+import { createLink } from "@/db/links";
 import { user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
-import type { CommentActor } from "./rules";
-import { applyCommentChange, COMMENT_ERRORS, commentsView } from "./service";
+import type { CommentActor, GuestActor } from "./rules";
+import {
+  applyCommentChange,
+  COMMENT_ERRORS,
+  commentsView,
+  GUEST_NOTE_LIMIT,
+  GUEST_NOTE_WINDOW_MS,
+} from "./service";
 
 let db: Db;
 let deckId: string;
+let jan: GuestActor;
 
 const pdf = {
   originalName: "a.pdf",
@@ -43,6 +51,13 @@ beforeEach(() => {
     version: pdf,
   }).deck.id;
   addVersion(db, deckId, "me", pdf);
+  jan = {
+    kind: "guest",
+    email: "jan@x.com",
+    verified: false,
+    visitorId: "b1",
+    linkId: createLink(db, deckId).id,
+  };
 });
 
 describe("applyCommentChange", () => {
@@ -209,6 +224,50 @@ describe("applyCommentChange", () => {
   });
 });
 
+describe("guest note limit", () => {
+  const at = (minutes: number) =>
+    new Date(Date.UTC(2026, 11, 1) + minutes * 60_000);
+  const add = (minutes: number) =>
+    applyCommentChange(
+      db,
+      jan,
+      deckId,
+      1,
+      { kind: "thread", version: 1, spot, body: "Hi" },
+      {},
+      at(minutes),
+    );
+
+  it("refuses the 31st note within an hour, allows one an hour later", () => {
+    expect(GUEST_NOTE_LIMIT).toBe(30);
+    expect(GUEST_NOTE_WINDOW_MS).toBe(3_600_000);
+    for (let i = 0; i < 30; i++) expect(add(0).ok).toBe(true);
+    expect(add(1)).toEqual({
+      ok: false,
+      error: "You have posted a lot of comments. Try again later.",
+    });
+    const reply = applyCommentChange(
+      db,
+      jan,
+      deckId,
+      1,
+      { kind: "reply", threadId: firstThreadId(), body: "Re" },
+      {},
+      at(1),
+    );
+    expect(reply.ok).toBe(false);
+    expect(add(61).ok).toBe(true);
+  });
+
+  it("does not limit the team", () => {
+    for (let i = 0; i < 31; i++) expect(startThread().ok).toBe(true);
+  });
+
+  function firstThreadId() {
+    return commentsView(db, jan, deckId, 1)?.threads[0].id ?? "";
+  }
+});
+
 describe("commentsView", () => {
   it("returns null for an unknown version", () => {
     expect(commentsView(db, me(), deckId, 99)).toBeNull();
@@ -220,6 +279,21 @@ describe("commentsView", () => {
       version: 2,
       threads: [],
       elsewhere: { count: 1, newest: 1 },
+      older: [],
     });
+  });
+
+  it("lists threads of other versions as text when asked", () => {
+    applyCommentChange(db, jan, deckId, 1, {
+      kind: "thread",
+      version: 1,
+      spot,
+      body: "On v1",
+    });
+    const view = commentsView(db, jan, deckId, 2, { olderAsText: true });
+    expect(view?.threads).toEqual([]);
+    expect(view?.older.map((t) => t.body)).toEqual(["On v1"]);
+    expect(view?.elsewhere).toEqual({ count: 0, newest: null });
+    expect(commentsView(db, jan, deckId, 2)?.older).toEqual([]);
   });
 });

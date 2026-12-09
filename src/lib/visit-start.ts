@@ -2,6 +2,7 @@ import type { Db } from "@/db/client";
 import { findLinkByName, isLinkActive } from "@/db/links";
 import { findOpenVisit, startVisit } from "@/db/visits";
 import { isGated, readGate } from "./link-gate";
+import { isVisitorId } from "./visit-cookies";
 
 type VisitCookies = { gate?: string; visitor?: string; visit?: string };
 
@@ -15,8 +16,6 @@ export type VisitStart =
       created: boolean;
       notify: { linkId: string; viewerEmail: string | null } | null;
     };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Public: the viewer calls this when a public link opens. It trusts only the
 // link row and the signed gate cookie.
@@ -33,10 +32,9 @@ export function beginVisit(
   const gate = readGate(cookies.gate, link, secret);
   if (isGated(link) && !gate) return { ok: false };
 
-  const visitorId =
-    cookies.visitor && UUID.test(cookies.visitor)
-      ? cookies.visitor
-      : crypto.randomUUID();
+  const visitorId = isVisitorId(cookies.visitor)
+    ? cookies.visitor
+    : crypto.randomUUID();
   const base = { ok: true as const, visitorId, linkName: link.name };
   const email = gate?.email ?? null;
   const emailVerified = link.verifyEmail && email !== null;

@@ -37,7 +37,7 @@ export function useCommentUi({
   const { setOpen, setPlacing, setActive } = comments;
   const showing = comments.enabled && comments.open && !fullscreen;
   const slideKey = slide?.key ?? null;
-  const canPlace = slide !== null && stageReady;
+  const canPlace = slide !== null && stageReady && comments.canWrite;
 
   const cancel = useCallback(() => {
     setDraft(null);
@@ -50,6 +50,11 @@ export function useCommentUi({
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new slide drops the draft made on the old one
   useEffect(() => setDraft(null), [slideKey]);
   useOpenedThread(comments, openComment, paged && slide !== null, goToSlide);
+
+  // A refused guest is asked for the email again; a draft could only fail.
+  useEffect(() => {
+    if (!comments.canWrite) cancel();
+  }, [comments.canWrite, cancel]);
 
   // Place mode needs the pin layer, which the stage draws only once the slide is on screen.
   useEffect(() => {

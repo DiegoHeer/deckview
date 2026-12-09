@@ -4,12 +4,14 @@ import type { CommentActor, GuestActor } from "@/lib/comments/rules";
 import type { Db } from "./client";
 import {
   CommentError,
+  countGuestNotesSince,
   deleteNote,
   editNote,
   findThread,
   insertReply,
   insertThread,
   listThreads,
+  listThreadsElsewhere,
   openThreadsElsewhere,
   type Spot,
   setResolved,
@@ -281,6 +283,35 @@ describe("versions", () => {
     });
   });
 
+  it("lists visible threads on other versions with their own numbers", () => {
+    const jan = guest("jan@x.com", "b1");
+    insertThread(db, jan, deckId, v1, spot, "Old", undefined, at(0));
+    insertThread(db, me(), deckId, v1, spot, "Team", undefined, at(1));
+    insertThread(db, jan, deckId, v2, spot, "New", undefined, at(2));
+    const older = listThreadsElsewhere(db, jan, deckId, v2);
+    expect(older.map((t) => [t.body, t.versionNumber, t.number])).toEqual([
+      ["Old", 1, 1],
+    ]);
+    expect(
+      listThreadsElsewhere(db, me(), deckId, v2).map((t) => t.number),
+    ).toEqual([1, 2]);
+  });
+
+  it("sorts threads elsewhere by newest version, then number", () => {
+    const v3 = addVersion(db, deckId, "me", pdf).id;
+    insertThread(db, me(), deckId, v1, spot, "v1 #1", undefined, at(0));
+    insertThread(db, me(), deckId, v2, spot, "v2 #1", undefined, at(1));
+    insertThread(db, me(), deckId, v1, spot, "v1 #2", undefined, at(2));
+    insertThread(db, me(), deckId, v2, spot, "v2 #2", undefined, at(3));
+    const older = listThreadsElsewhere(db, me(), deckId, v3);
+    expect(older.map((t) => t.body)).toEqual([
+      "v2 #1",
+      "v2 #2",
+      "v1 #1",
+      "v1 #2",
+    ]);
+  });
+
   it("finds a thread's version number", () => {
     const thread = insertThread(db, me(), deckId, v2, spot, "A");
     expect(findThread(db, me(), deckId, thread.id)).toEqual({
@@ -289,6 +320,36 @@ describe("versions", () => {
     expect(findThread(db, guest("jan@x.com", "b1"), deckId, thread.id)).toBe(
       null,
     );
+  });
+});
+
+describe("countGuestNotesSince", () => {
+  it("counts a guest's notes on this link since a time, deleted ones too", () => {
+    const jan = guest("jan@x.com", "b1");
+    const old = insertThread(db, jan, deckId, v1, spot, "A", undefined, at(0));
+    const kept = insertThread(db, jan, deckId, v1, spot, "B", undefined, at(5));
+    insertReply(db, jan, deckId, kept.id, "C", undefined, at(6));
+    deleteNote(db, jan, deckId, kept.id);
+    insertThread(db, guest("eve@x.com", "b2"), deckId, v1, spot, "D");
+    insertReply(db, me(), deckId, old.id, "Team", undefined, at(7));
+    expect(countGuestNotesSince(db, guest("Jan@X.com", "b1"), at(1))).toBe(2);
+    expect(countGuestNotesSince(db, jan, at(0))).toBe(3);
+    const elsewhere = { ...jan, linkId: "other" };
+    expect(countGuestNotesSince(db, elsewhere, at(0))).toBe(0);
+  });
+
+  it("counts an unverified guest's notes from their browser only", () => {
+    insertThread(db, guest("jan@x.com", "b1"), deckId, v1, spot, "A");
+    expect(countGuestNotesSince(db, guest("jan@x.com", "b2"), at(0))).toBe(0);
+  });
+
+  it("counts a verified guest's notes from every browser", () => {
+    const verified = (visitorId: string) => ({
+      ...guest("jan@x.com", visitorId),
+      verified: true,
+    });
+    insertThread(db, verified("b1"), deckId, v1, spot, "A");
+    expect(countGuestNotesSince(db, verified("b2"), at(0))).toBe(1);
   });
 });
 

@@ -159,6 +159,32 @@ describe("loadPublicView", () => {
     expect(shown()).toBe(1);
   });
 
+  it("has no comments unless the link asks for email and allows comments", () => {
+    const comments = () => {
+      const page = load({ gate: signGate(row(), secret, "jan@x.com") });
+      return page.kind === "view" ? page.data.comments : "no view";
+    };
+    expect(comments()).toBeNull();
+    setLinkOptions(db, linkId, { requireEmail: true });
+    expect(comments()).toBeNull();
+    setLinkOptions(db, linkId, { allowComments: true });
+    expect(comments()).toEqual({
+      mode: "guest",
+      link: "kve-pitch",
+      email: "jan@x.com",
+      verified: false,
+    });
+  });
+
+  it("asks a guest with a gate cookie without email to pass the gate again", () => {
+    setLinkOptions(db, linkId, { requireEmail: true, allowComments: true });
+    const page = load({ gate: signGate(row(), secret, null) });
+    expect(page.kind === "view" && page.data.comments).toEqual({
+      mode: "regate",
+      link: "kve-pitch",
+    });
+  });
+
   it("links the download when the link allows it", () => {
     setLinkOptions(db, linkId, { allowDownload: true });
     const page = load();
