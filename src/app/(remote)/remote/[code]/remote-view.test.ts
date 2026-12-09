@@ -10,6 +10,10 @@ describe("slideLabel", () => {
     });
   });
 
+  it("never fills the bar past the end", () => {
+    expect(slideLabel({ index: 12, count: 12 })?.progress).toBe(1);
+  });
+
   it("shows only the number when the total is unknown", () => {
     expect(slideLabel({ index: 3 })).toEqual({
       number: "Slide 4",

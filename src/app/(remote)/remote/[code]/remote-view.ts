@@ -16,7 +16,7 @@ export function slideLabel(
   return {
     number: String(number),
     total: `/ ${slide.count}`,
-    progress: number / slide.count,
+    progress: Math.min(1, number / slide.count),
   };
 }
 

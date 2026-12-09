@@ -71,6 +71,9 @@ export function PhoneRemote({
   return (
     <main className="flex h-dvh flex-col">
       <TopBar title={title} link={link} />
+      <p aria-live="polite" className="sr-only">
+        {spoken(label)}
+      </p>
       {notes ? (
         <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 pt-5 pb-2">
           {label && <SlideNumber label={label} />}
@@ -89,14 +92,16 @@ export function PhoneRemote({
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col px-4 pt-5 pb-2">
-          <div className="flex flex-1 flex-col items-center justify-center gap-1 text-center">
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 overflow-hidden text-center">
             {label && <SlideNumber label={label} big />}
-            <p className="mt-4 text-sm text-mu">No notes on this slide</p>
+            <p className="mt-[min(16px,2dvh)] text-sm text-mu">
+              No notes on this slide
+            </p>
           </div>
           {label?.progress != null && <Progress value={label.progress} />}
         </div>
       )}
-      <div className="grid h-[168px] flex-none grid-cols-[1fr_2fr] gap-2.5 px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom))] box-content">
+      <div className="grid h-[min(168px,28dvh)] min-h-14 flex-none grid-cols-[1fr_2fr] gap-2.5 px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom))] box-content">
         <NavButton dir="prev" onNav={nav} />
         <NavButton dir="next" onNav={nav} />
       </div>
@@ -151,8 +156,8 @@ function Elapsed() {
 function SlideNumber({ label, big }: { label: SlideLabel; big?: boolean }) {
   if (big) {
     return (
-      <p aria-live="polite" className="flex flex-col items-center font-mono">
-        <span className="text-[120px] leading-none font-semibold tracking-tighter">
+      <p className="flex flex-col items-center font-mono">
+        <span className="text-[min(120px,18dvh)] leading-none font-semibold tracking-tighter">
           {label.number}
         </span>{" "}
         {label.total && (
@@ -162,13 +167,20 @@ function SlideNumber({ label, big }: { label: SlideLabel; big?: boolean }) {
     );
   }
   return (
-    <p aria-live="polite" className="flex items-baseline gap-2.5 font-mono">
+    <p className="flex items-baseline gap-2.5 font-mono">
       <span className="text-[44px] leading-none font-semibold tracking-tight">
         {label.number}
       </span>{" "}
       {label.total && <span className="text-xl text-mu">{label.total}</span>}
     </p>
   );
+}
+
+function spoken(label: SlideLabel | null) {
+  if (!label) return "";
+  return label.total
+    ? `Slide ${label.number} of ${label.total.slice(2)}`
+    : label.number;
 }
 
 function Progress({ value }: { value: number }) {
