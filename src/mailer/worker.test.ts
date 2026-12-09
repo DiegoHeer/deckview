@@ -99,6 +99,30 @@ describe("deliverDue", () => {
     expect(sent).toHaveLength(0);
     expect(dueOutbox(db, new Date(now.getTime() + 1), 20)).toHaveLength(1);
   });
+
+  it("attaches the logo when the html refers to it", async () => {
+    insertOutbox(
+      db,
+      { ...message("a@example.com"), html: '<img src="cid:logo@deckview">' },
+      now,
+    );
+    const { transport, sent } = fakeTransport();
+    await deliverDue(db, transport, FROM, now);
+    const [logo] = sent[0].attachments ?? [];
+    expect(sent[0].attachments).toHaveLength(1);
+    expect(logo).toMatchObject({
+      cid: "logo@deckview",
+      contentType: "image/png",
+    });
+    expect([...logo.content.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+  });
+
+  it("sends old rows without a logo reference unchanged", async () => {
+    insertOutbox(db, message("a@example.com"), now);
+    const { transport, sent } = fakeTransport();
+    await deliverDue(db, transport, FROM, now);
+    expect(sent[0].attachments).toBeUndefined();
+  });
 });
 
 describe("isMissingTable", () => {

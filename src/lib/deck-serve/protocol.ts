@@ -18,7 +18,7 @@ export function isCaptureReply(data: unknown): data is CaptureReply {
 
 export type DeckMessage =
   | { type: "dv:slide"; key: string; index?: number; count?: number }
-  | { type: "dv:key"; key: "f" | "Escape" }
+  | { type: "dv:key"; key: "f" | "r" | "Escape" }
   | { type: "dv:move" }
   | { type: "dv:tap" };
 
@@ -32,7 +32,7 @@ export function isDeckMessage(data: unknown): data is DeckMessage {
     case "dv:slide":
       return typeof m.key === "string" && isCount(m.index) && isCount(m.count);
     case "dv:key":
-      return m.key === "f" || m.key === "Escape";
+      return m.key === "f" || m.key === "r" || m.key === "Escape";
     case "dv:move":
     case "dv:tap":
       return true;

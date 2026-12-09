@@ -1,4 +1,9 @@
-export type ViewerKeyAction = "next" | "prev" | "fullscreen" | "escape";
+export type ViewerKeyAction =
+  | "next"
+  | "prev"
+  | "fullscreen"
+  | "remote"
+  | "escape";
 
 const ACTIONS: Record<string, ViewerKeyAction> = {
   ArrowRight: "next",
@@ -8,6 +13,8 @@ const ACTIONS: Record<string, ViewerKeyAction> = {
   PageUp: "prev",
   f: "fullscreen",
   F: "fullscreen",
+  r: "remote",
+  R: "remote",
   Escape: "escape",
 };
 

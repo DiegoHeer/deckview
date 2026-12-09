@@ -136,6 +136,7 @@ describe("loadPublicView", () => {
         download: null,
         versions: false,
         publicBy: "Olga",
+        remote: "/s/kve-pitch/remote",
       },
     });
   });

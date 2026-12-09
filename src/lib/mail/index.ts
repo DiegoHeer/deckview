@@ -6,10 +6,8 @@ import { readAuthEnv } from "@/lib/env";
 import { mailEnabled } from "./config";
 import { enqueueEmail } from "./queue";
 import { inviteEmail } from "./templates/invite";
-import { linkOpenedEmail } from "./templates/link-opened";
+import { ALERT_GAP_MS, linkOpenedEmail } from "./templates/link-opened";
 import { shareEmail } from "./templates/share";
-
-const ALERT_GAP_MS = 15 * 60_000;
 
 type LinkOpened = { linkId: string; viewerEmail: string | null };
 

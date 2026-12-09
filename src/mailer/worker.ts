@@ -5,6 +5,15 @@ import {
   markSent,
   type OutboxRow,
 } from "@/db/outbox";
+import { LOGO_CID } from "@/lib/mail/templates/layout";
+import { LOGO_PNG_BASE64 } from "./logo";
+
+type Attachment = {
+  filename: string;
+  content: Buffer;
+  cid: string;
+  contentType: string;
+};
 
 export type OutgoingEmail = {
   from: string;
@@ -12,6 +21,7 @@ export type OutgoingEmail = {
   subject: string;
   text: string;
   html: string;
+  attachments?: Attachment[];
 };
 
 export type Transport = { send(email: OutgoingEmail): Promise<void> };
@@ -59,11 +69,23 @@ async function sendRow(
       subject: row.subject,
       text: row.text,
       html: row.html,
+      attachments: row.html.includes(`cid:${LOGO_CID}`)
+        ? [logoAttachment()]
+        : undefined,
     });
     return null;
   } catch (e) {
     return e instanceof Error ? e.message : String(e);
   }
+}
+
+function logoAttachment(): Attachment {
+  return {
+    filename: "deckview.png",
+    content: Buffer.from(LOGO_PNG_BASE64, "base64"),
+    cid: LOGO_CID,
+    contentType: "image/png",
+  };
 }
 
 export function isMissingTable(error: unknown): boolean {

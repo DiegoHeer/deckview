@@ -35,6 +35,8 @@ export type ViewerLinks = {
   versions: boolean;
   // The owner's name on a public page; null in the team viewer.
   publicBy: string | null;
+  // Where the screen asks for a phone remote room.
+  remote: string;
 };
 
 // src is null for a pptx version from before slides were made. For photos,
@@ -57,6 +59,7 @@ export function loadViewer(
     download: `/api/decks/${deckId}/versions/${shown}/download`,
     versions: true,
     publicBy: null,
+    remote: "/api/remote/rooms",
   }));
 }
 
