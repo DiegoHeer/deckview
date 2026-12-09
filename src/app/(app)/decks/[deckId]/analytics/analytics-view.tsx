@@ -35,6 +35,9 @@ export function AnalyticsView({
 }) {
   const [tab, setTab] = useState<Tab>("people");
   const tabs = useTabs(tab);
+  // Marking the page seen re-renders it with no "new" rows: keep the first.
+  const [newPeople] = useState(() => newKeys(people, (p) => p.key));
+  const [newVisits] = useState(() => newKeys(visits.rows, (v) => v.id));
   const picture: Picture = (version, index) => {
     const source = pictures[version];
     return source && <SlidePicture source={source} index={index} />;
@@ -77,11 +80,18 @@ export function AnalyticsView({
       </TabList>
       <div {...tabs.panel}>
         {tab === "people" ? (
-          <PeopleTable deckId={deckId} people={people} picture={picture} />
+          <PeopleTable
+            deckId={deckId}
+            people={people.map((p) => ({ ...p, isNew: newPeople.has(p.key) }))}
+            picture={picture}
+          />
         ) : (
           <VisitsTable
             deckId={deckId}
-            visits={visits.rows}
+            visits={visits.rows.map((v) => ({
+              ...v,
+              isNew: newVisits.has(v.id),
+            }))}
             more={visits.more}
             picture={picture}
           />
@@ -89,6 +99,13 @@ export function AnalyticsView({
       </div>
     </>
   );
+}
+
+function newKeys<T extends { isNew: boolean }>(
+  rows: T[],
+  key: (row: T) => string,
+): Set<string> {
+  return new Set(rows.filter((r) => r.isNew).map(key));
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
