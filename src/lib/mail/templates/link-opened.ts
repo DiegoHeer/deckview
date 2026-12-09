@@ -6,7 +6,7 @@ export function linkOpenedEmail(input: {
   deckTitle: string;
   linkName: string;
   viewerEmail: string | null;
-  deckUrl: string;
+  analyticsUrl: string;
   appUrl: string;
 }): RenderedEmail {
   const who = input.viewerEmail ?? "Someone on a new device";
@@ -14,7 +14,7 @@ export function linkOpenedEmail(input: {
   return renderEmail(subject, {
     heading: subject,
     paragraphs: [`Your link “${input.linkName}” was opened.`],
-    button: { label: "Open the deck", url: input.deckUrl },
+    button: { label: "See the analytics", url: input.analyticsUrl },
     footer: `You got this because you own this deck. You get at most one alert per link every ${ALERT_GAP_MS / 60_000} minutes.`,
     appUrl: input.appUrl,
   });
