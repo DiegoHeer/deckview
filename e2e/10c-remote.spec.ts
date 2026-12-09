@@ -18,6 +18,8 @@ const DECK = `<h1 id="t">Slide 1</h1><script>
   window.Reveal = {
     next() { if (i < 2) { i++; show(); } },
     prev() { if (i > 0) { i--; show(); } },
+    slide(h) { i = Math.max(0, Math.min(h, 2)); show(); },
+    getHorizontalSlides: () => [1, 2, 3],
     getTotalSlides: () => 3,
     getSlidePastCount: () => i,
     on() {},
@@ -123,6 +125,26 @@ test("a reload of the phone keeps the remote", async () => {
   await phone.getByRole("button", { name: "Next" }).click();
   await expect(screen.locator(".vcount")).toHaveText("3 / 3");
   await phone.getByRole("button", { name: "Back" }).click();
+  await expect(screen.locator(".vcount")).toHaveText("2 / 3");
+});
+
+async function hold(name: "Back" | "Next") {
+  const box = await phone.getByRole("button", { name }).boundingBox();
+  if (!box) throw new Error(`no ${name} button`);
+  await phone.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await phone.mouse.down();
+  await phone.waitForTimeout(1800);
+  await phone.mouse.up();
+}
+
+test("holding a phone button jumps to the start or end", async () => {
+  await expect(count(phone)).toHaveText("2 / 3");
+  await hold("Back");
+  await expect(screen.locator(".vcount")).toHaveText("1 / 3");
+  await expect(count(phone)).toHaveText("1 / 3");
+  await hold("Next");
+  await expect(screen.locator(".vcount")).toHaveText("3 / 3");
+  await phone.getByRole("button", { name: "Back" }).press("Enter");
   await expect(screen.locator(".vcount")).toHaveText("2 / 3");
 });
 

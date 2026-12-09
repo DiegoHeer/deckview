@@ -3,7 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/icon";
 import type { NavDir, RemoteEvent, SlideState } from "@/lib/remote/hub";
-import { formatElapsed, type SlideLabel, slideLabel } from "./remote-view";
+import {
+  canJump,
+  formatElapsed,
+  type SlideLabel,
+  slideLabel,
+} from "./remote-view";
+import { useHold } from "./use-hold";
 import { useWakeLock } from "./use-wake-lock";
 
 type Link = "connecting" | "live" | "reconnecting";
@@ -102,8 +108,8 @@ export function PhoneRemote({
         </div>
       )}
       <div className="grid h-[min(168px,28dvh)] min-h-14 flex-none grid-cols-[1fr_2fr] gap-2.5 px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom))] box-content">
-        <NavButton dir="prev" onNav={nav} />
-        <NavButton dir="next" onNav={nav} />
+        <NavButton dir="prev" slide={slide} onNav={nav} />
+        <NavButton dir="next" slide={slide} onNav={nav} />
       </div>
     </main>
   );
@@ -194,27 +200,70 @@ function Progress({ value }: { value: number }) {
   );
 }
 
+// A tap moves one slide. A hold fills the button like a progress bar, then
+// jumps to the first or last slide.
 function NavButton({
   dir,
+  slide,
   onNav,
+  onJumped,
 }: {
-  dir: NavDir;
+  dir: "prev" | "next";
+  slide: SlideState | null;
   onNav: (dir: NavDir) => void;
+  onJumped?: () => void;
 }) {
   const next = dir === "next";
+  const hold = useHold({
+    enabled: canJump(slide, dir),
+    onTap: () => onNav(dir),
+    onJump: () => {
+      onNav(next ? "end" : "start");
+      onJumped?.();
+    },
+  });
+  const filling = hold.progress !== null;
   // Bold text, a chevron and a border carry it too: a browser dark mode may drop the fill.
   const look = next
     ? "border-[#93c5fd] bg-[#2563eb] text-2xl font-bold text-white"
     : "border-bd2 bg-sf2 text-[17px] font-semibold text-ink";
+  const fillLook = next
+    ? "bg-[#dbeafe] text-[#1e3a8a]"
+    : "bg-[#2563eb] text-white";
+  // Back fills from the right edge, Next from the left.
+  const rest = (1 - (hold.progress ?? 0)) * 100;
+  const clip = next ? `inset(0 ${rest}% 0 0)` : `inset(0 0 0 ${rest}%)`;
   return (
     <button
       type="button"
-      className={`flex touch-manipulation items-center justify-center gap-2 rounded-2xl border select-none active:opacity-80 ${look}`}
-      onClick={() => onNav(dir)}
+      aria-label={next ? "Next" : "Back"}
+      className={`relative flex touch-none items-center justify-center gap-2 overflow-hidden rounded-2xl border select-none [-webkit-touch-callout:none] active:opacity-80 ${look} ${hold.flash ? "animate-[dv-flash_0.4s_ease-out]" : ""}`}
+      // Pointers step through the hold; Enter or Space on the button still steps here.
+      onClick={(e) => e.detail === 0 && onNav(dir)}
+      {...hold.handlers}
     >
-      {!next && <Icon name="l" />}
-      {next ? "Next" : "Back"}
-      {next && <Icon name="r" />}
+      <NavLabel next={next} filling={filling} />
+      {filling && (
+        <span
+          aria-hidden="true"
+          className={`absolute inset-0 flex items-center justify-center gap-2 ${fillLook}`}
+          style={{ clipPath: clip }}
+        >
+          <NavLabel next={next} filling />
+        </span>
+      )}
     </button>
+  );
+}
+
+function NavLabel({ next, filling }: { next: boolean; filling: boolean }) {
+  const text = filling ? (next ? "End" : "Start") : next ? "Next" : "Back";
+  const icon = filling ? (next ? "last" : "first") : next ? "r" : "l";
+  return (
+    <>
+      {!next && <Icon name={icon} />}
+      {text}
+      {next && <Icon name={icon} />}
+    </>
   );
 }
