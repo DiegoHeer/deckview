@@ -6,6 +6,7 @@ import { readAuthEnv } from "@/lib/env";
 import { mailEnabled } from "./config";
 import { enqueueEmail } from "./queue";
 import { inviteEmail } from "./templates/invite";
+import { linkCodeEmail } from "./templates/link-code";
 import { ALERT_GAP_MS, linkOpenedEmail } from "./templates/link-opened";
 import { shareEmail } from "./templates/share";
 
@@ -85,6 +86,25 @@ export function emailShare(
       appUrl: appUrl(),
     });
     return enqueueEmail(db, { kind: "share", to: to.email, ...email });
+  });
+}
+
+export function emailLinkCode(
+  db: Db,
+  input: { to: string; linkId: string; deckTitle: string; code: string },
+): boolean {
+  return neverThrow("link code", () => {
+    const email = linkCodeEmail({
+      deckTitle: input.deckTitle,
+      code: input.code,
+      appUrl: appUrl(),
+    });
+    return enqueueEmail(db, {
+      kind: "link_code",
+      to: input.to,
+      refKey: input.linkId,
+      ...email,
+    });
   });
 }
 

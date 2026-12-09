@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { inviteEmail } from "./invite";
 import { emailLayout, escapeHtml, renderEmail } from "./layout";
+import { linkCodeEmail } from "./link-code";
 import { linkOpenedEmail } from "./link-opened";
 import { shareEmail } from "./share";
 
@@ -151,5 +152,30 @@ describe("linkOpenedEmail", () => {
     expect(linkOpenedEmail({ ...input, viewerEmail: null }).subject).toBe(
       "Someone on a new device opened “<b>Q4 & more</b>”",
     );
+  });
+});
+
+describe("linkCodeEmail", () => {
+  const email = linkCodeEmail({
+    deckTitle: "Q4 <draft>",
+    code: "482913",
+    appUrl: "https://decks.example.com",
+  });
+
+  it("puts the code first in the subject", () => {
+    expect(email.subject).toBe("482913 is your code for “Q4 <draft>”");
+  });
+
+  it("shows the code instead of a button", () => {
+    expect(email.html).toContain("482913");
+    expect(email.html).not.toContain("Button not working?");
+    expect(email.html).toContain("The code works for 10 minutes.");
+    expect(email.html).toContain("Q4 &lt;draft&gt;");
+    expect(email.text).toContain("Your code: 482913");
+  });
+
+  it("shows the app host in the footer", () => {
+    expect(email.html).toContain("decks.example.com");
+    expect(email.text).toContain("decks.example.com");
   });
 });
