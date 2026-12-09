@@ -644,6 +644,11 @@
     background: var(--acs);
     color: var(--ac);
   }
+  .cas {
+    margin: 0 0 6px;
+    color: var(--mu);
+    font-size: 12px;
+  }
   .cdraft {
     padding: 10px 12px;
     border-bottom: 1px solid var(--bd);

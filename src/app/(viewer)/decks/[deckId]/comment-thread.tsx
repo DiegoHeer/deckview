@@ -13,12 +13,14 @@ export function CommentThread({
   thread,
   active,
   onAnotherSlide,
+  textOnly = false,
   onSelect,
   run,
 }: {
   thread: ThreadView;
   active: boolean;
   onAnotherSlide: boolean;
+  textOnly?: boolean;
   onSelect: () => void;
   run: RunChange;
 }) {
@@ -40,9 +42,11 @@ export function CommentThread({
       className={threadClass(thread, active)}
       onClick={(e) => !isControlClick(e.target) && onSelect()}
     >
-      <span className={thread.guest ? "cnum guest" : "cnum"}>
-        {thread.number}
-      </span>
+      {!textOnly && (
+        <span className={thread.guest ? "cnum guest" : "cnum"}>
+          {thread.number}
+        </span>
+      )}
       <div className="cthread-main">
         <CommentNote note={thread} run={run} />
         {thread.replies.map((note) => (

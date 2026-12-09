@@ -4,6 +4,7 @@ import {
   createSlideClock,
   HEARTBEAT_MS,
 } from "@/lib/slide-clock";
+import { settleVisit } from "@/lib/visit-ready";
 import type { SlideInfo } from "./viewer-footer";
 
 type Clock = ReturnType<typeof createSlideClock>;
@@ -70,7 +71,8 @@ function startTracker(name: string) {
     .catch(() => {
       failed = true;
       waiting.length = 0;
-    });
+    })
+    .finally(() => settleVisit(name));
 
   const onVisibility = () =>
     document.visibilityState === "visible" ? clock.unhide() : clock.hide();

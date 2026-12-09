@@ -37,7 +37,7 @@ export function useCommentUi({
   const { setOpen, setPlacing, setActive } = comments;
   const showing = comments.enabled && comments.open && !fullscreen;
   const slideKey = slide?.key ?? null;
-  const canPlace = slide !== null && stageReady;
+  const canPlace = slide !== null && stageReady && comments.canWrite;
 
   const cancel = useCallback(() => {
     setDraft(null);
