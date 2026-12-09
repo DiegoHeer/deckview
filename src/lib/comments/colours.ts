@@ -1,12 +1,12 @@
 export const COMMENT_COLOURS: readonly string[] = [
   "#2563eb",
   "#db2777",
-  "#059669",
-  "#d97706",
+  "#047857",
+  "#b45309",
   "#7c3aed",
-  "#0891b2",
+  "#0e7490",
   "#dc2626",
-  "#65a30d",
+  "#4d7c0f",
 ];
 
 type Author = {

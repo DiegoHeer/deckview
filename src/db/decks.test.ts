@@ -571,6 +571,16 @@ describe("listWorkspace openComments", () => {
     expect(listWorkspace(db, "viewer").sharedWithMe[0].openComments).toBe(2);
   });
 
+  it("counts a deleted first note while a live reply keeps it open", () => {
+    const { id } = newDeck("owner");
+    const kept = note(id, 1, { deletedAt: new Date() });
+    note(id, 1, { parentId: kept });
+    const gone = note(id, 1, { deletedAt: new Date() });
+    note(id, 1, { parentId: gone, deletedAt: new Date() });
+
+    expect(listWorkspace(db, "owner").mine[0].openComments).toBe(1);
+  });
+
   it("is 0 without comments", () => {
     newDeck("owner");
 
