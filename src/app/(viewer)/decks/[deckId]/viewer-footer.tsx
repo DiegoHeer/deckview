@@ -67,6 +67,8 @@ export function ViewerFooter({
         <span>move</span>
         <kbd>F</kbd>
         <span>full screen</span>
+        <kbd>R</kbd>
+        <span>remote</span>
       </span>
     </footer>
   );
