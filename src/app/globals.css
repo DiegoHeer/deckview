@@ -606,7 +606,8 @@
   .vroot.fs .vkeys {
     visibility: hidden;
   }
-  @media (hover: none), (max-width: 900px) {
+  /* Wide enough for the keys next to 20 slide dots. */
+  @media (hover: none), (max-width: 1100px) {
     .vkeys {
       visibility: hidden;
     }
