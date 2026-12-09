@@ -7,7 +7,6 @@ import { AuthCard } from "@/components/auth-card";
 import { Logo } from "@/components/logo";
 import { ToastProvider } from "@/components/toast";
 import { getDb } from "@/db/client";
-import { recordVisit } from "@/db/links";
 import { readAuthEnv } from "@/lib/env";
 import { GATE_COOKIE } from "@/lib/link-gate";
 import { clientIp, recordLinkMiss } from "@/lib/link-limit";
@@ -61,11 +60,7 @@ export default async function PublicLinkPage({
     );
   }
 
-  // A gated link records its visit when the gate is passed; a version
-  // switch is the same visit.
-  if (!page.gated && requested === undefined) {
-    recordVisit(getDb(), page.linkId, null, requestHeaders.get("user-agent"));
-  }
+  // The viewer starts the visit itself (POST /s/<name>/visit).
   return (
     <ToastProvider>
       <Viewer data={page.data} />

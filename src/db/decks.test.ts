@@ -23,12 +23,12 @@ import {
   createLink,
   findLinkByName,
   isLinkNameTaken,
-  recordVisit,
   revokeLink,
   setLinkOptions,
 } from "./links";
 import { type DeckVersion, deckShare, linkVisit, user } from "./schema";
 import { createTestDb } from "./test-db";
+import { startVisit } from "./visits";
 
 let db: Db;
 
@@ -407,7 +407,13 @@ describe("deleteDeck", () => {
   it("removes the visits of its links, with the emails visitors gave", () => {
     const deck = newDeck("owner");
     const link = createLink(db, deck.id);
-    recordVisit(db, link.id, "guest@customer.com", null);
+    startVisit(db, {
+      linkId: link.id,
+      deckId: deck.id,
+      email: "guest@customer.com",
+      visitorId: "b1",
+      userAgent: null,
+    });
     deleteDeck(db, deck.id);
     expect(db.select().from(linkVisit).all()).toHaveLength(0);
   });
