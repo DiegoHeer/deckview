@@ -12,4 +12,8 @@ describe("thumbSize", () => {
     expect(size.height).toBeLessThanOrEqual(MAX_THUMB_HEIGHT);
     expect(size).toEqual({ width: 405, height: 720 });
   });
+
+  it("keeps at least one pixel on each side", () => {
+    expect(thumbSize(8000, 10)).toEqual({ width: 640, height: 1 });
+  });
 });

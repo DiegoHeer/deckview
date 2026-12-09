@@ -15,6 +15,7 @@ import { ACCEPT } from "@/lib/formats/registry";
 import { checkFile, sendUpload } from "@/lib/upload/client";
 import {
   checkPictures,
+  checkPicturesSize,
   picturesLabel,
   splitPictures,
   zipPictures,
@@ -88,6 +89,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
           })),
         ),
       );
+      const tooLarge = checkPicturesSize(pictures.length, zip.bytes.length);
+      if (tooLarge) return show(tooLarge, true);
       const file = new File([zip.bytes], zip.name, { type: "application/zip" });
       await uploadOne(file, target, pictures.length);
     },

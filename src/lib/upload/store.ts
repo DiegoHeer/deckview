@@ -38,7 +38,10 @@ export async function storeUpload(
   options: UploadOptions = {},
 ): Promise<{ deck: Deck; version: DeckVersion }> {
   const { userId, file, deckId } = input;
-  const kind = await uploadKind(file);
+  const named = nameKind(file);
+  // Access first: a stranger gets "not found", never a remark about the zip.
+  if (deckId) reachableDeck(db, deckId, userId);
+  const kind = named === "zip" ? await zipKind(file.bytes) : named;
   if (deckId) checkTarget(db, deckId, userId, kind);
 
   const staging = join(stagingDir(), randomUUID());
@@ -66,12 +69,12 @@ export async function storeUpload(
   }
 }
 
-// A .zip is a website or a set of pictures; only its content tells.
-async function uploadKind(file: UploadInput["file"]): Promise<DeckKind> {
+// A .zip is a website or a set of pictures; zipKind tells them apart.
+function nameKind(file: UploadInput["file"]): DeckKind {
   const kind = kindFromName(file.name);
   if (!kind) throw new UploadError(refusedTypeCode(file.name));
   if (file.bytes.length > MAX_UPLOAD_BYTES) throw new UploadError("too_large");
-  return kind === "zip" ? zipKind(file.bytes) : kind;
+  return kind;
 }
 
 export function removeDeckFiles(deckId: string): void {
@@ -86,17 +89,22 @@ export function clearStaging(): void {
   rmSync(stagingDir(), { recursive: true, force: true });
 }
 
+function reachableDeck(db: Db, deckId: string, userId: string): Deck {
+  const access = deckAccess(db, deckId, userId);
+  const deck = getDeck(db, deckId);
+  if (!deck || (access !== "owner" && access !== "upload")) {
+    throw new UploadError("not_found");
+  }
+  return deck;
+}
+
 function checkTarget(
   db: Db,
   deckId: string,
   userId: string,
   kind: DeckKind,
 ): Deck {
-  const access = deckAccess(db, deckId, userId);
-  const deck = getDeck(db, deckId);
-  if (!deck || (access !== "owner" && access !== "upload")) {
-    throw new UploadError("not_found");
-  }
+  const deck = reachableDeck(db, deckId, userId);
   if (!canAddVersion(deck.kind, kind)) {
     throw new UploadError(
       "wrong_kind",

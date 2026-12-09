@@ -5,7 +5,7 @@ import {
   isPictureName,
   picturesTitle,
 } from "@/lib/formats/pictures";
-import { MAX_UPLOAD_BYTES } from "./limits";
+import { MAX_UPLOAD_BYTES, ZIP_LIMITS } from "./limits";
 
 export function splitPictures<T extends { name: string }>(
   files: T[],
@@ -17,11 +17,20 @@ export function splitPictures<T extends { name: string }>(
 }
 
 export function checkPictures(files: { size: number }[]): string | null {
+  const max = ZIP_LIMITS.maxFiles;
+  if (files.length > max) {
+    return `These ${files.length} pictures are too many for one deck. The limit is ${max.toLocaleString("en")}.`;
+  }
   const total = files.reduce((sum, f) => sum + f.size, 0);
-  if (total <= MAX_UPLOAD_BYTES) return null;
+  return checkPicturesSize(files.length, total);
+}
+
+// Also run on the zip: its headers make it a little larger than the pictures.
+export function checkPicturesSize(count: number, bytes: number): string | null {
+  if (bytes <= MAX_UPLOAD_BYTES) return null;
   // Rounded up, so a total over the limit never reads "25 MB".
-  const mb = Math.ceil(total / 1_048_576);
-  return `These ${files.length} pictures are ${mb} MB together. The limit is 25 MB.`;
+  const mb = Math.ceil(bytes / 1_048_576);
+  return `These ${count} pictures are ${mb} MB together. The limit is 25 MB.`;
 }
 
 // Level 0: pictures are compressed already, so the zip only stores them.

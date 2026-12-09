@@ -20,7 +20,8 @@ export function ImageStage({
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const touch = useStageTouch(stage, onTouch);
-  const [loaded, setLoaded] = useState(false);
+  // The slide whose picture is on screen; a new one loads behind it.
+  const [drawn, setDrawn] = useState<number | null>(null);
   const [broken, setBroken] = useState<number | null>(null);
   const [ratio, setRatio] = useState<string | null>(null);
   const onLoadRef = useRef(onLoad);
@@ -32,7 +33,7 @@ export function ImageStage({
 
   const shown = (img: HTMLImageElement) => {
     setRatio(`${img.naturalWidth} / ${img.naturalHeight}`);
-    setLoaded(true);
+    setDrawn(index);
     setBroken(null);
   };
 
@@ -42,6 +43,7 @@ export function ImageStage({
       className="stage pdf"
       style={ratio ? ({ "--ratio": ratio } as CSSProperties) : undefined}
       data-slide-key={String(index)}
+      data-drawn={drawn ?? undefined}
       {...touch}
     >
       {/* biome-ignore lint/performance/noImgElement: deck files come from /d/, not next/image */}
@@ -54,7 +56,7 @@ export function ImageStage({
       <StageCover
         failed={false}
         slideBroken={broken === index}
-        loading={!loaded}
+        loading={drawn === null}
       />
     </div>
   );

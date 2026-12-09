@@ -1,8 +1,7 @@
 import {
   type DeckKind,
+  FORMATS,
   isOldPowerPoint,
-  sameGroup,
-  typesText,
   UNSUPPORTED_TEXT,
 } from "@/lib/formats/registry";
 
@@ -82,8 +81,14 @@ export function uploadErrorMessage(
   deckKind?: DeckKind,
 ): string {
   if (code !== "wrong_kind") return MESSAGE[code];
-  return `This deck takes ${typesText(sameGroup(deckKind ?? "html"))} files.`;
+  return WRONG_KIND[FORMATS[deckKind ?? "html"].group];
 }
+
+// Both groups take a .zip, so the message says which zip.
+const WRONG_KIND = {
+  web: "This deck takes .html files or a website .zip.",
+  slides: "This deck takes .pptx or .pdf files, or pictures.",
+};
 
 export class UploadError extends Error {
   readonly code: UploadErrorCode;

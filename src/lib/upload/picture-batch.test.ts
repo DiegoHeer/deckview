@@ -2,6 +2,7 @@ import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import {
   checkPictures,
+  checkPicturesSize,
   picturesLabel,
   splitPictures,
   zipPictures,
@@ -25,6 +26,20 @@ describe("checkPictures", () => {
       "These 2 pictures are 26 MB together. The limit is 25 MB.",
     );
     expect(checkPictures([{ size: MB }, { size: MB }])).toBeNull();
+  });
+
+  it("refuses more pictures than a zip may hold", () => {
+    const files = Array.from({ length: 2001 }, () => ({ size: 1 }));
+    expect(checkPictures(files)).toBe(
+      "These 2001 pictures are too many for one deck. The limit is 2,000.",
+    );
+  });
+
+  it("checks the zip size with the pictures message", () => {
+    expect(checkPicturesSize(3, 25 * MB + 1)).toBe(
+      "These 3 pictures are 26 MB together. The limit is 25 MB.",
+    );
+    expect(checkPicturesSize(3, 25 * MB)).toBeNull();
   });
 });
 

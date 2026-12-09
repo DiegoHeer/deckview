@@ -6,9 +6,10 @@ export function thumbSize(
   height: number,
 ): { width: number; height: number } {
   const scale = thumbScale(width, height);
+  // A very thin picture must not round to 0 pixels: that canvas cannot be encoded.
   return {
-    width: Math.floor(width * scale),
-    height: Math.floor(height * scale),
+    width: Math.max(1, Math.floor(width * scale)),
+    height: Math.max(1, Math.floor(height * scale)),
   };
 }
 

@@ -197,7 +197,13 @@ export function Viewer({ data }: { data: ViewerData }) {
           />
         ) : (
           <div className="stage">
-            <PptxNote download={download} />
+            {stage.show === "images" ? (
+              <div className="stage-note">
+                <p>The pictures of this version could not be found.</p>
+              </div>
+            ) : (
+              <PptxNote download={download} />
+            )}
           </div>
         )}
       </main>

@@ -287,6 +287,35 @@ describe("storeUpload, new version", () => {
     expect(existsSync(at("decks", deckId, "v2"))).toBe(false);
   });
 
+  it("hides the deck from a stranger before it reads the zip", async () => {
+    const deckId = await existing();
+    addUser("other");
+    const junk = Buffer.from("not a zip");
+    expect(
+      await codeOf(
+        storeUpload(db, { userId: "other", file: file("x.zip", junk), deckId }),
+      ),
+    ).toBe("not_found");
+  });
+
+  it("names the zip a slide deck takes", async () => {
+    const { deck } = await storeUpload(db, {
+      userId: "owner",
+      file: file("slides.pdf", fixture("slides.pdf")),
+    });
+    const site = makeZip([{ name: "index.html", data: "x" }]);
+    await expect(
+      storeUpload(db, {
+        userId: "owner",
+        file: file("site.zip", site),
+        deckId: deck.id,
+      }),
+    ).rejects.toMatchObject({
+      code: "wrong_kind",
+      message: "This deck takes .pptx or .pdf files, or pictures.",
+    });
+  });
+
   it("checks access again after the build", async () => {
     const deckId = await existing();
     share(deckId, "helper", "upload");
@@ -373,7 +402,7 @@ describe("storeUpload, new version", () => {
     });
     await expect(refused).rejects.toMatchObject({
       code: "wrong_kind",
-      message: "This deck takes .html or .zip files.",
+      message: "This deck takes .html files or a website .zip.",
     });
   });
 
