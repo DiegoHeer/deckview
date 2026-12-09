@@ -55,6 +55,49 @@ const keyMessages = (page: Page) =>
     ),
   );
 
+type Slide = { type: string; key: string; index?: number; count?: number };
+const slideMessages = (page: Page) =>
+  page.evaluate(
+    () =>
+      (window as unknown as TestWindow).messages.filter(
+        (m) => m.type === "dv:slide",
+      ) as Slide[],
+  );
+const slideKeys = async (page: Page) =>
+  (await slideMessages(page)).map((m) => m.key);
+// Longer than the 400 ms re-check after a press.
+const settle = (page: Page) => page.waitForTimeout(700);
+
+test.describe("slide reports", () => {
+  test("reports impress.js steps", async ({ page }) => {
+    const impress = `document.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight") return;
+      document.querySelector(".step.active").classList.remove("active");
+      const b = document.getElementById("b");
+      b.classList.add("active");
+      b.dispatchEvent(new CustomEvent("impress:stepenter", { bubbles: true }));
+    });`;
+    await openDeck(
+      page,
+      `<div id="impress"><div class="step active" id="a"></div>
+        <div class="step" id="b"></div><div class="step" id="c"></div></div>`,
+      impress,
+    );
+    await navigate(page, "next");
+    await expect
+      .poll(() => slideMessages(page))
+      .toContainEqual({ type: "dv:slide", key: "#b", index: 1, count: 3 });
+  });
+
+  test("does not repeat an unchanged slide", async ({ page }) => {
+    await openDeck(page, "<p>deck</p>");
+    await navigate(page, "next");
+    await navigate(page, "next");
+    await settle(page);
+    expect(await slideKeys(page)).toEqual([""]);
+  });
+});
+
 test("dv:nav sends arrow keys with a keyCode", async ({ page }) => {
   const frame = await openDeck(page, "<p>deck</p>");
   await navigate(page, "next");

@@ -67,22 +67,67 @@ export const NAV_SCRIPT = `(() => {
   window.addEventListener("message", (event) => {
     if (event.source !== parent) return;
     const data = event.data;
-    if (data && data.type === "dv:nav") data.dir === "next" ? next() : prev();
+    if (data && data.type === "dv:nav") {
+      data.dir === "next" ? next() : prev();
+      recheckSoon();
+    }
     if (data && data.type === "dv:capture") answerCapture();
   });
 
-  const reportSlide = () => {
-    const message = { type: "dv:slide", key: location.hash };
-    const reveal = window.Reveal;
-    if (reveal && typeof reveal.getTotalSlides === "function") {
-      try {
-        message.count = reveal.getTotalSlides();
-        message.index = reveal.getSlidePastCount();
-      } catch (_) {}
+  // Slide detection, first check that answers wins. Each check may throw on
+  // an odd deck; it then falls through to the next.
+  const attempt = (check) => {
+    try {
+      return check();
+    } catch (_) {
+      return null;
     }
+  };
+  const revealSlide = () => {
+    const r = window.Reveal;
+    if (!r || typeof r.getTotalSlides !== "function") return null;
+    return { key: location.hash, index: r.getSlidePastCount(), count: r.getTotalSlides() };
+  };
+  const impressSlide = () => {
+    const steps = Array.from(document.querySelectorAll("#impress .step"));
+    const index = steps.findIndex((step) => step.classList.contains("active"));
+    if (index === -1) return null;
+    const id = steps[index].id;
+    return { key: id ? "#" + id : "step-" + (index + 1), index, count: steps.length };
+  };
+  const currentSlide = () =>
+    attempt(revealSlide) || attempt(impressSlide) || { key: location.hash };
+
+  let lastReport = null;
+  const reportSlide = () => {
+    const slide = currentSlide();
+    const signature = [slide.key, slide.index, slide.count].join("|");
+    if (signature === lastReport) return;
+    lastReport = signature;
+    const message = { type: "dv:slide", key: slide.key };
+    if (slide.index !== undefined) message.index = slide.index;
+    if (slide.count !== undefined) message.count = slide.count;
     post(message);
   };
-  window.addEventListener("hashchange", reportSlide);
+  // At most one check per frame, however many triggers fire.
+  let checkPending = false;
+  const checkSlide = () => {
+    if (checkPending) return;
+    checkPending = true;
+    requestAnimationFrame(() => {
+      checkPending = false;
+      reportSlide();
+    });
+  };
+  // A press is never a slide by itself: it only asks for a new look once
+  // the deck's transition is done.
+  const RECHECK_MS = 400;
+  const recheckSoon = () => setTimeout(checkSlide, RECHECK_MS);
+
+  window.addEventListener("hashchange", checkSlide);
+  document.addEventListener("impress:stepenter", checkSlide);
+  document.addEventListener("keydown", recheckSoon);
+  document.addEventListener("click", recheckSoon);
   window.addEventListener("load", () => {
     reportSlide();
     const reveal = window.Reveal;
