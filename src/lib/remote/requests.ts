@@ -21,6 +21,18 @@ export function parseNavBody(
   return { key, dir };
 }
 
+// The key is there only when the phone claims again after a reload.
+export function parseClaimBody(
+  body: unknown,
+): { code: string; key: string | null } | null {
+  const given = fields(body);
+  const code = text(given?.code);
+  if (!code) return null;
+  if (given?.key === undefined) return { code, key: null };
+  const key = text(given.key);
+  return key ? { code, key } : null;
+}
+
 export function parseRoomBody(body: unknown): { deckId: string } | null {
   const deckId = text(fields(body)?.deckId);
   return deckId ? { deckId } : null;

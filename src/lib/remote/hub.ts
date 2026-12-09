@@ -1,4 +1,4 @@
-// Pairs a screen with a signed-in phone. In memory: DeckView runs as one
+// Pairs a screen with a phone. In memory: DeckView runs as one
 // container, and a room only lives as long as the talk.
 import { randomBytes, timingSafeEqual } from "node:crypto";
 
@@ -30,13 +30,13 @@ type Room = {
   ip: string;
   screenKey: string;
   createdAt: number;
-  phone: { userId: string; phoneKey: string } | null;
+  phone: { phoneKey: string } | null;
   slide: SlideState | null;
   screens: Set<Sink>;
   phones: Set<Sink>;
   grace: ReturnType<typeof setTimeout> | null;
 };
-type Code = { roomId: string; expiresAt: number; usedBy: string | null };
+type Code = { roomId: string; expiresAt: number; used: boolean };
 type Hub = { rooms: Map<string, Room>; codes: Map<string, Code> };
 
 // On globalThis so every route bundle shares one hub, even if the bundler
@@ -87,29 +87,30 @@ export function newPairCode(
 export function dropPairCodes(roomId: string, screenKey: string): boolean {
   if (!screenRoom(roomId, screenKey)) return false;
   for (const [code, entry] of hub().codes) {
-    if (entry.roomId === roomId && entry.usedBy === null) {
+    if (entry.roomId === roomId && !entry.used) {
       hub().codes.delete(code);
     }
   }
   return true;
 }
 
+// The first phone to claim a code wins; after that only its key claims again.
 export function claimPairCode(
   code: string,
-  userId: string,
-  canAccess: (deckId: string) => boolean,
+  phoneKey: string | null,
   now = Date.now(),
 ): Claim | null {
   const entry = hub().codes.get(code);
   const room = entry && hub().rooms.get(entry.roomId);
-  if (!entry || !room || !canAccess(room.deckId)) return null;
+  if (!entry || !room) return null;
 
-  if (entry.usedBy !== null) {
+  if (entry.used) {
     // The phone reloads the page: give it the same remote again.
-    if (entry.usedBy !== userId || room.phone?.userId !== userId) return null;
+    const phone = room.phone;
+    if (!phoneKey || !phone || !sameKey(phoneKey, phone.phoneKey)) return null;
     return {
       roomId: entry.roomId,
-      phoneKey: room.phone.phoneKey,
+      phoneKey: phone.phoneKey,
       deckId: room.deckId,
     };
   }
@@ -118,10 +119,10 @@ export function claimPairCode(
   for (const [other, e] of hub().codes) {
     if (e.roomId === entry.roomId && other !== code) hub().codes.delete(other);
   }
-  entry.usedBy = userId;
+  entry.used = true;
   send(room.phones, { type: "ended" });
   room.phones.clear();
-  room.phone = { userId, phoneKey: randomId() };
+  room.phone = { phoneKey: randomId() };
   send(room.screens, { type: "paired" });
   return {
     roomId: entry.roomId,
@@ -151,10 +152,9 @@ export function attachScreen(
 export function attachPhone(
   roomId: string,
   phoneKey: string,
-  userId: string,
   sink: Sink,
 ): (() => void) | null {
-  const room = phoneRoom(roomId, phoneKey, userId);
+  const room = phoneRoom(roomId, phoneKey);
   if (!room) return null;
   room.phones.add(sink);
   if (room.slide) sink({ type: "slide", slide: room.slide });
@@ -180,30 +180,19 @@ export function reportSlide(
 export function sendNav(
   roomId: string,
   phoneKey: string,
-  userId: string,
   dir: NavDir,
 ): boolean {
-  const room = phoneRoom(roomId, phoneKey, userId);
+  const room = phoneRoom(roomId, phoneKey);
   if (!room) return false;
   send(room.screens, { type: "nav", dir });
   return true;
 }
 
-// Only the screen ends a room: its route has no session, so a phone key alone
-// must not be enough.
+// Only the screen ends a room: a phone key alone must not be enough.
 export function endRoom(roomId: string, screenKey: string): boolean {
   if (!screenRoom(roomId, screenKey)) return false;
   close(roomId);
   return true;
-}
-
-// The deck a paired phone drives, so its routes can check access again.
-export function phoneDeck(
-  roomId: string,
-  phoneKey: string,
-  userId: string,
-): string | null {
-  return phoneRoom(roomId, phoneKey, userId)?.deckId ?? null;
 }
 
 export function resetRemoteHub(): void {
@@ -231,7 +220,7 @@ function close(roomId: string): void {
 // room creation, so no timer is left running at shutdown.
 function sweep(now: number): void {
   for (const [code, entry] of hub().codes) {
-    if (entry.usedBy === null && now > entry.expiresAt) {
+    if (!entry.used && now > entry.expiresAt) {
       hub().codes.delete(code);
     }
   }
@@ -248,20 +237,15 @@ function screenRoom(roomId: string, screenKey: string): Room | null {
   return room && sameKey(screenKey, room.screenKey) ? room : null;
 }
 
-function phoneRoom(
-  roomId: string,
-  phoneKey: string,
-  userId: string,
-): Room | null {
+function phoneRoom(roomId: string, phoneKey: string): Room | null {
   const room = hub().rooms.get(roomId);
   const phone = room?.phone;
-  if (!room || !phone || phone.userId !== userId) return null;
-  return sameKey(phoneKey, phone.phoneKey) ? room : null;
+  return room && phone && sameKey(phoneKey, phone.phoneKey) ? room : null;
 }
 
 function issueCode(roomId: string, now: number): string {
   const code = randomId();
-  hub().codes.set(code, { roomId, expiresAt: now + CODE_TTL_MS, usedBy: null });
+  hub().codes.set(code, { roomId, expiresAt: now + CODE_TTL_MS, used: false });
   return code;
 }
 
