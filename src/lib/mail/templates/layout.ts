@@ -7,6 +7,7 @@ type EmailContent = {
   heading: string;
   paragraphs: string[];
   button: { label: string; url: string };
+  footer: string;
 };
 
 const HTML_ESCAPES: Record<string, string> = {
@@ -21,18 +22,51 @@ export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
 }
 
-export function emailLayout({ heading, paragraphs, button }: EmailContent) {
+// Mail clients drop <style> blocks, SVG and flexbox: tables and inline styles only.
+const FONT = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const TABLE = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
+
+function logo(): string {
+  return `<tr><td align="center" style="padding:0 0 20px">
+<img src="cid:${LOGO_CID}" width="40" height="40" alt="" style="display:block;border:0">
+<div style="padding-top:8px;font-size:15px;font-weight:600">DeckView</div>
+</td></tr>`;
+}
+
+function card({ heading, paragraphs, button }: EmailContent): string {
+  const url = escapeHtml(button.url);
   const body = paragraphs
-    .map((p) => `<p style="margin:0 0 16px">${escapeHtml(p)}</p>`)
-    .join("");
-  return `<!doctype html>
-<html><body style="margin:0;padding:24px;background:#f4f4f5;font-family:system-ui,sans-serif;color:#18181b">
-<div style="max-width:480px;margin:0 auto;background:#fff;border-radius:12px;padding:32px">
-<h1 style="margin:0 0 16px;font-size:20px">${escapeHtml(heading)}</h1>
+    .map(
+      (p) =>
+        `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#3f3f46">${escapeHtml(p)}</p>`,
+    )
+    .join("\n");
+  return `<tr><td style="background:#ffffff;border:1px solid #e4e4e7;border-radius:12px;padding:36px 40px;text-align:center">
+<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:600">${escapeHtml(heading)}</h1>
 ${body}
-<a href="${escapeHtml(button.url)}" style="display:inline-block;padding:10px 18px;border-radius:8px;background:#18181b;color:#fff;text-decoration:none">${escapeHtml(button.label)}</a>
-</div>
-<p style="text-align:center;font-size:12px;color:#71717a">Sent by DeckView</p>
+<table ${TABLE} align="center" style="margin:8px auto 0"><tr><td style="border-radius:8px;background:#09090b">
+<a href="${url}" style="display:inline-block;padding:12px 28px;border-radius:8px;color:#ffffff;font-size:15px;font-weight:500;text-decoration:none">${escapeHtml(button.label)}</a>
+</td></tr></table>
+<p style="margin:28px 0 0;padding-top:16px;border-top:1px solid #e4e4e7;font-size:13px;line-height:1.5;color:#6b6b74">Button not working? Paste this link in your browser:<br><a href="${url}" style="color:#2563eb;word-break:break-all">${url}</a></p>
+</td></tr>`;
+}
+
+function footer({ footer, button }: EmailContent): string {
+  const host = new URL(button.url).host;
+  return `<tr><td align="center" style="padding:20px 8px 0;font-size:12px;line-height:1.6;color:#6b6b74">${escapeHtml(footer)}<br>${escapeHtml(host)}</td></tr>`;
+}
+
+export function emailLayout(content: EmailContent): string {
+  return `<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f4f4f5">
+<table ${TABLE} width="100%" style="background:#f4f4f5"><tr><td align="center" style="padding:32px 16px">
+<table ${TABLE} width="100%" style="max-width:560px;font-family:${FONT};color:#09090b">
+${logo()}
+${card(content)}
+${footer(content)}
+</table>
+</td></tr></table>
 </body></html>`;
 }
 
@@ -44,6 +78,7 @@ export function renderEmail(
     content.heading,
     ...content.paragraphs,
     `${content.button.label}: ${content.button.url}`,
+    content.footer,
   ].join("\n\n");
   return { subject, text, html: emailLayout(content) };
 }

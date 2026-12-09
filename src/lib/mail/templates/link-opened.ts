@@ -12,5 +12,7 @@ export function linkOpenedEmail(input: {
     heading: subject,
     paragraphs: [`Your link “${input.linkName}” was opened.`],
     button: { label: "Open the deck", url: input.deckUrl },
+    footer:
+      "You got this because you own this deck. You get at most one alert per link every 15 minutes.",
   });
 }

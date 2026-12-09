@@ -17,5 +17,6 @@ export function shareEmail(input: {
     button: input.invited
       ? { label: "Sign in", url: input.url }
       : { label: "Open the deck", url: input.url },
+    footer: `You got this because ${input.sharerName} shared a deck with you on DeckView.`,
   });
 }

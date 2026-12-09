@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { inviteEmail } from "./invite";
-import { emailLayout, escapeHtml } from "./layout";
+import { emailLayout, escapeHtml, renderEmail } from "./layout";
 import { linkOpenedEmail } from "./link-opened";
 import { shareEmail } from "./share";
 
@@ -17,6 +17,9 @@ describe("inviteEmail", () => {
     expect(email.text).toContain("Sign in: http://localhost:3917/sign-in");
     expect(email.html).toContain("Diego &lt;Admin&gt;");
     expect(email.html).toContain('href="http://localhost:3917/sign-in"');
+    expect(email.text).toContain(
+      "You got this because Diego <Admin> invited you to DeckView.",
+    );
   });
 });
 
@@ -36,6 +39,9 @@ describe("shareEmail", () => {
     );
     expect(email.html).toContain("Q4 &lt;draft&gt;");
     expect(email.html).not.toContain("Q4 <draft>");
+    expect(email.text).toContain(
+      "You got this because Olga shared a deck with you on DeckView.",
+    );
   });
 
   it("asks a new person to sign in", () => {
@@ -57,17 +63,59 @@ describe("escapeHtml", () => {
 });
 
 describe("emailLayout", () => {
+  const content = {
+    heading: "H",
+    paragraphs: ["P"],
+    button: { label: "Go", url: "https://decks.test/x?a=1&b=2" },
+    footer: "Because <you>.",
+  };
+
+  it("shows the logo from the attachment", () => {
+    expect(emailLayout(content)).toContain('src="cid:logo@deckview"');
+  });
+
+  it("uses no style block, svg or flexbox", () => {
+    const html = emailLayout(content);
+    for (const bad of ["<style", "<svg", "display:flex", "display: flex"]) {
+      expect(html).not.toContain(bad);
+    }
+  });
+
+  it("repeats the button url as an escaped fallback link", () => {
+    const url = /https:\/\/decks\.test\/x\?a=1&amp;b=2/g;
+    expect(emailLayout(content).match(url)?.length).toBe(3);
+  });
+
+  it("escapes the footer and shows the app host", () => {
+    const html = emailLayout(content);
+    expect(html).toContain("Because &lt;you&gt;.");
+    expect(html).toContain(">decks.test<");
+  });
+
   it("escapes the heading, paragraphs and button", () => {
     const html = emailLayout({
       heading: "<h>",
       paragraphs: ["a & b"],
       button: { label: "<go>", url: "https://x.test/?a=1&b=2" },
+      footer: "f",
     });
     expect(html).toContain("&lt;h&gt;");
     expect(html).toContain("a &amp; b");
     expect(html).toContain("&lt;go&gt;");
     expect(html).toContain('href="https://x.test/?a=1&amp;b=2"');
     expect(html).not.toContain("<h>");
+  });
+});
+
+describe("renderEmail", () => {
+  it("ends the plain text with the footer", () => {
+    const email = renderEmail("S", {
+      heading: "H",
+      paragraphs: ["P"],
+      button: { label: "Go", url: "https://decks.test/x" },
+      footer: "Because <you>.",
+    });
+    expect(email.text.endsWith("\n\nBecause <you>.")).toBe(true);
   });
 });
 
@@ -88,6 +136,9 @@ describe("linkOpenedEmail", () => {
     expect(email.html).toContain("&lt;b&gt;Q4 &amp; more&lt;/b&gt;");
     expect(email.html).not.toContain("<b>Q4");
     expect(email.html).toContain("Open the deck");
+    expect(email.text).toContain(
+      "You got this because you own this deck. You get at most one alert per link every 15 minutes.",
+    );
   });
 
   it("says someone on a new device without an email", () => {
