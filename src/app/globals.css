@@ -272,6 +272,25 @@
     transform: translateX(14px);
     background: var(--bg);
   }
+  .reveal {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    /* visibility flips at the end on close, so the row slides out first */
+    transition:
+      grid-template-rows 0.2s ease,
+      opacity 0.2s ease,
+      visibility 0.2s;
+  }
+  .reveal[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+  }
+  .reveal > * {
+    overflow: hidden;
+  }
   .deck-acts {
     opacity: 0;
     transition: opacity 0.15s;

@@ -78,6 +78,7 @@ function cleanOptions(input: LinkOptionsInput): LinkOptionsInput {
   const out: LinkOptionsInput = {};
   for (const key of [
     "requireEmail",
+    "verifyEmail",
     "allowDownload",
     "allowOldVersions",
   ] as const) {

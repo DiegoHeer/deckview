@@ -40,7 +40,14 @@ const visit = (
 ) =>
   startVisit(
     db,
-    { linkId: link, deckId, email, visitorId, userAgent: null },
+    {
+      linkId: link,
+      deckId,
+      email,
+      emailVerified: false,
+      visitorId,
+      userAgent: null,
+    },
     now,
   );
 

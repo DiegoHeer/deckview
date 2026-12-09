@@ -74,6 +74,17 @@ describe("beginVisit", () => {
     ]);
   });
 
+  it("marks the visit verified when the link verifies emails", () => {
+    setLinkOptions(db, linkId, { requireEmail: true, verifyEmail: true });
+    begin({ gate: signGate(link(), S, "jan@acme.com") });
+    expect(visits()[0].emailVerified).toBe(true);
+  });
+
+  it("does not mark plain ask-for-email visits verified", () => {
+    begin({ gate: gated("jan@acme.com") });
+    expect(visits()[0].emailVerified).toBe(false);
+  });
+
   it("gives a new browser id when the cookie holds no UUID", () => {
     const result = begin({ visitor: "not-a-uuid" });
     if (!result.ok) return fail();
@@ -100,6 +111,20 @@ describe("beginVisit", () => {
       "jan@acme.com",
       "cfo@acme.com",
     ]);
+  });
+
+  it("starts a new verified visit when verify is turned on for the same email", () => {
+    const first = begin({ gate: gated("jan@acme.com"), visitor: BROWSER });
+    if (!first.ok) return fail();
+    setLinkOptions(db, linkId, { requireEmail: true, verifyEmail: true });
+    const cookies = {
+      gate: signGate(link(), S, "jan@acme.com"),
+      visitor: BROWSER,
+      visit: first.visitId,
+    };
+    const again = begin(cookies);
+    expect(again).toMatchObject({ created: true });
+    expect(visits().map((v) => v.emailVerified)).toEqual([false, true]);
   });
 
   it("starts a new visit when the visit cookie is from another link", () => {
