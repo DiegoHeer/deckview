@@ -213,6 +213,10 @@ export function versionsInScope(
     set.add(row.visitId);
     visitsBy.set(row.version, set);
   }
+  for (const key of commentCounts(db, scope.deckId, scope).bySlide.keys()) {
+    const number = Number(key.split(":")[0]);
+    if (!visitsBy.has(number)) visitsBy.set(number, new Set());
+  }
   return [...visitsBy]
     .map(([number, visits]) => ({
       number,

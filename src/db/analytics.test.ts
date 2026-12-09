@@ -504,4 +504,18 @@ describe("comment counts", () => {
       { key: "1", index: 1, ms: 0, comments: 1, threadId: own },
     ]);
   });
+
+  it("lists a version that has only comments in scope", () => {
+    const v = visit({ email: "jan@acme.com" });
+    time(v, 1, "0", 1000);
+    note({ email: "jan@acme.com", version: 2 });
+    note({ email: "eva@acme.com", version: 2 });
+    expect(versionsInScope(db, { deckId, person: "e:jan@acme.com" })).toEqual([
+      { number: 2, visits: 0, current: true },
+      { number: 1, visits: 1, current: false },
+    ]);
+    expect(
+      versionsInScope(db, { deckId, person: "e:nobody@acme.com" }),
+    ).toEqual([]);
+  });
 });
