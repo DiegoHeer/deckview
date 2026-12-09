@@ -17,6 +17,7 @@ import type { TouchAction } from "@/lib/pdf-nav";
 import type { ViewerKeyAction } from "@/lib/viewer-keys";
 import { deckSubtitle } from "@/lib/viewer-messages";
 import { DeckStage } from "./deck-stage";
+import { ImageStage } from "./image-stage";
 import type { ViewerData } from "./load";
 import { OldVersionBanner } from "./old-version-banner";
 import { PdfStage } from "./pdf-stage";
@@ -58,23 +59,24 @@ export function Viewer({ data }: { data: ViewerData }) {
   }, [menuOpen, setMenuOpen]);
 
   const { stage } = data;
-  const isPdf = stage.show === "pdf" && stage.src !== null;
+  // Slides the viewer pages itself (pdf, pictures), not a site in the iframe.
+  const paged = stage.show !== "site" && stage.src !== null;
   const nav = useCallback(
     (dir: "next" | "prev") => {
-      if (isPdf) {
+      if (paged) {
         setPage((p) => ({ ...p, index: step(p.index, p.count, dir) }));
         return;
       }
       const message: ParentMessage = { type: "dv:nav", dir };
       frame.current?.contentWindow?.postMessage(message, "*");
     },
-    [isPdf],
+    [paged],
   );
-  const onPdfLoad = useCallback(
+  const onPagedLoad = useCallback(
     (count: number) => setPage((p) => ({ ...p, count })),
     [],
   );
-  const onPdfTouch = useCallback(
+  const onPagedTouch = useCallback(
     (action: TouchAction) => (action === "tap" ? fs.toggleIdle() : nav(action)),
     [fs.toggleIdle, nav],
   );
@@ -107,7 +109,7 @@ export function Viewer({ data }: { data: ViewerData }) {
   }, [onKey, fs.wake, fs.toggleIdle]);
 
   const classes = ["vroot", fs.on && "fs", fs.on && fs.idle && "idle"];
-  const shownSlide: SlideInfo | null = isPdf
+  const shownSlide: SlideInfo | null = paged
     ? page.count > 0
       ? { key: String(page.index), ...page }
       : null
@@ -172,14 +174,23 @@ export function Viewer({ data }: { data: ViewerData }) {
             frameRef={frame}
             slideKey={slide?.key ?? null}
           />
+        ) : stage.src && stage.show === "images" ? (
+          <ImageStage
+            key={data.shown}
+            slides={stage.slides ?? []}
+            title={data.title}
+            index={page.index}
+            onLoad={onPagedLoad}
+            onTouch={onPagedTouch}
+          />
         ) : stage.src ? (
           <PdfStage
             key={data.shown}
             src={stage.src}
             title={data.title}
             index={page.index}
-            onLoad={onPdfLoad}
-            onTouch={onPdfTouch}
+            onLoad={onPagedLoad}
+            onTouch={onPagedTouch}
           />
         ) : (
           <div className="stage">
@@ -188,7 +199,7 @@ export function Viewer({ data }: { data: ViewerData }) {
         )}
       </main>
       {stage.src && (
-        <ViewerFooter slide={shownSlide} bounded={isPdf} onNav={nav} />
+        <ViewerFooter slide={shownSlide} bounded={paged} onNav={nav} />
       )}
     </div>
   );

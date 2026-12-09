@@ -151,7 +151,7 @@ export function PdfStage({
   );
 }
 
-function StageCover({
+export function StageCover({
   failed,
   slideBroken,
   loading,
