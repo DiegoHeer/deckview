@@ -51,11 +51,25 @@ export function useCommentUi({
     if (!canPlace) setPlacing(false);
   }, [canPlace, setPlacing]);
 
+  // The key handlers read this, so they stay the same functions and the viewer's
+  // key and message listeners are not re-attached on every render.
+  const state = {
+    showing,
+    canPlace,
+    placing: comments.placing,
+    draft,
+    enabled: comments.enabled,
+    open: comments.open,
+    fullscreen,
+  };
+  const latest = useRef(state);
+  latest.current = state;
+
   const startPlacing = useCallback(() => {
-    if (!canPlace) return;
+    if (!latest.current.canPlace) return;
     setDraft(null);
     setPlacing(true);
-  }, [canPlace, setPlacing]);
+  }, [setPlacing]);
 
   const place = (spot: Spot) => {
     if (!slide) return;
@@ -71,18 +85,19 @@ export function useCommentUi({
   const close = useCallback(() => setOpen(false), [setOpen]);
 
   // Returns false when the viewer should handle Esc itself.
-  const escapeKey = (): boolean => {
-    const step = escapeStep({ showing, placing: comments.placing, draft });
+  const escapeKey = useCallback((): boolean => {
+    const step = escapeStep(latest.current);
     if (step === "cancel") cancel();
     else if (step === "close") close();
     return step !== "pass";
-  };
+  }, [cancel, close]);
 
-  const toggleKey = () => {
-    if (!comments.enabled || fullscreen) return;
-    if (comments.open) startPlacing();
+  const toggleKey = useCallback(() => {
+    const { enabled, fullscreen, open } = latest.current;
+    if (!enabled || fullscreen) return;
+    if (open) startPlacing();
     else setOpen(true);
-  };
+  }, [startPlacing, setOpen]);
 
   const pins =
     showing && comments.view
