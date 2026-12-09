@@ -27,9 +27,12 @@ export function CommentNote({ note, run }: { note: NoteView; run: Run }) {
   const remove = async () => {
     if (deleting) return;
     setDeleting(true);
-    await run({ kind: "delete", noteId: note.id });
-    setDeleting(false);
-    setConfirming(false);
+    try {
+      await run({ kind: "delete", noteId: note.id });
+    } finally {
+      setDeleting(false);
+      setConfirming(false);
+    }
   };
   const choose = (action: () => void) => () => {
     menu.setOpen(false);

@@ -1000,8 +1000,14 @@
     .vfoot .vdots {
       display: none;
     }
-    .stage:not(.pdf) {
-      width: 100%;
+    .stagewrap {
+      container-type: size;
+    }
+    .stage {
+      width: min(100cqw, 100cqh * 16 / 9);
+    }
+    .stage.pdf {
+      width: min(100cqw, 100cqh * var(--ratio, 16 / 9));
     }
     .vbody {
       flex-direction: column;
