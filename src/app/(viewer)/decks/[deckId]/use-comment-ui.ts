@@ -51,6 +51,11 @@ export function useCommentUi({
   useEffect(() => setDraft(null), [slideKey]);
   useOpenedThread(comments, openComment, paged && slide !== null, goToSlide);
 
+  // A refused guest is asked for the email again; a draft could only fail.
+  useEffect(() => {
+    if (!comments.canWrite) cancel();
+  }, [comments.canWrite, cancel]);
+
   // Place mode needs the pin layer, which the stage draws only once the slide is on screen.
   useEffect(() => {
     if (!canPlace) setPlacing(false);
