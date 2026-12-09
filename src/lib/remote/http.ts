@@ -1,8 +1,6 @@
-import { getDb } from "@/db/client";
-import { deckAccess } from "@/db/decks";
 import { readAuthEnv } from "@/lib/env";
 import { clientIp } from "@/lib/link-limit";
-import { createRoom, phoneDeck } from "./hub";
+import { createRoom } from "./hub";
 import { pairQr } from "./pair-qr";
 
 export async function openRoom(
@@ -35,16 +33,6 @@ export async function readJson(request: Request): Promise<unknown> {
 
 export function keyParam(request: Request): string {
   return new URL(request.url).searchParams.get("key") ?? "";
-}
-
-// The phone's user may have lost access to the deck since pairing.
-export function phoneMayDrive(
-  roomId: string,
-  phoneKey: string,
-  userId: string,
-): boolean {
-  const deckId = phoneDeck(roomId, phoneKey, userId);
-  return deckId !== null && deckAccess(getDb(), deckId, userId) !== null;
 }
 
 export function noContent(): Response {

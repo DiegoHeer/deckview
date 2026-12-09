@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   attachPhone,
   attachScreen,
+  CODE_TTL_MS,
   claimPairCode,
   createRoom,
   dropPairCodes,
   endRoom,
   newPairCode,
-  phoneDeck,
   type RemoteEvent,
   reportSlide,
   resetRemoteHub,
@@ -36,11 +36,11 @@ function room(ip = "1.1.1.1", now = T) {
   return created;
 }
 
-function paired(userId = "u1") {
+function paired() {
   const r = room();
   const screen = collector();
   attachScreen(r.roomId, r.screenKey, screen.sink);
-  const claim = claimPairCode(r.pairCode, userId, () => true, T);
+  const claim = claimPairCode(r.pairCode, null, T);
   if (!claim) throw new Error("no claim");
   return { ...r, screen, phoneKey: claim.phoneKey };
 }
@@ -62,67 +62,68 @@ describe("remote hub", () => {
     const r = room();
     const screen = collector();
     attachScreen(r.roomId, r.screenKey, screen.sink);
-    const claim = claimPairCode(r.pairCode, "u1", () => true, T);
+    const claim = claimPairCode(r.pairCode, null, T);
     expect(claim).toMatchObject({ roomId: r.roomId, deckId: "deck-1" });
     expect(screen.events).toContainEqual({ type: "paired" });
   });
 
-  it("refuses a claim without deck access", () => {
+  it("gives the same claim back to the paired phone's key", () => {
     const r = room();
-    expect(claimPairCode(r.pairCode, "u1", () => false, T)).toBeNull();
-    expect(claimPairCode(r.pairCode, "u2", () => true, T)).not.toBeNull();
+    const first = claimPairCode(r.pairCode, null, T);
+    const again = claimPairCode(r.pairCode, first?.phoneKey ?? "", T + 1000);
+    expect(again).toEqual(first);
   });
 
-  it("gives the same phone key when the same user claims again", () => {
+  it("refuses a used code without the phone key", () => {
     const r = room();
-    const first = claimPairCode(r.pairCode, "u1", () => true, T);
-    const again = claimPairCode(r.pairCode, "u1", () => true, T + 1000);
-    expect(again?.phoneKey).toBe(first?.phoneKey);
+    claimPairCode(r.pairCode, null, T);
+    expect(claimPairCode(r.pairCode, null, T)).toBeNull();
+    expect(claimPairCode(r.pairCode, "wrong-key", T)).toBeNull();
   });
 
-  it("refuses a used code for another user", () => {
+  it("refuses a stored key on an unused code", () => {
     const r = room();
-    claimPairCode(r.pairCode, "u1", () => true, T);
-    expect(claimPairCode(r.pairCode, "u2", () => true, T)).toBeNull();
+    const late = T + CODE_TTL_MS + 1;
+    expect(claimPairCode(r.pairCode, "some-key", late)).toBeNull();
   });
 
   it("expires an unused code after 5 minutes", () => {
     const r = room();
     const late = T + 5 * 60_000 + 1;
-    expect(claimPairCode(r.pairCode, "u1", () => true, late)).toBeNull();
+    expect(claimPairCode(r.pairCode, null, late)).toBeNull();
   });
 
   it("hands over to a new phone", () => {
-    const p = paired("u1");
+    const p = paired();
     const oldPhone = collector();
-    attachPhone(p.roomId, p.phoneKey, "u1", oldPhone.sink);
+    attachPhone(p.roomId, p.phoneKey, oldPhone.sink);
     const code = newPairCode(p.roomId, p.screenKey, T);
     expect(code).not.toBeNull();
-    expect(claimPairCode(code ?? "", "u2", () => true, T)).not.toBeNull();
+    expect(claimPairCode(code ?? "", null, T)).not.toBeNull();
     expect(oldPhone.events).toContainEqual({ type: "ended" });
-    expect(sendNav(p.roomId, p.phoneKey, "u1", "next")).toBe(false);
+    expect(sendNav(p.roomId, p.phoneKey, "next")).toBe(false);
   });
 
   it("drops an unused code when the screen closes its dialog", () => {
-    const p = paired("u1");
+    const p = paired();
     const code = newPairCode(p.roomId, p.screenKey, T) ?? "";
     expect(dropPairCodes(p.roomId, p.phoneKey)).toBe(false);
     expect(dropPairCodes(p.roomId, p.screenKey)).toBe(true);
-    expect(claimPairCode(code, "u2", () => true, T)).toBeNull();
-    expect(sendNav(p.roomId, p.phoneKey, "u1", "next")).toBe(true);
+    expect(claimPairCode(code, null, T)).toBeNull();
+    expect(sendNav(p.roomId, p.phoneKey, "next")).toBe(true);
   });
 
   it("forwards nav to the screen", () => {
     const p = paired();
-    expect(sendNav(p.roomId, p.phoneKey, "u1", "next")).toBe(true);
+    expect(sendNav(p.roomId, p.phoneKey, "next")).toBe(true);
     expect(p.screen.events).toContainEqual({ type: "nav", dir: "next" });
   });
 
-  it("rejects wrong keys and users", () => {
+  it("rejects wrong keys", () => {
     const p = paired();
-    expect(sendNav(p.roomId, p.screenKey, "u1", "next")).toBe(false);
-    expect(sendNav(p.roomId, p.phoneKey, "u2", "next")).toBe(false);
-    expect(sendNav("nope", p.phoneKey, "u1", "next")).toBe(false);
+    expect(sendNav(p.roomId, p.screenKey, "next")).toBe(false);
+    expect(sendNav("nope", p.phoneKey, "next")).toBe(false);
+    expect(attachPhone(p.roomId, p.screenKey, () => {})).toBeNull();
     expect(attachScreen(p.roomId, p.phoneKey, () => {})).toBeNull();
     expect(roomDeck(p.roomId, p.phoneKey)).toBeNull();
     expect(roomDeck(p.roomId, p.screenKey)).toBe("deck-1");
@@ -132,26 +133,19 @@ describe("remote hub", () => {
     const p = paired();
     expect(reportSlide(p.roomId, p.screenKey, SLIDE)).toBe(true);
     const phone = collector();
-    attachPhone(p.roomId, p.phoneKey, "u1", phone.sink);
+    attachPhone(p.roomId, p.phoneKey, phone.sink);
     expect(phone.events[0]).toEqual({ type: "slide", slide: SLIDE });
   });
 
   it("ends a room for both sides", () => {
     const p = paired();
     const phone = collector();
-    attachPhone(p.roomId, p.phoneKey, "u1", phone.sink);
+    attachPhone(p.roomId, p.phoneKey, phone.sink);
     expect(endRoom(p.roomId, p.phoneKey)).toBe(false);
     expect(endRoom(p.roomId, p.screenKey)).toBe(true);
     expect(phone.events).toContainEqual({ type: "ended" });
     expect(p.screen.events).toContainEqual({ type: "ended" });
     expect(reportSlide(p.roomId, p.screenKey, SLIDE)).toBe(false);
-  });
-
-  it("tells the deck of a paired phone only to its user", () => {
-    const p = paired();
-    expect(phoneDeck(p.roomId, p.phoneKey, "u1")).toBe("deck-1");
-    expect(phoneDeck(p.roomId, p.phoneKey, "u2")).toBeNull();
-    expect(phoneDeck(p.roomId, p.screenKey, "u1")).toBeNull();
   });
 
   it("frees a room nobody paired once its code expires", () => {
@@ -167,9 +161,9 @@ describe("remote hub", () => {
     vi.useFakeTimers();
     const r = room();
     const detach = attachScreen(r.roomId, r.screenKey, () => {});
-    const claim = claimPairCode(r.pairCode, "u1", () => true, T);
+    const claim = claimPairCode(r.pairCode, null, T);
     const phone = collector();
-    attachPhone(r.roomId, claim?.phoneKey ?? "", "u1", phone.sink);
+    attachPhone(r.roomId, claim?.phoneKey ?? "", phone.sink);
     detach?.();
     vi.advanceTimersByTime(15_000);
     expect(phone.events).toContainEqual({ type: "ended" });
@@ -179,9 +173,9 @@ describe("remote hub", () => {
     vi.useFakeTimers();
     const r = room();
     const detach = attachScreen(r.roomId, r.screenKey, () => {});
-    const claim = claimPairCode(r.pairCode, "u1", () => true, T);
+    const claim = claimPairCode(r.pairCode, null, T);
     const phone = collector();
-    attachPhone(r.roomId, claim?.phoneKey ?? "", "u1", phone.sink);
+    attachPhone(r.roomId, claim?.phoneKey ?? "", phone.sink);
     detach?.();
     vi.advanceTimersByTime(5_000);
     attachScreen(r.roomId, r.screenKey, () => {});
