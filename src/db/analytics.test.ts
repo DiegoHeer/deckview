@@ -466,4 +466,13 @@ describe("comment counts", () => {
     expect(listPeople(db, deckId, null)[0].comments).toBe(0);
     expect(commentCounts(db, deckId).bySlide.size).toBe(0);
   });
+
+  it("does not count replies under a deleted thread", () => {
+    const v = visit({ email: "jan@acme.com" });
+    const t = note({ deleted: true, visitId: v });
+    note({ parentId: t, visitId: v });
+    note({ visitId: v });
+    expect(listPeople(db, deckId, null)[0].comments).toBe(1);
+    expect(listVisits(db, deckId, null).rows[0].comments).toBe(1);
+  });
 });

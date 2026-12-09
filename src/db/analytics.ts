@@ -1,4 +1,5 @@
 import { and, asc, eq, isNotNull, isNull, max } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import type { Db } from "./client";
 import {
   analyticsSeen,
@@ -269,6 +270,7 @@ export function commentCounts(
     { count: number; threadId: string; index: number | null }
   >;
 } {
+  const thread = alias(comment, "thread");
   const notes = db
     .select({
       id: comment.id,
@@ -281,9 +283,11 @@ export function commentCounts(
     })
     .from(comment)
     .innerJoin(deckVersion, eq(deckVersion.id, comment.versionId))
+    .leftJoin(thread, eq(thread.id, comment.parentId))
     .where(
       and(
         eq(comment.deckId, deckId),
+        isNull(thread.deletedAt),
         isNull(comment.authorUserId),
         isNotNull(comment.authorEmail),
         isNull(comment.deletedAt),
