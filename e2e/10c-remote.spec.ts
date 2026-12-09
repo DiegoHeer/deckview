@@ -95,6 +95,20 @@ test.beforeAll(async ({ browser }) => {
 test("the public screen pairs a signed-in phone", async () => {
   await pair();
   await expect(count(phone)).toHaveText("1 / 3");
+  await expect(phone.getByText("Connected")).toBeVisible();
+  await expect(phone.getByText("No notes on this slide")).toBeVisible();
+});
+
+test("the phone page stays dark in a light browser", async () => {
+  // Playwright pages default to a light colour scheme.
+  await expect(phone.locator('meta[name="color-scheme"]')).toHaveAttribute(
+    "content",
+    "dark",
+  );
+  await expect(phone.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(9, 9, 11)",
+  );
 });
 
 test("next on the phone moves the screen", async () => {
@@ -161,6 +175,7 @@ test("the phone shows pptx notes", async () => {
   await expect(teamScreen.locator(".vcount")).toHaveText(/^1 \/ [23]$/);
   await pair(teamScreen);
   await expect(phone.getByText("Say hi")).toBeVisible();
+  await expect(phone.getByText("No notes on this slide")).toHaveCount(0);
 
   // office2pdf may drop the hidden slide or keep it: go to the last page.
   const pages = Number(
