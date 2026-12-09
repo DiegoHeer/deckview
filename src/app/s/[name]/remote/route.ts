@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { getDb } from "@/db/client";
 import { findLinkByName, isLinkActive } from "@/db/links";
 import { readAuthEnv } from "@/lib/env";
-import { GATE_COOKIE, gatePassed, isGated } from "@/lib/link-gate";
+import { GATE_COOKIE, gatePassed, gateStamp, isGated } from "@/lib/link-gate";
 import { clientIp, recordLinkMiss } from "@/lib/link-limit";
 import { notFound, openRoom } from "@/lib/remote/http";
 
@@ -23,5 +23,6 @@ export async function POST(
   if (isGated(link) && !gatePassed(gate, link, readAuthEnv().secret)) {
     return notFound();
   }
-  return openRoom(link.deckId, { linkId: link.id }, request.headers);
+  const grant = { linkId: link.id, gate: gateStamp(link) };
+  return openRoom(link.deckId, grant, request.headers);
 }

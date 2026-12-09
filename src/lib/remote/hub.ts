@@ -18,7 +18,8 @@ export type RemoteEvent =
   | { type: "ended" };
 export type Sink = (event: RemoteEvent) => void;
 // Who opened the room: checked again on every slide the screen reports.
-export type RoomGrant = { linkId: string } | { userId: string };
+// gate is the link's gateStamp when the room was opened.
+export type RoomGrant = { linkId: string; gate: string } | { userId: string };
 export type NewRoom = { roomId: string; screenKey: string; pairCode: string };
 export type Claim = { roomId: string; phoneKey: string; deckId: string };
 

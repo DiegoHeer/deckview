@@ -17,7 +17,7 @@ import {
 } from "./hub";
 
 const T = 1_000_000;
-const GRANT = { linkId: "link-1" };
+const GRANT = { linkId: "link-1", gate: "[]" };
 const SLIDE: SlideState = {
   version: 1,
   index: 3,

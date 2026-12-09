@@ -47,6 +47,13 @@ export function readGate(
   return valid ? { email } : null;
 }
 
+// Changes whenever the link's gates change. A remote room opened through the
+// gate keeps this, so a new password or email gate ends the room.
+export function gateStamp(link: GateLink): string {
+  const { requireEmail, verifyEmail, passwordHash } = link;
+  return JSON.stringify([requireEmail, verifyEmail, passwordHash]);
+}
+
 export function gatePassed(
   cookie: string | undefined,
   link: GateLink,
@@ -63,7 +70,8 @@ function sign(link: GateLink, secret: string, email: string | null): string {
     .digest("base64url");
 }
 
-// Kept as it was, so cookies from before verified email stay valid.
+// Kept as it was, so plain (unverified) cookies stay valid. Verified cookies
+// signed before the JSON input stopped working: those visitors verify again.
 function plainInput(link: GateLink, email: string | null): string {
   const emailGate = link.requireEmail ? 1 : 0;
   const base = `gate:${link.id}:${emailGate}:${link.passwordHash ?? ""}`;
