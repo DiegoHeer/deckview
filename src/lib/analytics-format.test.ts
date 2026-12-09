@@ -4,6 +4,7 @@ import {
   canSeeAnalytics,
   formatDuration,
   formatSlideTime,
+  listSlides,
 } from "./analytics-format";
 
 describe("formatDuration", () => {
@@ -14,6 +15,10 @@ describe("formatDuration", () => {
     expect(formatDuration(840_000)).toBe("14m");
     expect(formatDuration(3_900_000)).toBe("1h 05m");
   });
+
+  it("pads seconds under ten minutes", () => {
+    expect(formatDuration(242_000)).toBe("4m 02s");
+  });
 });
 
 describe("formatSlideTime", () => {
@@ -21,6 +26,36 @@ describe("formatSlideTime", () => {
     expect(formatSlideTime(0)).toBe("—");
     expect(formatSlideTime(200_000)).toBe("3:20");
     expect(formatSlideTime(5_000)).toBe("0:05");
+  });
+
+  it("shows a seen slide as at least one second", () => {
+    expect(formatSlideTime(300)).toBe("0:01");
+  });
+});
+
+describe("listSlides", () => {
+  const slide = (key: string, index: number | null, ms: number) => ({
+    key,
+    index,
+    ms,
+  });
+
+  it("adds never-seen slides and drops whole-deck time", () => {
+    const slides = listSlides([slide("", null, 9000), slide("1", 1, 500)], 3);
+    expect(slides.map((s) => [s.index, s.ms])).toEqual([
+      [0, 0],
+      [1, 500],
+      [2, 0],
+    ]);
+  });
+
+  it("keeps two slides that share an index", () => {
+    const slides = listSlides([slide("a", 0, 100), slide("b", 0, 200)], 2);
+    expect(slides.map((s) => s.key)).toEqual(["a", "b", "#1"]);
+  });
+
+  it("adds nothing when the count is unknown", () => {
+    expect(listSlides([slide("x", null, 100)], null)).toHaveLength(1);
   });
 });
 

@@ -1,10 +1,13 @@
 "use client";
 
 import { type ReactNode, useEffect, useState } from "react";
-import { formatDuration, formatSlideTime } from "@/lib/analytics-format";
+import {
+  formatDuration,
+  formatSlideTime,
+  listSlides,
+  type SlideTotal,
+} from "@/lib/analytics-format";
 import { loadSlideTimes, type SlideTimesView } from "./actions";
-
-type Slide = SlideTimesView["slides"][number];
 
 // Time per slide for one person or one visit, one version at a time.
 export function SlideBars({
@@ -77,53 +80,33 @@ function Bars({
       </p>
     );
   }
-  const slides = withUnseen(view.slides, view.count);
+  const slides = listSlides(view.slides, view.count);
   const most = Math.max(1, ...slides.map((s) => s.ms));
   return (
     <ol className="flex flex-col gap-1.5">
-      {slides
-        .filter((s) => s.key !== "")
-        .map((s) => (
-          <li
-            key={s.key}
-            className="grid grid-cols-[90px_1fr_44px] items-center gap-2 text-xs"
-          >
-            <span className="truncate text-mu">
-              {s.index !== null && picture
-                ? picture(view.version, s.index)
-                : slideName(s)}
-            </span>
-            <span className="h-2.5 overflow-hidden rounded-full bg-sf2">
-              <span
-                className="block h-full rounded-full bg-ac"
-                style={{ width: `${(s.ms / most) * 100}%` }}
-              />
-            </span>
-            <span className="text-right font-mono">
-              {formatSlideTime(s.ms)}
-            </span>
-          </li>
-        ))}
+      {slides.map((s) => (
+        <li
+          key={s.key}
+          className="grid grid-cols-[90px_1fr_44px] items-center gap-2 text-xs"
+        >
+          <span className="truncate text-mu">
+            {s.index !== null && picture
+              ? picture(view.version, s.index)
+              : slideName(s)}
+          </span>
+          <span className="h-2.5 overflow-hidden rounded-full bg-sf2">
+            <span
+              className="block h-full rounded-full bg-ac"
+              style={{ width: `${(s.ms / most) * 100}%` }}
+            />
+          </span>
+          <span className="text-right font-mono">{formatSlideTime(s.ms)}</span>
+        </li>
+      ))}
     </ol>
   );
 }
 
-function slideName(slide: Slide): string {
+function slideName(slide: SlideTotal): string {
   return slide.index !== null ? `Slide ${slide.index + 1}` : slide.key;
-}
-
-// Numbered decks list every slide, so never-seen slides show as "—".
-function withUnseen(slides: Slide[], count: number | null): Slide[] {
-  if (count === null || slides.some((s) => s.key !== "" && s.index === null)) {
-    return slides;
-  }
-  const byIndex = new Map(slides.map((s) => [s.index, s]));
-  const all = Array.from(
-    { length: count },
-    (_, index) => byIndex.get(index) ?? { key: `#${index}`, index, ms: 0 },
-  );
-  return [
-    ...all,
-    ...slides.filter((s) => s.index === null || s.index >= count),
-  ];
 }

@@ -272,7 +272,9 @@ function seenOf(rows: SlideRow[], fallbackVersion: number): Seen {
   const keys = new Set(
     inVersion.filter((r) => r.ms > 0 && r.key !== "").map((r) => r.key),
   );
-  return { slides: keys.size, total: inVersion[0].slideCount, version };
+  const total = inVersion[0].slideCount;
+  const slides = total === null ? keys.size : Math.min(keys.size, total);
+  return { slides, total, version };
 }
 
 function rowsOf(rows: SlideRow[], visits: { id: string }[]): SlideRow[] {

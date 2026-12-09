@@ -194,6 +194,13 @@ describe("listPeople", () => {
     });
   });
 
+  it("never counts more slides seen than the version has", () => {
+    setSlideCount(2, 2);
+    const v = visit({ email: "jan@acme.com" });
+    for (const key of ["0", "1", "2"]) time(v, 2, key, 1000);
+    expect(listPeople(db, deckId, null)[0].seen.slides).toBe(2);
+  });
+
   it("opens on the version the person saw", () => {
     addVersion(db, deckId, "me", pdf);
     time(visit({ email: "jan@acme.com" }), 2, "0", 1000);

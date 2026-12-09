@@ -62,6 +62,10 @@ test.beforeAll(async ({ browser }) => {
   await expect(gate).toHaveAttribute("aria-checked", "true");
 });
 
+test.afterAll(async () => {
+  await owner.context().close();
+});
+
 test("the owner sees a gated visitor in People", async ({ browser }) => {
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(`/s/${NAME}`);
@@ -73,6 +77,7 @@ test("the owner sees a gated visitor in People", async ({ browser }) => {
   await expect(visitor.locator(".vcount")).toHaveText("2 / 2");
   await visitor.waitForTimeout(1000);
   await visitor.close({ runBeforeUnload: true });
+  await visitor.context().close();
 
   await owner.goto(`/decks/${deckId}/analytics`);
   await expect(
