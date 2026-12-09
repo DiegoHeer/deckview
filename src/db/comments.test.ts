@@ -281,3 +281,44 @@ describe("deleted users and decks", () => {
     expect(db.select().from(comment).all()).toEqual([]);
   });
 });
+
+describe("access and hidden threads", () => {
+  it("refuses a thread from a user without access", () => {
+    db.insert(user)
+      .values({ id: "eve", name: "Eve", email: "eve@x.com" })
+      .run();
+    expect(() =>
+      insertThread(db, teamActor("eve"), deckId, v1, spot, "Hi"),
+    ).toThrow(expect.objectContaining({ code: "not_found" }));
+  });
+
+  it("refuses a version of another deck", () => {
+    const other = createDeck(db, {
+      ownerId: "me",
+      title: "Other",
+      kind: "pdf",
+      version: pdf,
+    });
+    expect(() =>
+      insertThread(db, me(), deckId, other.version.id, spot, "Hi"),
+    ).toThrow(expect.objectContaining({ code: "not_found" }));
+  });
+
+  it("treats a deleted first note without replies as gone", () => {
+    const thread = insertThread(db, me(), deckId, v1, spot, "Old");
+    deleteNote(db, me(), deckId, thread.id);
+    const gone = expect.objectContaining({ code: "not_found" });
+    expect(() => insertReply(db, me(), deckId, thread.id, "R")).toThrow(gone);
+    expect(() => setResolved(db, me(), deckId, thread.id, true)).toThrow(gone);
+    expect(() => editNote(db, me(), deckId, thread.id, "X")).toThrow(gone);
+    expect(listThreads(db, me(), deckId, v1)).toEqual([]);
+  });
+
+  it("still allows a reply under a deleted first note with live replies", () => {
+    const thread = insertThread(db, me(), deckId, v1, spot, "Old");
+    insertReply(db, sam(), deckId, thread.id, "R");
+    deleteNote(db, me(), deckId, thread.id);
+    insertReply(db, sam(), deckId, thread.id, "R2");
+    expect(listThreads(db, me(), deckId, v1)[0].replies).toHaveLength(2);
+  });
+});

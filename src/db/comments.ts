@@ -1,10 +1,20 @@
-import { and, asc, eq, getTableColumns, ne, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  getTableColumns,
+  isNull,
+  ne,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import {
   type CommentActor,
   canDeleteNote,
   canEditNote,
   canResolveThread,
   canSeeThread,
+  type NoteAuthor,
 } from "@/lib/comments/rules";
 import type { Db } from "./client";
 import { type Comment, comment, deckVersion, user } from "./schema";
@@ -85,8 +95,18 @@ function starterOf(db: Db, deckId: string, note: Comment): Comment {
   return note.parentId ? getDeckNote(db, deckId, note.parentId) : note;
 }
 
-function requireVisible(actor: CommentActor, starter: Comment): void {
-  if (!canSeeThread(actor, starter)) throw new CommentError("not_found");
+function hasLiveReply(db: Db, starter: Comment): boolean {
+  return !!db
+    .select({ id: comment.id })
+    .from(comment)
+    .where(and(eq(comment.parentId, starter.id), isNull(comment.deletedAt)))
+    .get();
+}
+
+function requireVisible(db: Db, actor: CommentActor, starter: Comment): void {
+  const shown = starter.deletedAt === null || hasLiveReply(db, starter);
+  if (!shown || !canSeeThread(actor, starter))
+    throw new CommentError("not_found");
 }
 
 function requireThread(
@@ -97,8 +117,24 @@ function requireThread(
 ): Comment {
   const thread = getDeckNote(db, deckId, threadId);
   if (thread.parentId !== null) throw new CommentError("not_found");
-  requireVisible(actor, thread);
+  requireVisible(db, actor, thread);
   return thread;
+}
+
+const NO_AUTHOR: NoteAuthor = {
+  authorUserId: null,
+  authorEmail: null,
+  authorVisitorId: null,
+  authorVerified: false,
+};
+
+function requireVersionOfDeck(db: Db, deckId: string, versionId: string) {
+  const found = db
+    .select({ id: deckVersion.id })
+    .from(deckVersion)
+    .where(and(eq(deckVersion.id, versionId), eq(deckVersion.deckId, deckId)))
+    .get();
+  if (!found) throw new CommentError("not_found");
 }
 
 function requireAllowed(allowed: boolean): void {
@@ -115,6 +151,10 @@ export function insertThread(
   extra: Extra = {},
   now = new Date(),
 ): Comment {
+  requireVersionOfDeck(db, deckId, versionId);
+  const author = authorFields(actor);
+  if (!canSeeThread(actor, { ...NO_AUTHOR, ...author }))
+    throw new CommentError("not_found");
   return db
     .insert(comment)
     .values({
@@ -124,7 +164,7 @@ export function insertThread(
       body,
       visitId: extra.visitId ?? null,
       createdAt: now,
-      ...authorFields(actor),
+      ...author,
     })
     .returning()
     .get();
@@ -166,7 +206,7 @@ export function editNote(
   now = new Date(),
 ): void {
   const note = getDeckNote(db, deckId, noteId);
-  requireVisible(actor, starterOf(db, deckId, note));
+  requireVisible(db, actor, starterOf(db, deckId, note));
   requireAllowed(canEditNote(actor, note));
   db.update(comment)
     .set({ body, editedAt: now })
@@ -182,7 +222,7 @@ export function deleteNote(
   now = new Date(),
 ): void {
   const note = getDeckNote(db, deckId, noteId);
-  requireVisible(actor, starterOf(db, deckId, note));
+  requireVisible(db, actor, starterOf(db, deckId, note));
   requireAllowed(canDeleteNote(actor, note));
   db.update(comment)
     .set({ deletedAt: now })
