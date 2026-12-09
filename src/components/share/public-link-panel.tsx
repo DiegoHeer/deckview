@@ -12,6 +12,7 @@ import {
 } from "@/app/(app)/link-actions";
 import { Icon } from "@/components/icon";
 import { copyText } from "@/components/share/copy-text";
+import { EmailOption } from "@/components/share/email-option";
 import { Switch } from "@/components/share/option-switch";
 import { PasswordOption } from "@/components/share/password-option";
 import { useNotify } from "@/components/toast";
@@ -105,13 +106,7 @@ export function PublicLinkPanel({ deckId }: { deckId: string }) {
         run={run}
       />
       <div className="rounded-md border border-bd px-3">
-        <Switch
-          label="Ask for email"
-          hint="Viewers enter an email before the deck opens"
-          on={link.requireEmail}
-          disabled={pending}
-          onChange={(requireEmail) => setOptions({ requireEmail })}
-        />
+        <EmailOption link={link} disabled={pending} setOptions={setOptions} />
         <PasswordOption
           deckId={deckId}
           setAt={link.passwordSetAt}

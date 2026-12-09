@@ -3,10 +3,13 @@ import type { PublicLink } from "@/db/schema";
 
 export const GATE_COOKIE = "dv_gate";
 
-export type GateLink = Pick<PublicLink, "id" | "requireEmail" | "passwordHash">;
+export type GateLink = Pick<
+  PublicLink,
+  "id" | "requireEmail" | "verifyEmail" | "passwordHash"
+>;
 
 export function isGated(link: GateLink): boolean {
-  return link.requireEmail || link.passwordHash !== null;
+  return link.requireEmail || link.verifyEmail || link.passwordHash !== null;
 }
 
 // <linkId>[.<base64url email>].<base64url HMAC>: proof that this browser
@@ -54,7 +57,8 @@ export function gatePassed(
 function sign(link: GateLink, secret: string, email: string | null): string {
   const emailGate = link.requireEmail ? 1 : 0;
   const base = `gate:${link.id}:${emailGate}:${link.passwordHash ?? ""}`;
+  const signed = email === null ? base : `${base}:${email}`;
   return createHmac("sha256", secret)
-    .update(email === null ? base : `${base}:${email}`)
+    .update(link.verifyEmail ? `${signed}:v` : signed)
     .digest("base64url");
 }

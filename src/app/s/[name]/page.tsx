@@ -10,8 +10,8 @@ import { getDb } from "@/db/client";
 import { readAuthEnv } from "@/lib/env";
 import { GATE_COOKIE } from "@/lib/link-gate";
 import { clientIp, recordLinkMiss } from "@/lib/link-limit";
-import { loadPublicView } from "@/lib/public-view";
-import { type GateAsk, GateForm } from "./gate-form";
+import { type GateAsk, loadPublicView } from "@/lib/public-view";
+import { GateForm } from "./gate-form";
 
 const NO_INDEX = { index: false, follow: false };
 
@@ -50,11 +50,12 @@ export default async function PublicLinkPage({
     return (
       <AuthCard centered>
         <Logo size={40} />
-        <h1>{page.title}</h1>
-        <p>
-          Shared by {page.ownerName ?? "the owner"}. {gatePrompt(page.ask)}
-        </p>
-        <GateForm name={name} ask={page.ask} />
+        <GateForm
+          name={name}
+          title={page.title}
+          prompt={gatePrompt(page.ownerName, page.ask)}
+          ask={page.ask}
+        />
         <small className="text-xs text-mu">Powered by DeckView</small>
       </AuthCard>
     );
@@ -91,7 +92,16 @@ function Inactive({ reason }: { reason: "revoked" | "expired" }) {
   );
 }
 
-function gatePrompt(ask: GateAsk): string {
+function gatePrompt(owner: string | null, ask: GateAsk): string {
+  return `Shared by ${owner ?? "the owner"}. ${askFor(ask)}`;
+}
+
+function askFor(ask: GateAsk): string {
+  if (ask.verify) {
+    return ask.password
+      ? "Enter your email and the password. We send you a code to view the deck."
+      : "Enter your email. We send you a code to view the deck.";
+  }
   if (ask.email && ask.password) {
     return "Enter your email and the password to view.";
   }
