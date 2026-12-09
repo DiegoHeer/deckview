@@ -72,6 +72,14 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
           <DeckMenu deck={deck} />
         </div>
       )}
+      {canUpload && deck.newViews > 0 && (
+        <Link
+          href={`/decks/${deck.id}/analytics`}
+          className="chip absolute top-2 left-2 z-[2] bg-ac text-white shadow-pop"
+        >
+          ● {deck.newViews} new {deck.newViews === 1 ? "view" : "views"}
+        </Link>
+      )}
       <div className="relative box-content grid aspect-video place-items-center border-b border-bd bg-sf2 font-mono text-sm tracking-widest text-mu">
         {!showPicture ? (
           kind

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Icon } from "@/components/icon";
@@ -53,6 +54,14 @@ export function DeckMenu({ deck }: { deck: WorkspaceDeck }) {
       </button>
       {open && (
         <div className="menu w-40" role="menu">
+          <Link
+            href={`/decks/${deck.id}/analytics`}
+            role="menuitem"
+            className="menu-item"
+            onClick={() => setOpen(false)}
+          >
+            Analytics
+          </Link>
           <button
             type="button"
             role="menuitem"
