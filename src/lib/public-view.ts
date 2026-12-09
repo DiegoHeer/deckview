@@ -6,7 +6,8 @@ import {
 import type { Db } from "@/db/client";
 import { getDeck } from "@/db/decks";
 import { findLinkByName, isLinkActive } from "@/db/links";
-import { gatePassed, isGated } from "./link-gate";
+import { guestAccess } from "./comments/guest";
+import { isGated, readGate } from "./link-gate";
 
 export type GateAsk = { email: boolean; password: boolean; verify: boolean };
 
@@ -40,7 +41,8 @@ export function loadPublicView(
 
   const owner = ownerName(db, deck.ownerId);
   const gated = isGated(link);
-  if (gated && !gatePassed(opts.gate, link, secret)) {
+  const gate = readGate(opts.gate, link, secret);
+  if (gated && !gate) {
     const ask = {
       email: link.requireEmail || link.verifyEmail,
       password: link.passwordHash !== null,
@@ -66,5 +68,6 @@ export function loadPublicView(
       remote: `${home}/remote`,
     }),
   );
-  return { kind: "view", linkId: link.id, gated, data };
+  const comments = guestAccess(link, gate);
+  return { kind: "view", linkId: link.id, gated, data: { ...data, comments } };
 }

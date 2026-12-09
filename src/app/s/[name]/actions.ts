@@ -7,6 +7,7 @@ import { type GateCodeRequest, requestGateCode } from "@/lib/gate-code";
 import { type GateInput, passGate } from "@/lib/gate-pass";
 import { GATE_COOKIE } from "@/lib/link-gate";
 import { clientIp } from "@/lib/link-limit";
+import { gateCookieOptions } from "@/lib/visit-cookies";
 
 const THIRTY_DAYS_S = 30 * 24 * 3600;
 
@@ -31,10 +32,7 @@ export async function passGateAction(
   if (!result.ok) return result;
   if (result.cookie) {
     (await cookies()).set(GATE_COOKIE, result.cookie, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: appUrl.startsWith("https:"),
-      path: `/s/${result.linkName}`,
+      ...gateCookieOptions(appUrl, result.linkName),
       maxAge: THIRTY_DAYS_S,
     });
   }
