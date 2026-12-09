@@ -106,8 +106,64 @@ export const NAV_SCRIPT = `(() => {
     const path = pathname.startsWith(loadFolder) ? pathname.slice(loadFolder.length) : pathname;
     return path + search + hash;
   };
+  // The largest group of slide-like siblings (at least 2) is the slide list.
+  const slideBlocks = () => {
+    const groups = new Map();
+    for (const el of document.querySelectorAll('section, .slide, [class*="slide"]')) {
+      const group = groups.get(el.parentElement) || [];
+      group.push(el);
+      groups.set(el.parentElement, group);
+    }
+    let best = [];
+    for (const group of groups.values()) if (group.length > best.length) best = group;
+    return best.length >= 2 ? best : [];
+  };
+  const isShown = (el) => {
+    if (el.hidden || el.getAttribute("aria-hidden") === "true") return false;
+    const style = getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden";
+  };
+  const isMarked = (el) =>
+    ["active", "present", "current"].some((name) => el.classList.contains(name)) ||
+    el.hasAttribute("aria-current");
+  const visibleArea = (el) => {
+    const box = el.getBoundingClientRect();
+    const width = Math.min(box.right, innerWidth) - Math.max(box.left, 0);
+    const height = Math.min(box.bottom, innerHeight) - Math.max(box.top, 0);
+    return width > 0 && height > 0 ? width * height : 0;
+  };
+  // -1 when none: the marked block, else the one covering most of the view.
+  const activeBlock = (blocks) => {
+    const marked = blocks.findIndex((el) => isShown(el) && isMarked(el));
+    if (marked !== -1) return marked;
+    let best = -1;
+    let bestArea = 0;
+    blocks.forEach((el, index) => {
+      const area = visibleArea(el);
+      if (area > bestArea) [best, bestArea] = [index, area];
+    });
+    return best;
+  };
+  const blockSlide = () => {
+    const blocks = slideBlocks();
+    const index = activeBlock(blocks);
+    if (index === -1) return null;
+    return { key: "slide-" + (index + 1), index, count: blocks.length };
+  };
+
+  // Once the address has changed, the deck routes its slides: blocks no longer count.
+  const loadKey = urlKey();
+  let addressMoved = false;
+  const addressSlide = () => {
+    const key = urlKey();
+    if (key !== loadKey) addressMoved = true;
+    return addressMoved ? { key } : null;
+  };
   const currentSlide = () =>
-    attempt(revealSlide) || attempt(impressSlide) || { key: urlKey() };
+    attempt(revealSlide) ||
+    attempt(impressSlide) ||
+    attempt(addressSlide) ||
+    attempt(blockSlide) || { key: urlKey() };
 
   let lastReport = null;
   const reportSlide = () => {
@@ -152,6 +208,14 @@ export const NAV_SCRIPT = `(() => {
   document.addEventListener("impress:stepenter", checkSlide);
   document.addEventListener("keydown", recheckSoon);
   document.addEventListener("click", recheckSoon);
+  document.addEventListener("scroll", checkSlide, { capture: true, passive: true });
+  attempt(() =>
+    new MutationObserver(checkSlide).observe(document.body || document.documentElement, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class", "hidden", "aria-hidden", "aria-current", "style"],
+    }),
+  );
   window.addEventListener("load", () => {
     reportSlide();
     const reveal = window.Reveal;

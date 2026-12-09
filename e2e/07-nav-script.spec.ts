@@ -137,6 +137,74 @@ test.describe("slide reports", () => {
     await expect.poll(() => slideKeys(page)).toEqual(["", "#later"]);
   });
 
+  test("reports the active slide block", async ({ page }) => {
+    const move = `document.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight") return;
+      const slides = [...document.querySelectorAll(".slide")];
+      const at = slides.findIndex((s) => s.classList.contains("active"));
+      slides[at].classList.remove("active");
+      slides[at + 1].classList.add("active");
+    });`;
+    const style = `<style>.slide{height:100vh}.slide:not(.active){display:none}</style>`;
+    await openDeck(
+      page,
+      `${style}<div class="slide active">1</div><div class="slide">2</div><div class="slide">3</div>`,
+      move,
+    );
+    await expect
+      .poll(() => slideMessages(page))
+      .toEqual([{ type: "dv:slide", key: "slide-1", index: 0, count: 3 }]);
+    await navigate(page, "next");
+    await expect
+      .poll(() => slideMessages(page))
+      .toContainEqual({ type: "dv:slide", key: "slide-2", index: 1, count: 3 });
+  });
+
+  const sections = (n: number) =>
+    Array.from(
+      { length: n },
+      (_, i) => `<section style="height:100vh">${i + 1}</section>`,
+    ).join("");
+
+  test("reports the slide block on screen in a scroll deck", async ({
+    page,
+  }) => {
+    const frame = await openDeck(page, sections(3));
+    await expect.poll(() => slideKeys(page)).toEqual(["slide-1"]);
+    await frame.evaluate(() => scrollTo(0, innerHeight));
+    await expect.poll(() => slideKeys(page)).toEqual(["slide-1", "slide-2"]);
+  });
+
+  test("ignores a page with one block", async ({ page }) => {
+    await openDeck(page, sections(1));
+    await navigate(page, "next");
+    await settle(page);
+    expect(await slideKeys(page)).toEqual([""]);
+  });
+
+  test("sends only the empty key for a canvas-only deck", async ({ page }) => {
+    const redraw = `document.addEventListener("keydown", () => {
+      const c = document.querySelector("canvas").getContext("2d");
+      c.fillStyle = "#" + Math.floor(Math.random() * 999);
+      c.fillRect(0, 0, 100, 100);
+    });`;
+    await openDeck(page, '<canvas width="600" height="400"></canvas>', redraw);
+    for (let i = 0; i < 3; i++) await navigate(page, "next");
+    await settle(page);
+    expect(await slideKeys(page)).toEqual([""]);
+  });
+
+  test("sends one message per change on a long page", async ({ page }) => {
+    const frame = await openDeck(page, sections(50));
+    for (const n of [1, 2, 3]) {
+      await frame.evaluate((y) => scrollTo(0, y * innerHeight), n);
+      await expect.poll(() => slideKeys(page)).toContain(`slide-${n + 1}`);
+    }
+    const keys = await slideKeys(page);
+    expect(keys).toEqual([...new Set(keys)]);
+    expect(keys).toEqual(["slide-1", "slide-2", "slide-3", "slide-4"]);
+  });
+
   test("does not repeat an unchanged slide", async ({ page }) => {
     await openDeck(page, "<p>deck</p>");
     await navigate(page, "next");
