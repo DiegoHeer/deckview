@@ -94,9 +94,17 @@ describe("loadPublicView", () => {
       kind: "gate",
       title: "Pitch",
       ownerName: "Olga",
-      ask: { email: true, password: false },
+      ask: { email: true, password: false, verify: false },
     });
     expect(load({ gate: signGate(row(), secret, null) }).kind).toBe("view");
+  });
+
+  it("asks for a verified email when the link verifies it", () => {
+    setLinkOptions(db, linkId, { requireEmail: true, verifyEmail: true });
+    expect(load()).toMatchObject({
+      kind: "gate",
+      ask: { email: true, password: false, verify: true },
+    });
   });
 
   it("asks for only a password on a password-only link", () => {

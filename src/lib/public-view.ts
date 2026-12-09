@@ -8,6 +8,8 @@ import { getDeck } from "@/db/decks";
 import { findLinkByName, isLinkActive } from "@/db/links";
 import { gatePassed, isGated } from "./link-gate";
 
+export type GateAsk = { email: boolean; password: boolean; verify: boolean };
+
 export type PublicPage =
   | { kind: "missing" }
   | { kind: "inactive"; reason: "revoked" | "expired" }
@@ -15,7 +17,7 @@ export type PublicPage =
       kind: "gate";
       title: string;
       ownerName: string | null;
-      ask: { email: boolean; password: boolean };
+      ask: GateAsk;
     }
   | { kind: "view"; linkId: string; gated: boolean; data: ViewerData };
 
@@ -40,8 +42,9 @@ export function loadPublicView(
   const gated = isGated(link);
   if (gated && !gatePassed(opts.gate, link, secret)) {
     const ask = {
-      email: link.requireEmail,
+      email: link.requireEmail || link.verifyEmail,
       password: link.passwordHash !== null,
+      verify: link.verifyEmail,
     };
     return { kind: "gate", title: deck.title, ownerName: owner, ask };
   }
