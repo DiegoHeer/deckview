@@ -21,6 +21,10 @@ describe("isPublicPath", () => {
     "/api/remote/abc/code",
     "/api/remote/abc/end",
     "/s/name/remote",
+    "/api/remote/abc/phone",
+    "/api/remote/abc/nav",
+    "/api/remote/claim",
+    "/remote/abc",
   ])("lets %s through without a session", (path) => {
     expect(isPublicPath(path)).toBe(true);
   });
@@ -33,10 +37,9 @@ describe("isPublicPath", () => {
     "/sign-in-x",
     "/api/decks",
     "/api/remote/rooms",
-    "/api/remote/abc/phone",
-    "/api/remote/abc/nav",
     "/api/remote/abc/screen/x",
-    "/remote/abc",
+    "/api/remote/claim/x",
+    "/remotes",
   ])("needs a session for %s", (path) => {
     expect(isPublicPath(path)).toBe(false);
   });

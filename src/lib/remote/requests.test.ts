@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  parseClaimBody,
   parseKeyBody,
   parseNavBody,
   parseRoomBody,
@@ -9,6 +10,17 @@ import {
 const slide = { version: 2, index: 3, count: 12, key: "3" };
 
 describe("remote request bodies", () => {
+  it("parses a claim with and without a phone key", () => {
+    expect(parseClaimBody({ code: "c" })).toEqual({ code: "c", key: null });
+    expect(parseClaimBody({ code: "c", key: "k" })).toEqual({
+      code: "c",
+      key: "k",
+    });
+    expect(parseClaimBody({ code: "c", key: 5 })).toBeNull();
+    expect(parseClaimBody({ code: "c", key: "" })).toBeNull();
+    expect(parseClaimBody({})).toBeNull();
+  });
+
   it("parses each body", () => {
     expect(parseKeyBody({ key: "k" })).toEqual({ key: "k" });
     expect(parseNavBody({ key: "k", dir: "prev" })).toEqual({
