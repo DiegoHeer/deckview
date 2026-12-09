@@ -136,6 +136,12 @@ device (`notifyLinkOpened` in `src/lib/mail/`; at most one email per link every 
   and transitions are not shown. Slides keep their own shape: a 4:3 slide or a portrait
   page gets a box of that shape. A version uploaded before slides were supported shows
   a download button; upload it again to see the slides.
+- Phone as remote: press the phone button (or `R`) in the viewer bar, on a public link page
+  too, and scan the QR code with a phone that is signed in to DeckView and may see the deck.
+  The phone gets big Back and Next buttons. "Remote on" in the bar pairs another phone or
+  ends the remote. Rooms live in memory: a restart or a reload of the screen ends the remote.
+  The remote uses server-sent events under `/api/remote/`; a reverse proxy must not buffer
+  them (nginx: `proxy_buffering off` for that path).
 
 ## Licence
 

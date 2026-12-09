@@ -4,6 +4,7 @@ import {
   attachScreen,
   claimPairCode,
   createRoom,
+  dropPairCodes,
   endRoom,
   newPairCode,
   phoneDeck,
@@ -100,6 +101,15 @@ describe("remote hub", () => {
     expect(claimPairCode(code ?? "", "u2", () => true, T)).not.toBeNull();
     expect(oldPhone.events).toContainEqual({ type: "ended" });
     expect(sendNav(p.roomId, p.phoneKey, "u1", "next")).toBe(false);
+  });
+
+  it("drops an unused code when the screen closes its dialog", () => {
+    const p = paired("u1");
+    const code = newPairCode(p.roomId, p.screenKey, T) ?? "";
+    expect(dropPairCodes(p.roomId, p.phoneKey)).toBe(false);
+    expect(dropPairCodes(p.roomId, p.screenKey)).toBe(true);
+    expect(claimPairCode(code, "u2", () => true, T)).toBeNull();
+    expect(sendNav(p.roomId, p.phoneKey, "u1", "next")).toBe(true);
   });
 
   it("forwards nav to the screen", () => {

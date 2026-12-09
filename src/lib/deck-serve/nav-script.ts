@@ -99,6 +99,7 @@ export const NAV_SCRIPT = `(() => {
     if (!event.isTrusted || isEditable(event.target)) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === "f" || event.key === "F") post({ type: "dv:key", key: "f" });
+    if (event.key === "r" || event.key === "R") post({ type: "dv:key", key: "r" });
     if (event.key === "Escape") post({ type: "dv:key", key: "Escape" });
   });
 
