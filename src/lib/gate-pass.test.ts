@@ -5,12 +5,15 @@ import {
   createLink,
   findLinkByName,
   renameLink,
+  revokeLink,
   setLinkOptions,
   setLinkPassword,
 } from "@/db/links";
 import { linkVisit, user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
+import { CODE_TTL_MS } from "./code-timing";
 import { type GateInput, passGate } from "./gate-pass";
+import { issueCode } from "./link-codes";
 import { readGate } from "./link-gate";
 import { hashPassword } from "./link-password";
 import {
@@ -134,6 +137,100 @@ describe("passGate with the email gate only", () => {
     if (!result.ok || !result.cookie) return fail();
     expect(readGate(result.cookie, row(), secret)).toEqual({
       email: "guest@customer.com",
+    });
+  });
+});
+
+describe("passGate with a verified email", () => {
+  beforeEach(() =>
+    setLinkOptions(db, linkId, { requireEmail: true, verifyEmail: true }),
+  );
+
+  function issueFor(email: string) {
+    const result = issueCode(db, secret, { linkId, email }, NOW);
+    if (!result.ok) return fail();
+    return result;
+  }
+
+  it("opens with the right code and signs the verified email", async () => {
+    const { code } = issueFor("anna@acme.com");
+    const result = await pass({ email: "Anna@Acme.com", code });
+    if (!result.ok || !result.cookie) return fail();
+    expect(readGate(result.cookie, row(), secret)).toEqual({
+      email: "anna@acme.com",
+    });
+  });
+
+  it("matches the code across email case and spaces", async () => {
+    const { code } = issueFor("anna@acme.com");
+    expect((await pass({ email: " ANNA@acme.com ", code })).ok).toBe(true);
+  });
+
+  it("says how many tries are left", async () => {
+    issueFor("a@x.com");
+    expect(await pass({ email: "a@x.com", code: "000000" })).toEqual({
+      ok: false,
+      error: "Wrong code. 4 tries left.",
+    });
+    for (let i = 0; i < 3; i++)
+      await pass({ email: "a@x.com", code: "000000" });
+    expect(await pass({ email: "a@x.com", code: "000000" })).toEqual({
+      ok: false,
+      error: "This code has expired. Send a new code.",
+    });
+  });
+
+  it("says one try is left in the singular", async () => {
+    issueFor("a@x.com");
+    for (let i = 0; i < 3; i++)
+      await pass({ email: "a@x.com", code: "000000" });
+    expect(await pass({ email: "a@x.com", code: "000000" })).toEqual({
+      ok: false,
+      error: "Wrong code. 1 try left.",
+    });
+  });
+
+  it("refuses an expired code", async () => {
+    const { code } = issueFor("a@x.com");
+    expect(
+      await pass({ email: "a@x.com", code }, client.ip, NOW + CODE_TTL_MS),
+    ).toEqual({ ok: false, error: "This code has expired. Send a new code." });
+  });
+
+  it("asks for the code when it is missing", async () => {
+    issueFor("a@x.com");
+    for (const code of [undefined, "", "   "]) {
+      expect(await pass({ email: "a@x.com", code })).toEqual({
+        ok: false,
+        error: "Enter the 6-digit code.",
+      });
+    }
+  });
+
+  it("checks the password before the code", async () => {
+    setLinkPassword(db, linkId, hashPassword("secret1"));
+    const { code } = issueFor("a@x.com");
+    expect(await pass({ email: "a@x.com", password: "nope11", code })).toEqual({
+      ok: false,
+      error: "Wrong password. Try again.",
+    });
+    expect(
+      (await pass({ email: "a@x.com", password: "secret1", code })).ok,
+    ).toBe(true);
+  });
+
+  it("no code needed once verify is off", async () => {
+    issueFor("a@x.com");
+    setLinkOptions(db, linkId, { verifyEmail: false });
+    expect((await pass({ email: "a@x.com" })).ok).toBe(true);
+  });
+
+  it("refuses a code for an inactive link", async () => {
+    const { code } = issueFor("a@x.com");
+    revokeLink(db, linkId, new Date(NOW - 1));
+    expect(await pass({ email: "a@x.com", code })).toEqual({
+      ok: false,
+      error: "This link is not active",
     });
   });
 });
