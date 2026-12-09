@@ -13,6 +13,9 @@ export function useViewerKeys(onAction: (action: ViewerKeyAction) => void) {
       if (target.closest('[role="menu"], dialog[open]')) return;
       // Space on a focused button or link presses it; leave that alone.
       if (e.key === " " && target.closest("button, a")) return;
+      // Home and End scroll the comments list or move in a list box; leave them there.
+      const jumpKey = e.key === "Home" || e.key === "End";
+      if (jumpKey && target.closest('.cpanel, [role="listbox"]')) return;
       const inTabList = !!target.closest('[role="tablist"]');
       const action = viewerKeyAction(e.key, target.tagName, inTabList);
       if (!action) return;

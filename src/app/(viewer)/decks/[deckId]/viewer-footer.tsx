@@ -22,9 +22,10 @@ export function ViewerFooter({
 }) {
   const count = slide?.count;
   const index = slide?.index ?? 0;
-  const atFirst = bounded && index === 0;
-  const atLast = bounded && count !== undefined && index >= count - 1;
+  // First/Last also hide on a site deck that reports its index; the arrows only stop on a PDF.
   const ends = slideEnds(slide);
+  const atFirst = bounded && ends.atFirst;
+  const atLast = bounded && ends.atLast;
 
   return (
     <footer className="vfoot">
