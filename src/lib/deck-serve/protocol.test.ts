@@ -6,6 +6,7 @@ describe("isDeckMessage", () => {
     for (const message of [
       { type: "dv:slide", key: "#2" },
       { type: "dv:slide", key: "", index: 0, count: 12 },
+      { type: "dv:slide", key: "#2", notes: "Hi" },
       { type: "dv:key", key: "f" },
       { type: "dv:key", key: "Escape" },
       { type: "dv:key", key: "r" },
@@ -21,6 +22,8 @@ describe("isDeckMessage", () => {
       { type: "dv:slide" },
       { type: "dv:slide", key: "#1", count: -1 },
       { type: "dv:slide", key: "#1", index: 1.5 },
+      { type: "dv:slide", key: "#1", notes: 5 },
+      { type: "dv:slide", key: "#1", notes: "x".repeat(5001) },
       { type: "dv:key", key: "a" },
       { type: "dv:nav", dir: "next" },
       { type: "dv:capture", blob: new Blob(["x"]) },

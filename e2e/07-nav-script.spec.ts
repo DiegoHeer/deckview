@@ -77,6 +77,21 @@ test("dv:nav drives reveal.js through its API", async ({ page }) => {
   expect(await deckLogOf(frame)).toEqual([]);
 });
 
+test("dv:slide carries reveal.js notes as plain text", async ({ page }) => {
+  const reveal = `window.Reveal = { next() {}, prev() {}, on() {},
+    getSlideNotes() { return "<p>One</p><p>Two<br>Three</p>"; } };`;
+  await openDeck(page, "<p>deck</p>", reveal);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        (window as unknown as TestWindow).messages
+          .filter((m) => m.type === "dv:slide")
+          .map((m) => (m as { notes?: string }).notes),
+      ),
+    )
+    .toContain("One\nTwo\nThree");
+});
+
 test("typing f in a form field does not ask for full screen", async ({
   page,
 }) => {

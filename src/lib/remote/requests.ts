@@ -1,6 +1,6 @@
+import { MAX_NOTES } from "@/lib/deck-serve/protocol";
 import type { NavDir, SlideState } from "./hub";
 
-export const MAX_NOTES = 5_000;
 const MAX_TEXT = 200;
 const MAX_SLIDE_KEY = 1_000;
 

@@ -36,7 +36,10 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
   const router = useRouter();
   const menu = usePopupMenu();
   const fs = useFullscreen(root);
-  const [slide, setSlide] = useState<SlideInfo | null>(null);
+  // The last dv:slide from a site deck, with its reveal.js notes if any.
+  const [slide, setSlide] = useState<(SlideInfo & { notes?: string }) | null>(
+    null,
+  );
   const [page, setPage] = useState({ index: 0, count: 0 });
   const { download, versions, publicBy } = data.links;
 
@@ -97,7 +100,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
     deckId: data.deckId,
     version: data.shown,
     slide: shownSlide,
-    notes: null,
+    notes: paged ? null : (slide?.notes ?? null),
     onNav: nav,
   });
 

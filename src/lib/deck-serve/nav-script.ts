@@ -71,6 +71,13 @@ export const NAV_SCRIPT = `(() => {
     if (data && data.type === "dv:capture") answerCapture();
   });
 
+  // reveal.js gives notes as HTML; the phone shows plain text only.
+  const notesText = (html) => {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("br").forEach((br) => br.replaceWith("\\n"));
+    doc.querySelectorAll("p, li, div, h1, h2, h3, h4, h5, h6").forEach((el) => el.append("\\n"));
+    return (doc.body.textContent || "").replace(/\\n{3,}/g, "\\n\\n").trim().slice(0, 5000);
+  };
   const reportSlide = () => {
     const message = { type: "dv:slide", key: location.hash };
     const reveal = window.Reveal;
@@ -78,6 +85,13 @@ export const NAV_SCRIPT = `(() => {
       try {
         message.count = reveal.getTotalSlides();
         message.index = reveal.getSlidePastCount();
+      } catch (_) {}
+    }
+    if (reveal && typeof reveal.getSlideNotes === "function") {
+      try {
+        const html = reveal.getSlideNotes();
+        const text = typeof html === "string" && html ? notesText(html) : "";
+        if (text) message.notes = text;
       } catch (_) {}
     }
     post(message);
