@@ -114,6 +114,23 @@ test("options save", async () => {
   await expect(dialog.getByLabel("Expiry date")).toHaveValue(day);
 });
 
+test("verify-email sub-switch needs email setup", async () => {
+  const dialog = await openLinkTab(TITLE);
+  const setOption = async (name: RegExp, on: boolean) => {
+    const option = dialog.getByRole("switch", { name });
+    await option.click();
+    await expect(toast()).toHaveText("Link updated");
+    await expect(option).toHaveAttribute("aria-checked", String(on));
+  };
+  const verify = dialog.getByRole("switch", { name: /Verify the email/ });
+  await expect(verify).toBeHidden();
+  await setOption(/Ask for email/, true);
+  await expect(verify).toBeVisible();
+  await expect(verify).toBeDisabled();
+  await expect(dialog.getByText("Needs email setup")).toBeVisible();
+  await setOption(/Ask for email/, false);
+});
+
 test("revoke", async () => {
   const dialog = await openLinkTab(TITLE);
   await dialog.getByRole("button", { name: "Revoke link" }).click();
