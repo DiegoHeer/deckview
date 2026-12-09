@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { formatElapsed, slideLabel } from "./remote-view";
+
+describe("slideLabel", () => {
+  it("shows the number and the total", () => {
+    expect(slideLabel({ index: 3, count: 12 })).toEqual({
+      number: "4",
+      total: "/ 12",
+      progress: 4 / 12,
+    });
+  });
+
+  it("shows only the number when the total is unknown", () => {
+    expect(slideLabel({ index: 3 })).toEqual({
+      number: "Slide 4",
+      total: null,
+      progress: null,
+    });
+    expect(slideLabel({ index: 0, count: 0 })).toEqual({
+      number: "Slide 1",
+      total: null,
+      progress: null,
+    });
+  });
+
+  it("shows nothing when the slide is unknown", () => {
+    expect(slideLabel({})).toBeNull();
+    expect(slideLabel(null)).toBeNull();
+  });
+});
+
+describe("formatElapsed", () => {
+  it("counts minutes and seconds", () => {
+    expect(formatElapsed(0)).toBe("0:00");
+    expect(formatElapsed(65_000)).toBe("1:05");
+  });
+
+  it("adds hours after an hour", () => {
+    expect(formatElapsed(3_725_000)).toBe("1:02:05");
+  });
+
+  it("never goes below zero", () => {
+    expect(formatElapsed(-5)).toBe("0:00");
+  });
+});
