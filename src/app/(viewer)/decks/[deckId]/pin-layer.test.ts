@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPinTouch, spotFromClick } from "./pin-layer";
+import { isPinTouch, pinClass, spotFromClick } from "./pin-layer";
 
 describe("isPinTouch", () => {
   const inside = (selectors: string[]) =>
@@ -34,5 +34,21 @@ describe("spotFromClick", () => {
   it("rounds to four decimals", () => {
     expect(spotFromClick(rect, 101, 51).x).toBe(0.0025);
     expect(spotFromClick({ ...rect, width: 3 }, 101, 150).x).toBe(0.3333);
+  });
+});
+
+describe("pinClass", () => {
+  const thread = { id: "t1", guest: false, resolved: false, y: 0.5 };
+
+  it("hangs a pin near the top edge below its spot", () => {
+    expect(pinClass({ ...thread, y: 0 }, null)).toBe("pin low");
+    expect(pinClass({ ...thread, y: 0.19 }, null)).toBe("pin low");
+    expect(pinClass({ ...thread, y: 0.2 }, null)).toBe("pin");
+  });
+
+  it("marks guest, resolved and active pins", () => {
+    expect(pinClass({ ...thread, guest: true, resolved: true }, "t1")).toBe(
+      "pin guest resolved on",
+    );
   });
 });

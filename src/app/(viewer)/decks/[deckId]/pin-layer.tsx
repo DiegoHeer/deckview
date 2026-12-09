@@ -23,6 +23,8 @@ export function spotFromClick(
 }
 
 const PIN_TARGET = ".pin, .pins.placing";
+// A pin is drawn above its spot; near the top edge it would leave the slide, so it hangs below.
+const LOW_EDGE = 0.2;
 
 // Touches on a pin, or anywhere while placing, belong to the pin layer, not the slide.
 export function isPinTouch(target: EventTarget | null): boolean {
@@ -77,7 +79,7 @@ export function PinLayer({
       ))}
       {draft && (
         <span
-          className="pin on draft"
+          className={draft.y < LOW_EDGE ? "pin on draft low" : "pin on draft"}
           style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%` }}
           aria-hidden="true"
         >
@@ -88,8 +90,12 @@ export function PinLayer({
   );
 }
 
-function pinClass(thread: ThreadView, active: string | null) {
+export function pinClass(
+  thread: Pick<ThreadView, "id" | "guest" | "resolved" | "y">,
+  active: string | null,
+) {
   const classes = ["pin"];
+  if (thread.y < LOW_EDGE) classes.push("low");
   if (thread.guest) classes.push("guest");
   if (thread.resolved) classes.push("resolved");
   if (thread.id === active) classes.push("on");
