@@ -148,6 +148,11 @@ A new comment or reply emails the deck owner and the other people in that thread
   The remote uses server-sent events under `/api/remote/`; a reverse proxy must not buffer
   them (nginx: `proxy_buffering off` for that path).
 
+## Contributing
+
+Found a bug or have an idea? See [CONTRIBUTING.md](CONTRIBUTING.md). Report security
+problems in private, as [SECURITY.md](SECURITY.md) explains.
+
 ## Licence
 
 [AGPL-3.0-or-later](LICENSE). If you run a changed version as a service for others, you must
