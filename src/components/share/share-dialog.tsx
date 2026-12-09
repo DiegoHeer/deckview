@@ -25,7 +25,9 @@ import { normaliseEmail } from "@/lib/email";
 import { nextIndex } from "@/lib/roving";
 import type { ShareView } from "@/lib/share-change";
 import { listHint, searchHint } from "@/lib/share-hints";
+import { CopyLabel } from "./copy-label";
 import { PublicLinkPanel } from "./public-link-panel";
+import { useCopy } from "./use-copy";
 
 const MAX_OPTIONS = 6;
 
@@ -363,23 +365,17 @@ function AccessSelect({
 }
 
 function SignInLinkLine({ url }: { url: string }) {
-  const notify = useNotify();
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      notify("Sign-in link copied");
-    } catch {
-      // No clipboard API over plain http: let the owner copy it by hand.
-      prompt("Copy this sign-in link:", url);
-    }
-  }
+  const { copied, copy } = useCopy("Copy this sign-in link:");
 
   return (
     <p className="flex items-center justify-between gap-2 rounded-md bg-sf2 px-3 py-2 text-[13px]">
       Send them the sign-in link.
-      <button type="button" className="btn btn-secondary" onClick={copy}>
-        Copy sign-in link
+      <button
+        type="button"
+        className="btn btn-secondary"
+        onClick={() => copy(url)}
+      >
+        <CopyLabel copied={copied}>Copy sign-in link</CopyLabel>
       </button>
     </p>
   );
