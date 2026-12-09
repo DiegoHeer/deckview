@@ -110,7 +110,7 @@ test("the admin invites someone once", async ({ page }) => {
   await email.fill("Invitee@Example.com");
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText(
-    `Invite sent to ${INVITEE}`,
+    `Invited ${INVITEE}. Send them the sign-in link.`,
   );
   await expect(userRow(page, INVITEE)).toContainText("Invited");
 

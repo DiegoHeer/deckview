@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { userErrorMessage } from "./user-messages";
+import { inviteMessage, userErrorMessage } from "./user-messages";
+
+describe("inviteMessage", () => {
+  it("says the invite was emailed", () => {
+    expect(inviteMessage("ann@example.com", true)).toBe(
+      "Invite emailed to ann@example.com",
+    );
+  });
+
+  it("asks the admin to send the link when no email went out", () => {
+    expect(inviteMessage("ann@example.com", false)).toBe(
+      "Invited ann@example.com. Send them the sign-in link.",
+    );
+  });
+});
 
 describe("userErrorMessage", () => {
   it.each([
