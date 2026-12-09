@@ -50,6 +50,7 @@ export type WorkspaceDeck = {
   shareCount: number;
   isPublic: boolean;
   thumbStamp: number | null;
+  openComments: number;
   newViews: number;
 };
 
@@ -266,6 +267,7 @@ const latestNumber = sql<number>`(select max(v.number) from deck_version v where
 const latestThumbStamp = sql<
   number | null
 >`(select v.thumb_stamp from deck_version v where v.deck_id = "deck"."id" order by v.number desc limit 1)`;
+const openComments = sql<number>`(select count(*) from comment c join deck_version v on v.id = c.version_id where c.deck_id = "deck"."id" and c.parent_id is null and c.deleted_at is null and c.resolved_at is null and v.number = (select max(v2.number) from deck_version v2 where v2.deck_id = "deck"."id"))`;
 const shareTotal = sql<number>`(select count(*) from deck_share s where s.deck_id = "deck"."id")`;
 const hasActiveLink =
   sql<boolean>`exists (select 1 from public_link l where l.deck_id = "deck"."id" and l.revoked_at is null and (l.expires_at is null or l.expires_at > (unixepoch('subsec') * 1000)))`.mapWith(
@@ -284,6 +286,7 @@ const workspaceFields = {
   updatedAt: deck.updatedAt,
   version: latestNumber,
   thumbStamp: latestThumbStamp,
+  openComments,
   shareCount: shareTotal,
   isPublic: hasActiveLink,
   ownerName: sql<

@@ -14,6 +14,7 @@ function deck(over: Partial<WorkspaceDeck>): WorkspaceDeck {
     shareCount: 0,
     isPublic: false,
     thumbStamp: null,
+    openComments: 0,
     newViews: 0,
     ...over,
   };
