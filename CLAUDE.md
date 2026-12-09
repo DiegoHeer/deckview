@@ -26,8 +26,11 @@ src/app/(setup)/      admin-only setup steps without the app header (onboarding/
 src/app/api/auth/     Better Auth handler (OIDC callback: /api/auth/callback/oidc)
 src/app/api/health/   health endpoint, probed by CI and the homelab
 src/app/api/decks/    upload routes: new deck, new version (multipart field "file")
+src/lib/formats/      deck kinds (registry.ts), what each kind builds (prepare.ts), and
+                      picture helpers shared with the browser (pictures.ts)
 src/lib/upload/       limits, file kinds, zip reader, version storage, upload handler;
-                      client.ts is the browser side (file check, XHR with progress)
+                      client.ts is the browser side (file check, XHR with progress);
+                      picture-batch.ts zips pictures picked together into one photo deck
 src/lib/thumbnail/    slide-1 picture: pdf.js capture, file paths, image checks, route helpers
 src/components/upload/  upload provider (button, drop overlay, progress), one per (app) layout
 src/proxy.ts          Next 16 proxy: 503 while unconfigured, cookie check, public paths
@@ -121,6 +124,8 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
 24. The app never talks to SMTP: it only writes `email_outbox` rows (`src/lib/mail/`). Mail
     code lives in `src/lib/mail/`, not `src/lib/email/`: `@/lib/email` is the email-address
     helper. Enqueue functions never throw.
+25. Photo decks are served only as `slides/NNNN.<ext>` from `/d/<token>/`; the ending comes
+    from the bytes, never from the upload name.
 
 ## Conventions
 
