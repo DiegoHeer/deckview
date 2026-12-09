@@ -16,7 +16,6 @@ type Area = Mark & { w: number; h: number };
 
 const PIN_TARGET = ".pin, .carea, .pins.placing";
 const SLIDE_CENTRE: Mark = { x: 0.5, y: 0.5, w: null, h: null };
-const GUEST_COLOUR = "#b45309";
 // A pin is drawn above its spot; near the top edge it would leave the slide, so it hangs below.
 const LOW_EDGE = 0.2;
 
@@ -62,8 +61,8 @@ const pointStyle = (mark: Mark): CSSProperties => ({
   top: percent(mark.y),
 });
 
-function colourStyle(thread: Pick<ThreadView, "guest">): CSSProperties {
-  return { "--pc": thread.guest ? GUEST_COLOUR : "var(--ac)" } as CSSProperties;
+export function colourStyle(thread: Pick<ThreadView, "colour">): CSSProperties {
+  return { "--pc": thread.colour } as CSSProperties;
 }
 
 export function PinLayer({
@@ -245,12 +244,11 @@ function areaClass(
 }
 
 export function pinClass(
-  thread: Pick<ThreadView, "id" | "guest" | "resolved" | "y">,
+  thread: Pick<ThreadView, "id" | "resolved" | "y">,
   active: string | null,
 ) {
   const classes = ["pin"];
   if (thread.y < LOW_EDGE) classes.push("low");
-  if (thread.guest) classes.push("guest");
   if (thread.resolved) classes.push("resolved");
   if (thread.id === active) classes.push("on");
   return classes.join(" ");

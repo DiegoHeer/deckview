@@ -30,6 +30,11 @@ const panel = () => page.getByRole("complementary", { name: "Comments" });
 const pins = () => page.locator(".pin");
 const showResolved = () => page.getByRole("switch", { name: "Show resolved" });
 
+const deckCard = (id: string) =>
+  page.locator("article", { has: page.locator(`a[href="/decks/${id}"]`) });
+const openCommentsBadge = (id: string) =>
+  deckCard(id).getByRole("img", { name: /open comments?$/ });
+
 async function openPanel() {
   await page.locator("body").press("c");
   await expect(panel()).toBeVisible();
@@ -84,8 +89,21 @@ test("a comment on a pdf deck gets a pin, a reply, and can be resolved", async (
   await panel().getByRole("button", { name: "Reply", exact: true }).click();
   await expect(panel().getByText("Agreed")).toBeVisible();
 
+  await page.goto("/");
+  await expect(openCommentsBadge(id)).toHaveAccessibleName("1 open comment");
+
+  await page.goto(`/decks/${id}`);
+  await expect(page.locator(".stage canvas")).toBeVisible();
+  await openPanel();
   await panel().getByRole("button", { name: "Resolve" }).click();
   await expect(pins()).toHaveCount(0);
+
+  await page.goto("/");
+  await expect(deckCard(id)).toBeVisible();
+  await expect(openCommentsBadge(id)).toHaveCount(0);
+  await page.goto(`/decks/${id}`);
+  await expect(page.locator(".stage canvas")).toBeVisible();
+  await openPanel();
 
   await showResolved().click();
   await expect(pins()).toHaveCount(1);

@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
+import { colourFor } from "@/lib/comments/colours";
 import type { CommentActor, GuestActor } from "@/lib/comments/rules";
 import type { Db } from "./client";
 import {
@@ -359,6 +360,25 @@ describe("countGuestNotesSince", () => {
     });
     insertThread(db, verified("b1"), deckId, v1, spot, "A");
     expect(countGuestNotesSince(db, verified("b2"), at(0))).toBe(1);
+  });
+});
+
+describe("note colours", () => {
+  it("gives each author's notes a palette colour, so a thread can mix them", () => {
+    const jan = guest("Jan@x.com", "b1");
+    const thread = insertThread(db, jan, deckId, v1, spot, "A");
+    insertReply(db, me(), deckId, thread.id, "B");
+    const [view] = listThreads(db, me(), deckId, v1);
+    expect(view.colour).toBe(colourFor("e:jan@x.com"));
+    expect(view.replies[0].colour).toBe(colourFor("u:me"));
+  });
+
+  it("colours a former member's notes by their thread", () => {
+    const thread = insertThread(db, sam(), deckId, v1, spot, "A");
+    insertReply(db, me(), deckId, thread.id, "B");
+    db.delete(user).where(eq(user.id, "sam")).run();
+    const [view] = listThreads(db, me(), deckId, v1);
+    expect(view.colour).toBe(colourFor(`n:${thread.id}`));
   });
 });
 

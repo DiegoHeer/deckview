@@ -50,6 +50,7 @@ export type WorkspaceDeck = {
   shareCount: number;
   isPublic: boolean;
   thumbStamp: number | null;
+  openComments: number;
   newViews: number;
 };
 
@@ -266,6 +267,9 @@ const latestNumber = sql<number>`(select max(v.number) from deck_version v where
 const latestThumbStamp = sql<
   number | null
 >`(select v.thumb_stamp from deck_version v where v.deck_id = "deck"."id" order by v.number desc limit 1)`;
+// Open threads on the latest version, as the comments panel lists them: a deleted
+// first note still counts while a live reply hangs under it.
+const openComments = sql<number>`(select count(*) from comment c where c.deck_id = "deck"."id" and c.version_id = (select v.id from deck_version v where v.deck_id = "deck"."id" order by v.number desc limit 1) and c.parent_id is null and c.resolved_at is null and (c.deleted_at is null or exists (select 1 from comment r where r.parent_id = c.id and r.deleted_at is null)))`;
 const shareTotal = sql<number>`(select count(*) from deck_share s where s.deck_id = "deck"."id")`;
 const hasActiveLink =
   sql<boolean>`exists (select 1 from public_link l where l.deck_id = "deck"."id" and l.revoked_at is null and (l.expires_at is null or l.expires_at > (unixepoch('subsec') * 1000)))`.mapWith(
@@ -284,6 +288,7 @@ const workspaceFields = {
   updatedAt: deck.updatedAt,
   version: latestNumber,
   thumbStamp: latestThumbStamp,
+  openComments,
   shareCount: shareTotal,
   isPublic: hasActiveLink,
   ownerName: sql<

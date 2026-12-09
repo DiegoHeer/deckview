@@ -11,6 +11,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
+import { colourFor, personKey } from "@/lib/comments/colours";
 import {
   type CommentActor,
   canDeleteNote,
@@ -47,6 +48,7 @@ export type NoteView = {
   id: string;
   authorName: string;
   guest: boolean;
+  colour: string;
   verified: boolean;
   body: string | null;
   createdAt: number;
@@ -306,6 +308,7 @@ function noteView(actor: CommentActor, row: Row): NoteView {
     id: row.id,
     authorName: row.userName ?? row.authorEmail ?? FORMER_MEMBER,
     guest: row.authorUserId === null && row.authorEmail !== null,
+    colour: colourFor(personKey(row)),
     verified: row.authorVerified,
     body: row.deletedAt === null ? row.body : null,
     createdAt: row.createdAt.getTime(),

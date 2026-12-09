@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { markSeen } from "./analytics";
 import type { Db } from "./client";
@@ -27,7 +27,14 @@ import {
   revokeLink,
   setLinkOptions,
 } from "./links";
-import { type DeckVersion, deckShare, linkVisit, user } from "./schema";
+import {
+  comment,
+  type DeckVersion,
+  deckShare,
+  deckVersion,
+  linkVisit,
+  user,
+} from "./schema";
 import { createTestDb } from "./test-db";
 import { startVisit } from "./visits";
 
@@ -518,5 +525,65 @@ describe("listWorkspace newViews", () => {
     share(pitch.id, "viewer", "view");
     visitAt(pitch.id, 0);
     expect(sharedNew("viewer")).toBe(0);
+  });
+});
+
+describe("listWorkspace openComments", () => {
+  function note(
+    deckId: string,
+    version: number,
+    values: Partial<typeof comment.$inferInsert> = {},
+  ) {
+    const versionId = db
+      .select({ id: deckVersion.id })
+      .from(deckVersion)
+      .where(
+        and(eq(deckVersion.deckId, deckId), eq(deckVersion.number, version)),
+      )
+      .get()?.id as string;
+    return db
+      .insert(comment)
+      .values({
+        deckId,
+        versionId,
+        slideKey: "0",
+        authorUserId: "owner",
+        body: "hi",
+        ...values,
+      })
+      .returning()
+      .get().id;
+  }
+
+  it("counts open threads on the latest version only", () => {
+    addUser("viewer");
+    const { id } = newDeck("owner");
+    note(id, 1);
+    addVersion(db, id, "owner", file("sha-2"));
+    const open = note(id, 2);
+    note(id, 2);
+    note(id, 2, { parentId: open });
+    note(id, 2, { resolvedAt: new Date() });
+    note(id, 2, { deletedAt: new Date() });
+    share(id, "viewer", "view");
+
+    expect(listWorkspace(db, "owner").mine[0].openComments).toBe(2);
+    expect(listWorkspace(db, "viewer").sharedWithMe[0].openComments).toBe(2);
+  });
+
+  it("counts a deleted first note while a live reply keeps it open", () => {
+    const { id } = newDeck("owner");
+    const kept = note(id, 1, { deletedAt: new Date() });
+    note(id, 1, { parentId: kept });
+    const gone = note(id, 1, { deletedAt: new Date() });
+    note(id, 1, { parentId: gone, deletedAt: new Date() });
+
+    expect(listWorkspace(db, "owner").mine[0].openComments).toBe(1);
+  });
+
+  it("is 0 without comments", () => {
+    newDeck("owner");
+
+    expect(listWorkspace(db, "owner").mine[0].openComments).toBe(0);
   });
 });

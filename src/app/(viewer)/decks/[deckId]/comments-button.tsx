@@ -22,7 +22,6 @@ export function CommentsButton({
       onClick={onClick}
     >
       <Icon name="comment" />
-      <span className="hide-sm">Comments</span>
       {count !== null && count > 0 && <i>{count}</i>}
     </button>
   );

@@ -83,6 +83,16 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
         </Link>
       )}
       <div className="relative box-content grid aspect-video place-items-center border-b border-bd bg-sf2 font-mono text-sm tracking-widest text-mu">
+        {deck.openComments > 0 && (
+          <span
+            role="img"
+            className="chip pointer-events-none absolute bottom-2 left-2 z-[2] gap-1 bg-white text-black shadow-pop"
+            aria-label={`${deck.openComments} open ${deck.openComments === 1 ? "comment" : "comments"}`}
+          >
+            <Icon name="comment" size={13} />
+            {deck.openComments}
+          </span>
+        )}
         {!showPicture ? (
           kind
         ) : (

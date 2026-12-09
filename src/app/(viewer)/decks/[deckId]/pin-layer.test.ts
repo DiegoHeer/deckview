@@ -32,7 +32,7 @@ describe("areaStyle", () => {
 });
 
 describe("pinClass", () => {
-  const thread = { id: "t1", guest: false, resolved: false, y: 0.5 };
+  const thread = { id: "t1", resolved: false, y: 0.5 };
 
   it("hangs a pin near the top edge below its spot", () => {
     expect(pinClass({ ...thread, y: 0 }, null)).toBe("pin low");
@@ -45,9 +45,9 @@ describe("pinClass", () => {
     expect(pinClass(area, null)).toBe("pin low");
   });
 
-  it("marks guest, resolved and active pins", () => {
-    expect(pinClass({ ...thread, guest: true, resolved: true }, "t1")).toBe(
-      "pin guest resolved on",
+  it("marks resolved and active pins", () => {
+    expect(pinClass({ ...thread, resolved: true }, "t1")).toBe(
+      "pin resolved on",
     );
   });
 });
