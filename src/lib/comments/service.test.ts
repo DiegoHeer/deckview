@@ -26,7 +26,7 @@ const pdf = {
   sizeBytes: 1,
   sha256: "x",
 };
-const spot = { slideKey: "1", slideIndex: 0, x: 0.1, y: 0.2 };
+const spot = { slideKey: "1", slideIndex: 0, x: 0.1, y: 0.2, w: null, h: null };
 const me = (): CommentActor => ({
   kind: "user",
   userId: "me",
@@ -104,6 +104,28 @@ describe("applyCommentChange", () => {
       body: "Hi",
     });
     expect(result).toEqual({ ok: false, error: "Pick a spot on the slide." });
+  });
+
+  it("stores an area and returns it in the view", () => {
+    const area = { ...spot, w: 0.3, h: 0.2 };
+    applyCommentChange(db, me(), deckId, 1, {
+      kind: "thread",
+      version: 1,
+      spot: area,
+      body: "Here",
+    });
+    const view = commentsView(db, me(), deckId, 1);
+    expect(view?.threads[0]).toMatchObject({ w: 0.3, h: 0.2 });
+  });
+
+  it("rejects a forged area", () => {
+    const result = applyCommentChange(db, me(), deckId, 1, {
+      kind: "thread",
+      version: 1,
+      spot: { ...spot, x: 0.8, w: 0.5, h: 0.2 },
+      body: "Hi",
+    });
+    expect(result).toEqual({ ok: false, error: COMMENT_ERRORS.invalid_spot });
   });
 
   it("accepts an empty slide key", () => {

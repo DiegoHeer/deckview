@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ThreadView } from "@/db/comments";
+import type { Mark } from "@/lib/comments/gesture";
 import {
   type Draft,
   draftAt,
   escapeStep,
   hasTypedText,
+  moveDraft,
 } from "@/lib/comments/ui-rules";
 import { threadsOnSlide } from "@/lib/comments/view-state";
 import type { useComments } from "./use-comments";
@@ -13,9 +15,8 @@ import type { SlideInfo } from "./viewer-footer";
 export type { Draft };
 
 type Comments = ReturnType<typeof useComments>;
-type Spot = { x: number; y: number };
 
-// The panel, pins and place mode of the viewer, on top of the comments data.
+// The panel, the comments on the slide and the draft of the viewer, on top of the comments data.
 export function useCommentUi({
   comments,
   slide,
@@ -34,19 +35,13 @@ export function useCommentUi({
   goToSlide: (index: number) => void;
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
-  const { setOpen, setPlacing, setActive } = comments;
+  const { setOpen, setActive } = comments;
   const showing = comments.enabled && comments.open && !fullscreen;
   const slideKey = slide?.key ?? null;
-  const canPlace = slide !== null && stageReady && comments.canWrite;
+  // The comment layer needs the slide on screen, which the stage reports once drawn.
+  const placing = showing && slide !== null && stageReady && comments.canWrite;
 
-  const cancel = useCallback(() => {
-    setDraft(null);
-    setPlacing(false);
-  }, [setPlacing]);
-
-  useEffect(() => {
-    if (!showing) setPlacing(false);
-  }, [showing, setPlacing]);
+  const cancel = useCallback(() => setDraft(null), []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new slide drops the draft made on the old one
   useEffect(() => setDraft(null), [slideKey]);
   useOpenedThread(comments, openComment, paged && slide !== null, goToSlide);
@@ -56,17 +51,10 @@ export function useCommentUi({
     if (!comments.canWrite) cancel();
   }, [comments.canWrite, cancel]);
 
-  // Place mode needs the pin layer, which the stage draws only once the slide is on screen.
-  useEffect(() => {
-    if (!canPlace) setPlacing(false);
-  }, [canPlace, setPlacing]);
-
   // The key handlers read this, so they stay the same functions and the viewer's
   // key and message listeners are not re-attached on every render.
   const state = {
     showing,
-    canPlace,
-    placing: comments.placing,
     draft,
     enabled: comments.enabled,
     open: comments.open,
@@ -75,22 +63,16 @@ export function useCommentUi({
   const latest = useRef(state);
   latest.current = state;
 
-  const startPlacing = useCallback(() => {
-    if (!latest.current.canPlace) return;
-    if (hasTypedText(latest.current.draft)) return focusDraft();
-    setDraft(null);
-    setPlacing(true);
-  }, [setPlacing]);
-
   const typeDraft = useCallback(
     (body: string) => setDraft((d) => d && { ...d, body }),
     [],
   );
 
-  const place = (spot: Spot) => {
+  // A new spot moves an open draft, so its text is kept.
+  const place = (mark: Mark) => {
     if (!slide) return;
-    setDraft(draftAt(slide, spot));
-    setPlacing(false);
+    setDraft((d) => (d ? moveDraft(d, slide, mark) : draftAt(slide, mark)));
+    focusDraft();
   };
 
   const select = (thread: ThreadView) => {
@@ -111,9 +93,10 @@ export function useCommentUi({
   const toggleKey = useCallback(() => {
     const { enabled, fullscreen, open } = latest.current;
     if (!enabled || fullscreen) return;
-    if (open) startPlacing();
-    else setOpen(true);
-  }, [startPlacing, setOpen]);
+    if (!open) setOpen(true);
+    else if (hasTypedText(latest.current.draft)) focusDraft();
+    else focusLayer();
+  }, [setOpen]);
 
   const pins =
     showing && comments.view
@@ -122,10 +105,9 @@ export function useCommentUi({
 
   return {
     showing,
-    canPlace,
+    placing,
     draft: draft?.slideKey === slideKey ? draft : null,
     pins,
-    startPlacing,
     cancel,
     close,
     place,
@@ -139,6 +121,10 @@ export function useCommentUi({
 
 function focusDraft() {
   document.querySelector<HTMLTextAreaElement>(".cdraft textarea")?.focus();
+}
+
+function focusLayer() {
+  document.querySelector<HTMLElement>(".pins.placing")?.focus();
 }
 
 // A ?comment= link opens the panel on its thread; paged decks also turn to its slide.

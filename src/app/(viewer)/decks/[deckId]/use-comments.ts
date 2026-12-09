@@ -103,7 +103,6 @@ export function useComments({ access, deckId, version, openComment }: Options) {
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [open, setOpen] = useState(openComment !== null);
-  const [placing, setPlacing] = useState(false);
   const [tab, setTab] = useState<Tab>(openComment ? "all" : "slide");
   const [showResolved, setShowResolved] = useState(false);
   const [active, setActive] = useState<string | null>(openComment);
@@ -118,7 +117,6 @@ export function useComments({ access, deckId, version, openComment }: Options) {
     if (shownVersion.current === version) return;
     shownVersion.current = version;
     setActive(null);
-    setPlacing(false);
   }, [version]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt re-runs the load on retry
@@ -179,8 +177,6 @@ export function useComments({ access, deckId, version, openComment }: Options) {
     busy,
     open,
     setOpen,
-    placing,
-    setPlacing,
     tab,
     setTab,
     showResolved,

@@ -1,23 +1,36 @@
-type Slide = { key: string; index?: number };
-type Spot = { x: number; y: number };
+import type { Mark } from "./gesture";
 
-export type Draft = Spot & {
+type Slide = { key: string; index?: number };
+
+export type Draft = Mark & {
   slideKey: string;
   slideIndex: number | null;
   body: string;
 };
 export type EscapeStep = "cancel" | "close" | "pass";
 
-export function draftAt(slide: Slide, spot: Spot): Draft {
+export function draftAt(slide: Slide, mark: Mark): Draft {
+  return moveDraft({ body: "" }, slide, mark);
+}
+
+export function moveDraft(
+  draft: Pick<Draft, "body">,
+  slide: Slide,
+  mark: Mark,
+): Draft {
+  const { x, y, w, h } = mark;
   return {
-    ...spot,
+    x,
+    y,
+    w,
+    h,
     slideKey: slide.key,
     slideIndex: slide.index ?? null,
-    body: "",
+    body: draft.body,
   };
 }
 
-// A draft with typed text is never replaced by a new place mode.
+// The C key goes to a draft with typed text instead of the comment layer.
 export function hasTypedText(draft: Draft | null): boolean {
   return draft !== null && draft.body.trim() !== "";
 }
@@ -30,12 +43,11 @@ export function isControlClick(target: EventTarget | null): boolean {
   return !!el?.closest?.(CONTROLS);
 }
 
-// Esc peels one layer: the place mode or draft, then the panel, then whatever the viewer does.
+// Esc peels one layer: the draft, then the panel, then whatever the viewer does.
 export function escapeStep(state: {
   showing: boolean;
-  placing: boolean;
   draft: Draft | null;
 }): EscapeStep {
   if (!state.showing) return "pass";
-  return state.placing || state.draft ? "cancel" : "close";
+  return state.draft ? "cancel" : "close";
 }

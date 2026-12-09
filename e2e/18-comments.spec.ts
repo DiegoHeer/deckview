@@ -35,11 +35,27 @@ async function openPanel() {
   await expect(panel()).toBeVisible();
 }
 
-async function addCommentInTheMiddle(text: string) {
-  await panel().getByRole("button", { name: "+ Add" }).click();
-  await page.locator(".pins.placing").click();
+const layer = () => page.locator(".pins.placing");
+
+async function post(text: string) {
   await panel().getByPlaceholder("Write a comment…").fill(text);
   await panel().getByRole("button", { name: "Post", exact: true }).click();
+}
+
+async function addCommentInTheMiddle(text: string) {
+  await layer().click();
+  await post(text);
+}
+
+async function dragOnLayer(dx: number, dy: number) {
+  const box = await layer().boundingBox();
+  if (!box) throw new Error("no comment layer");
+  const x = box.x + 40;
+  const y = box.y + box.height - dy - 40;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 5 });
+  await page.mouse.up();
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -100,4 +116,52 @@ test("an html deck takes a comment on its layer, and shows no pins with the pane
   await panel().getByRole("button", { name: "Close comments" }).click();
   await expect(panel()).toBeHidden();
   await expect(pins()).toHaveCount(0);
+});
+
+test("a click drops a pin and a drag draws an area, both in one gesture", async () => {
+  const id = await upload("Areas.pdf", slidesPdf, "application/pdf");
+  await page.goto(`/decks/${id}`);
+  await expect(page.locator(".stage canvas")).toBeVisible();
+  await openPanel();
+  await expect(panel().getByRole("button", { name: "+ Add" })).toHaveCount(0);
+  await expect(
+    panel().getByText("Click a spot or drag an area to comment.").first(),
+  ).toBeVisible();
+
+  await addCommentInTheMiddle("Pin note");
+  await expect(panel().locator(".cthread").getByText("Pin note")).toBeVisible();
+  await expect(pins()).toHaveCount(1);
+
+  await dragOnLayer(120, 60);
+  await expect(panel().getByPlaceholder("Write a comment…")).toBeVisible();
+  await post("Box note");
+  await expect(panel().locator(".cthread").getByText("Box note")).toBeVisible();
+  const area = page.locator(".carea");
+  await expect(area).toHaveCount(1);
+  await expect(area.locator(".pin")).toHaveCount(1);
+  const box = await area.boundingBox();
+  expect(Math.abs((box?.width ?? 0) - 120)).toBeLessThanOrEqual(3);
+  expect(Math.abs((box?.height ?? 0) - 60)).toBeLessThanOrEqual(3);
+
+  await page.getByRole("button", { name: "Comment 1" }).click();
+  await expect(panel().locator(".cthread.on")).toContainText("Pin note");
+  await area.click({ position: { x: 80, y: 40 } });
+  await expect(panel().locator(".cthread.on")).toContainText("Box note");
+
+  // A drag that starts inside an area draws a new area there.
+  const inside = { x: (box?.x ?? 0) + 60, y: (box?.y ?? 0) + 15 };
+  await page.mouse.move(inside.x, inside.y);
+  await page.mouse.down();
+  await page.mouse.move(inside.x + 40, inside.y + 30, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.locator(".carea.draft")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".carea.draft")).toHaveCount(0);
+
+  await layer().focus();
+  await page.keyboard.press("Enter");
+  await expect(panel().getByPlaceholder("Write a comment…")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel().getByPlaceholder("Write a comment…")).toBeHidden();
+  await expect(panel()).toBeVisible();
 });

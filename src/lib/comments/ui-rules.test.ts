@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { draftAt, escapeStep, hasTypedText, isControlClick } from "./ui-rules";
+import {
+  draftAt,
+  escapeStep,
+  hasTypedText,
+  isControlClick,
+  moveDraft,
+} from "./ui-rules";
 
 describe("isControlClick", () => {
   const inside = (selector: string) =>
@@ -19,7 +25,9 @@ describe("isControlClick", () => {
   });
 });
 
-const draft = { x: 0.2, y: 0.4, slideKey: "3", slideIndex: 3, body: "" };
+const pin = { x: 0.2, y: 0.4, w: null, h: null };
+const area = { x: 0.1, y: 0.3, w: 0.25, h: 0.2 };
+const draft = { ...pin, slideKey: "3", slideIndex: 3, body: "" };
 
 describe("hasTypedText", () => {
   it("is true only for a draft with non-blank text", () => {
@@ -32,34 +40,40 @@ describe("hasTypedText", () => {
 
 describe("draftAt", () => {
   it("starts the draft empty on the slide, with its key and index", () => {
-    expect(draftAt({ key: "3", index: 3 }, { x: 0.2, y: 0.4 })).toEqual(draft);
+    expect(draftAt({ key: "3", index: 3 }, pin)).toEqual(draft);
+  });
+
+  it("copies the size of an area", () => {
+    expect(draftAt({ key: "3", index: 3 }, area)).toMatchObject(area);
   });
 
   it("has no slide index for a deck that reports none", () => {
-    expect(draftAt({ key: "whole" }, { x: 0, y: 1 }).slideIndex).toBeNull();
+    expect(draftAt({ key: "whole" }, pin).slideIndex).toBeNull();
+  });
+});
+
+describe("moveDraft", () => {
+  it("keeps the typed text and takes the new mark and slide", () => {
+    const typed = { ...draft, body: "half typed" };
+    expect(moveDraft(typed, { key: "4", index: 4 }, area)).toEqual({
+      ...area,
+      slideKey: "4",
+      slideIndex: 4,
+      body: "half typed",
+    });
   });
 });
 
 describe("escapeStep", () => {
-  it("cancels the place mode first", () => {
-    expect(escapeStep({ showing: true, placing: true, draft: null })).toBe(
-      "cancel",
-    );
-  });
-
   it("cancels a draft before closing the panel", () => {
-    expect(escapeStep({ showing: true, placing: false, draft })).toBe("cancel");
+    expect(escapeStep({ showing: true, draft })).toBe("cancel");
   });
 
   it("closes the panel when nothing is pending", () => {
-    expect(escapeStep({ showing: true, placing: false, draft: null })).toBe(
-      "close",
-    );
+    expect(escapeStep({ showing: true, draft: null })).toBe("close");
   });
 
   it("passes Esc on when the panel is not on screen", () => {
-    expect(escapeStep({ showing: false, placing: false, draft: null })).toBe(
-      "pass",
-    );
+    expect(escapeStep({ showing: false, draft })).toBe("pass");
   });
 });

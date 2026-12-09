@@ -91,7 +91,6 @@ test("a guest passes the email gate and asks a question", async ({
   await openPanel(guest);
 
   const panel = panelOn(guest);
-  await panel.getByRole("button", { name: "+ Add" }).click();
   await guest.locator(".pins.placing").click();
   await expect(panel.getByText(`Commenting as ${GUEST}`)).toBeVisible();
   await panel.getByPlaceholder("Write a comment…").fill(QUESTION);

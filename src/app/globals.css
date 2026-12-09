@@ -524,6 +524,12 @@
   .pins.placing {
     pointer-events: auto;
     cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+  }
+  .pins.placing:focus-visible {
+    outline: 2px solid var(--ac);
+    outline-offset: -2px;
   }
   /* A circle with one pointed corner, turned so the tip sits on the spot. */
   .pin {
@@ -535,7 +541,7 @@
     padding: 0;
     border: 2px solid #fff;
     border-radius: 50% 50% 50% 0;
-    background: var(--ac);
+    background: var(--pc, var(--ac));
     color: #fff;
     font-size: 11px;
     font-weight: 600;
@@ -551,24 +557,52 @@
     --upright: -135deg;
     transform: translate(-50%, calc(-50% + 18.4px)) rotate(135deg);
   }
-  .pin.guest {
-    background: #b45309;
+  /* An area carries the same marker, its tip on the top-left corner. */
+  .carea {
+    position: absolute;
+    padding: 0;
+    border: 2px solid var(--pc, var(--ac));
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--pc, var(--ac)) 14%, transparent);
+    pointer-events: auto;
+    cursor: pointer;
   }
-  .pin.resolved {
+  .carea > .pin {
+    left: -2px;
+    top: -2px;
+  }
+  .pin.resolved,
+  .carea.resolved {
     opacity: 0.55;
   }
+  /* scale, not transform, so the pin keeps its turn. */
   .pin.on {
-    outline: 2px solid var(--ac);
-    outline-offset: 2px;
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--pc, var(--ac)) 30%, transparent),
+      0 2px 6px rgba(0, 0, 0, 0.35);
+    scale: 1.1;
     z-index: 1;
   }
-  .pin.draft {
+  .carea.on {
+    background: color-mix(in srgb, var(--pc, var(--ac)) 24%, transparent);
+  }
+  .carea.preview {
+    border-style: dashed;
+  }
+  .pin.draft,
+  .carea.draft,
+  .carea.preview {
     pointer-events: none;
   }
-  .pin:focus-visible {
+  .pin:focus-visible,
+  .carea:focus-visible {
     outline: 2px solid #fff;
     outline-offset: 3px;
     z-index: 1;
+  }
+  /* The area is faded already. */
+  .carea.resolved .pin {
+    opacity: 1;
   }
   .vbody {
     display: flex;
@@ -631,12 +665,6 @@
   .cphead b {
     flex: 1;
     font-weight: 600;
-  }
-  .cphead .btn {
-    height: 28px;
-    padding: 0 10px;
-    background: var(--sf2);
-    font-size: 13px;
   }
   .vroot .cphead .ib {
     width: 28px;
@@ -1037,10 +1065,6 @@
       max-height: 60dvh;
       border-top: 1px solid var(--bd);
       border-left: 0;
-    }
-    .cpanel.placing .cbar,
-    .cpanel.placing .clist {
-      display: none;
     }
   }
   .logo-loading .lg-front {

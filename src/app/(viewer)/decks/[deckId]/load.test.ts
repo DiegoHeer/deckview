@@ -165,7 +165,7 @@ describe("loadViewer", () => {
       { kind: "user", userId: "owner", access: "owner" },
       deckId,
       v1?.id ?? "",
-      { slideKey: "1", slideIndex: 0, x: 0.1, y: 0.2 },
+      { slideKey: "1", slideIndex: 0, x: 0.1, y: 0.2, w: null, h: null },
       "Look",
     );
     const data = loadViewer(
