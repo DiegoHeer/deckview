@@ -65,31 +65,42 @@ export function notifyComment(noteId: string): void {
   }
 }
 
-// Returns how many emails were queued.
+// Returns how many emails were queued. One failed recipient does not stop
+// the others.
 export function queueComment(db: Db, noteId: string, now = new Date()): number {
-  if (!mailEnabled()) return 0;
-  try {
+  let queued = 0;
+  neverThrow("comment", () => {
     const found = commentRecipients(db, noteId, appUrl(), now.getTime());
-    if (!found) return 0;
-    const since = new Date(now.getTime() - ALERT_GAP_MS);
-    let queued = 0;
-    for (const { to, url } of found.recipients) {
-      const refKey = `${found.deckId}:${to}`;
-      if (hasRecentOutbox(db, "comment", refKey, since)) continue;
-      const email = commentEmail({
-        deckTitle: found.deckTitle,
-        who: found.who,
-        excerpt: found.body,
-        url,
-      });
-      if (enqueueEmail(db, { kind: "comment", to, refKey, ...email }, now))
-        queued++;
+    if (!found) return false;
+    for (const to of found.recipients) {
+      const written = neverThrow("comment", () =>
+        queueCommentTo(db, found, to, now),
+      );
+      if (written) queued++;
     }
-    return queued;
-  } catch (e) {
-    console.error("Could not queue the comment email:", e);
-    return 0;
-  }
+    return true;
+  });
+  return queued;
+}
+
+type FoundComment = NonNullable<ReturnType<typeof commentRecipients>>;
+
+function queueCommentTo(
+  db: Db,
+  found: FoundComment,
+  { to, url }: FoundComment["recipients"][number],
+  now: Date,
+): boolean {
+  const refKey = `${found.deckId}:${to}`;
+  const since = new Date(now.getTime() - ALERT_GAP_MS);
+  if (hasRecentOutbox(db, "comment", refKey, since)) return false;
+  const email = commentEmail({
+    deckTitle: found.deckTitle,
+    who: found.who,
+    excerpt: found.body,
+    url,
+  });
+  return enqueueEmail(db, { kind: "comment", to, refKey, ...email }, now);
 }
 
 export function emailInvite(

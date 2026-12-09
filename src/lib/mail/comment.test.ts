@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db/client";
 import * as client from "@/db/client";
-import { insertThread } from "@/db/comments";
+import { insertReply, insertThread } from "@/db/comments";
 import { createDeck, deckAccess } from "@/db/decks";
 import { createLink } from "@/db/links";
 import { emailOutbox, user } from "@/db/schema";
@@ -13,6 +13,19 @@ const MIN = 60_000;
 const now = new Date("2026-12-08T12:00:00Z");
 const at = (ms: number) => new Date(now.getTime() + ms);
 const spot = { slideKey: "1", slideIndex: 0, x: 0.1, y: 0.2 };
+
+vi.mock("./templates/comment", async (original) => {
+  const actual = await original<typeof import("./templates/comment")>();
+  return {
+    commentEmail: (input: Parameters<typeof actual.commentEmail>[0]) => {
+      render.calls++;
+      if (render.calls === render.failOn) throw new Error("render failed");
+      return actual.commentEmail(input);
+    },
+  };
+});
+
+const render = { calls: 0, failOn: 0 };
 
 let db: Db;
 let deckId: string;
@@ -29,9 +42,18 @@ function post(when: Date) {
   return insertThread(db, sam(), deckId, versionId, spot, "Hello", {}, when).id;
 }
 
+const kim = () =>
+  ({
+    kind: "user",
+    userId: "kim",
+    access: deckAccess(db, deckId, "kim"),
+  }) as const;
+
 const rows = () => db.select().from(emailOutbox).all();
 
 beforeEach(() => {
+  render.calls = 0;
+  render.failOn = 0;
   db = createTestDb();
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.stubEnv("SMTP_HOST", "mail.example.com");
@@ -60,7 +82,11 @@ beforeEach(() => {
   });
   deckId = created.deck.id;
   versionId = created.version.id;
+  db.insert(user)
+    .values({ id: "kim", name: "Kim", email: "kim@example.com" })
+    .run();
   setShare(db, deckId, "sam", "view");
+  setShare(db, deckId, "kim", "view");
 });
 
 afterEach(() => {
@@ -94,6 +120,14 @@ describe("queueComment", () => {
     vi.stubEnv("SMTP_HOST", "");
     expect(queueComment(db, post(now), now)).toBe(0);
     expect(rows()).toHaveLength(0);
+  });
+
+  it("counts the rows written when one recipient fails", () => {
+    const start = post(now);
+    const note = insertReply(db, kim(), deckId, start, "Me too", {}, now).id;
+    render.failOn = 2;
+    expect(queueComment(db, note, now)).toBe(1);
+    expect(rows()).toHaveLength(1);
   });
 
   it("returns 0 for an unknown note without throwing", () => {
