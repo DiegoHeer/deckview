@@ -25,6 +25,8 @@ const PATHS = {
   full: <path d="M2.5 6V2.5H6M13.5 6V2.5H10M2.5 10v3.5H6M13.5 10v3.5H10" />,
   l: <path d="M10 3L5 8l5 5" />,
   r: <path d="M6 3l5 5-5 5" />,
+  first: <path d="M4 3.5v9M12 3L7 8l5 5" />,
+  last: <path d="M12 3.5v9M4 3l5 5-5 5" />,
   check: <path d="M3 8.5l3 3 7-7" />,
   share: (
     <>

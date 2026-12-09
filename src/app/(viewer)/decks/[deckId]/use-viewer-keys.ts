@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { isNavDir } from "@/lib/nav-dir";
 import { type ViewerKeyAction, viewerKeyAction } from "@/lib/viewer-keys";
 
 export function useViewerKeys(onAction: (action: ViewerKeyAction) => void) {
@@ -15,7 +16,7 @@ export function useViewerKeys(onAction: (action: ViewerKeyAction) => void) {
       const inTabList = !!target.closest('[role="tablist"]');
       const action = viewerKeyAction(e.key, target.tagName, inTabList);
       if (!action) return;
-      if (action === "next" || action === "prev") e.preventDefault();
+      if (isNavDir(action)) e.preventDefault();
       onAction(action);
     };
     window.addEventListener("keydown", onKey);
