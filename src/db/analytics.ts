@@ -1,6 +1,12 @@
 import { and, asc, eq, max } from "drizzle-orm";
 import type { Db } from "./client";
-import { analyticsSeen, deckVersion, linkVisit, slideTime } from "./schema";
+import {
+  analyticsSeen,
+  deckVersion,
+  downloadEvent,
+  linkVisit,
+  slideTime,
+} from "./schema";
 
 // Read side of public-link analytics. A deck has few visits, so each call
 // loads the deck's visits and slide rows once and works in memory.
@@ -21,7 +27,25 @@ export type Person = {
   lastSeen: Date;
   seen: Seen;
   isNew: boolean;
+  downloaded: boolean;
 };
+
+export type VisitRow = {
+  id: string;
+  label: string;
+  email: string | null;
+  team: boolean;
+  at: Date;
+  totalMs: number;
+  version: number | null;
+  seen: Seen | null;
+  slideData: "slides" | "whole" | "none";
+  downloaded: boolean;
+  userAgent: string | null;
+  isNew: boolean;
+};
+
+export const VISITS_LIMIT = 200;
 
 type Visit = {
   id: string;
@@ -29,6 +53,7 @@ type Visit = {
   visitorId: string | null;
   team: boolean;
   createdAt: Date;
+  userAgent: string | null;
 };
 
 type SlideRow = {
@@ -91,30 +116,31 @@ export function listPeople(
   deckId: string,
   seenAt: Date | null,
 ): Person[] {
+  const visits = deckVisits(db, deckId);
   const rows = deckRows(db, deckId);
   const current = currentNumber(db, deckId);
+  const labels = personLabels(visits);
+  const downloads = downloadedVisits(db, deckId);
   const groups = new Map<string, Visit[]>();
-  for (const v of deckVisits(db, deckId)) {
+  for (const v of visits) {
     const key = personKey(v);
     groups.set(key, [...(groups.get(key) ?? []), v]);
   }
-  let unknown = 0;
-  const people = [...groups].map(([key, visits]): Person => {
-    const customer = visits.filter((v) => !v.team);
-    const own = rowsOf(rows, visits);
+  const people = [...groups].map(([key, own]): Person => {
+    const customer = own.filter((v) => !v.team);
+    const ownRows = rowsOf(rows, own);
     return {
       key,
-      label: key.startsWith("v:")
-        ? `Unknown visitor ${++unknown}`
-        : (visits[0].email ?? OLD_VISITORS),
-      email: visits[0].email,
+      label: labels.get(key) ?? OLD_VISITORS,
+      email: own[0].email,
       team: customer.length === 0,
-      visits: visits.length,
-      totalMs: sumMs(own),
-      firstSeen: visits[0].createdAt,
-      lastSeen: visits[visits.length - 1].createdAt,
-      seen: seenOf(own, current),
-      isNew: customer.some((v) => !seenAt || v.createdAt > seenAt),
+      visits: own.length,
+      totalMs: sumMs(ownRows),
+      firstSeen: own[0].createdAt,
+      lastSeen: own[own.length - 1].createdAt,
+      seen: seenOf(ownRows, current),
+      isNew: customer.some((v) => isNewVisit(v, seenAt)),
+      downloaded: own.some((v) => downloads.has(v.id)),
     };
   });
   return people.sort(
@@ -122,6 +148,41 @@ export function listPeople(
       Number(a.team) - Number(b.team) ||
       b.lastSeen.getTime() - a.lastSeen.getTime(),
   );
+}
+
+// Single visits, newest first, at most `limit` of them.
+export function listVisits(
+  db: Db,
+  deckId: string,
+  seenAt: Date | null,
+  limit = VISITS_LIMIT,
+): { rows: VisitRow[]; more: boolean } {
+  const visits = deckVisits(db, deckId);
+  const rows = deckRows(db, deckId);
+  const labels = personLabels(visits);
+  const downloads = downloadedVisits(db, deckId);
+  const newest = visits.slice().reverse();
+  return {
+    more: newest.length > limit,
+    rows: newest.slice(0, limit).map((v): VisitRow => {
+      const own = rowsOf(rows, [v]);
+      const seen = own.length ? seenOf(own, 0) : null;
+      return {
+        id: v.id,
+        label: labels.get(personKey(v)) ?? OLD_VISITORS,
+        email: v.email,
+        team: v.team,
+        at: v.createdAt,
+        totalMs: sumMs(own),
+        version: seen?.version ?? null,
+        seen,
+        slideData: slideDataOf(own),
+        downloaded: downloads.has(v.id),
+        userAgent: v.userAgent,
+        isNew: !v.team && isNewVisit(v, seenAt),
+      };
+    }),
+  };
 }
 
 export function versionsInScope(
@@ -219,6 +280,7 @@ function deckVisits(db: Db, deckId: string): Visit[] {
       visitorId: linkVisit.visitorId,
       team: linkVisit.team,
       createdAt: linkVisit.createdAt,
+      userAgent: linkVisit.userAgent,
     })
     .from(linkVisit)
     .where(eq(linkVisit.deckId, deckId))
@@ -275,6 +337,38 @@ function seenOf(rows: SlideRow[], fallbackVersion: number): Seen {
   const total = inVersion[0].slideCount;
   const slides = total === null ? keys.size : Math.min(keys.size, total);
   return { slides, total, version };
+}
+
+// Email, "Unknown visitor <n>" numbered by first visit, or the old bucket.
+function personLabels(visits: Visit[]): Map<string, string> {
+  const labels = new Map<string, string>();
+  let unknown = 0;
+  for (const v of visits) {
+    const key = personKey(v);
+    if (labels.has(key)) continue;
+    if (v.email) labels.set(key, v.email);
+    else if (v.visitorId) labels.set(key, `Unknown visitor ${++unknown}`);
+    else labels.set(key, OLD_VISITORS);
+  }
+  return labels;
+}
+
+function downloadedVisits(db: Db, deckId: string): Set<string> {
+  const rows = db
+    .select({ visitId: downloadEvent.visitId })
+    .from(downloadEvent)
+    .where(eq(downloadEvent.deckId, deckId))
+    .all();
+  return new Set(rows.flatMap((r) => (r.visitId ? [r.visitId] : [])));
+}
+
+function isNewVisit(visit: Visit, seenAt: Date | null): boolean {
+  return !seenAt || visit.createdAt > seenAt;
+}
+
+function slideDataOf(rows: SlideRow[]): VisitRow["slideData"] {
+  if (rows.length === 0) return "none";
+  return rows.some((r) => r.key !== "") ? "slides" : "whole";
 }
 
 function rowsOf(rows: SlideRow[], visits: { id: string }[]): SlideRow[] {

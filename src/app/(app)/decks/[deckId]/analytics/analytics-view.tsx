@@ -2,28 +2,43 @@
 
 import { useState } from "react";
 import { TabList, useTabs } from "@/components/tabs";
-import type { deckSummary, Person } from "@/db/analytics";
+import type { deckSummary, Person, VisitRow } from "@/db/analytics";
 import { formatDuration } from "@/lib/analytics-format";
 import { PeopleTable } from "./people-table";
+import type { Picture } from "./slide-bars";
+import { type PictureSource, SlidePicture } from "./slide-picture";
 import { VisitsChart } from "./visits-chart";
+import { VisitsTable } from "./visits-table";
 
-type Tab = "people";
+type Tab = "people" | "visits";
+const TABS: [Tab, string][] = [
+  ["people", "People"],
+  ["visits", "Visits"],
+];
 
 export function AnalyticsView({
   deckId,
   summary,
   times,
   people,
+  visits,
+  pictures,
   days,
 }: {
   deckId: string;
   summary: ReturnType<typeof deckSummary>;
   times: { at: Date; team: boolean }[];
   people: Person[];
+  visits: { rows: VisitRow[]; more: boolean };
+  pictures: Record<number, PictureSource>;
   days: number;
 }) {
   const [tab, setTab] = useState<Tab>("people");
   const tabs = useTabs(tab);
+  const picture: Picture = (version, index) => {
+    const source = pictures[version];
+    return source && <SlidePicture source={source} index={index} />;
+  };
 
   if (people.length === 0) {
     return (
@@ -49,16 +64,28 @@ export function AnalyticsView({
       </dl>
       <VisitsChart times={times} days={days} />
       <TabList label="Analytics views">
-        <button
-          type="button"
-          {...tabs.tab("people")}
-          onClick={() => setTab("people")}
-        >
-          People
-        </button>
+        {TABS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            {...tabs.tab(id)}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
       </TabList>
       <div {...tabs.panel}>
-        <PeopleTable deckId={deckId} people={people} />
+        {tab === "people" ? (
+          <PeopleTable deckId={deckId} people={people} picture={picture} />
+        ) : (
+          <VisitsTable
+            deckId={deckId}
+            visits={visits.rows}
+            more={visits.more}
+            picture={picture}
+          />
+        )}
       </div>
     </>
   );

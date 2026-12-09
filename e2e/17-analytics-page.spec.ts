@@ -60,18 +60,33 @@ test.beforeAll(async ({ browser }) => {
   const gate = dialog.getByRole("switch", { name: /Ask for email/ });
   await gate.click();
   await expect(gate).toHaveAttribute("aria-checked", "true");
+  const download = dialog.getByRole("switch", { name: /Allow download/ });
+  await download.click();
+  await expect(download).toHaveAttribute("aria-checked", "true");
 });
+
+async function visitAsCfo(browser: Browser) {
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(`/s/${NAME}`);
+  await visitor.getByLabel("Your email").fill("cfo@acme.com");
+  await visitor.getByRole("button", { name: "View deck" }).click();
+  await expect(visitor.locator(".vcount")).toHaveText("1 / 2");
+  return visitor;
+}
+
+async function openTab(name: "People" | "Visits") {
+  await owner.goto(`/decks/${deckId}/analytics`);
+  await owner.getByRole("tab", { name }).click();
+}
+
+const firstBar = () => owner.locator("table li").first();
 
 test.afterAll(async () => {
   await owner.context().close();
 });
 
 test("the owner sees a gated visitor in People", async ({ browser }) => {
-  const visitor = await (await browser.newContext()).newPage();
-  await visitor.goto(`/s/${NAME}`);
-  await visitor.getByLabel("Your email").fill("cfo@acme.com");
-  await visitor.getByRole("button", { name: "View deck" }).click();
-  await expect(visitor.locator(".vcount")).toHaveText("1 / 2");
+  const visitor = await visitAsCfo(browser);
   await visitor.waitForTimeout(1500);
   await visitor.locator("body").press("ArrowRight");
   await expect(visitor.locator(".vcount")).toHaveText("2 / 2");
@@ -91,9 +106,7 @@ test("the owner sees a gated visitor in People", async ({ browser }) => {
   const row = owner.getByRole("button", { name: /cfo@acme\.com/ });
   await expect(row).toContainText("new");
   await row.click();
-  const first = owner.getByRole("listitem").filter({ hasText: "Slide 1" });
-  await expect(first).toBeVisible();
-  await expect(first).not.toContainText("—");
+  await expect(firstBar()).toContainText(/\d:\d\d/);
 });
 
 test("someone with view access gets not found", async ({ browser }) => {
@@ -117,4 +130,41 @@ test("an empty deck shows the empty text", async () => {
   await expect(
     owner.getByText("No one has opened a public link of this deck yet."),
   ).toBeVisible();
+});
+
+test("the visits tab lists each visit and opens its slide times", async ({
+  browser,
+}) => {
+  const visitor = await visitAsCfo(browser);
+  await visitor.waitForTimeout(1200);
+  await visitor.close({ runBeforeUnload: true });
+  await visitor.context().close();
+
+  await openTab("Visits");
+  const rows = owner.getByRole("button", { name: /cfo@acme\.com/ });
+  await expect(rows).toHaveCount(2);
+  await rows.last().click();
+  await expect(owner.getByText(/^Chrome · /)).toBeVisible();
+  await expect(firstBar()).toContainText(/\d:\d\d/);
+});
+
+test("a download shows the icon", async ({ browser }) => {
+  const visitor = await visitAsCfo(browser);
+  const res = await visitor.request.get(`/s/${NAME}/download?v=1`);
+  expect(res.status()).toBe(200);
+  await visitor.context().close();
+
+  await openTab("Visits");
+  const newest = owner.getByRole("button", { name: /cfo@acme\.com/ }).first();
+  await expect(newest.getByTitle("Downloaded")).toBeVisible();
+  await openTab("People");
+  const person = owner.getByRole("button", { name: /cfo@acme\.com/ });
+  await expect(person.getByTitle("Downloaded")).toBeVisible();
+});
+
+test("pdf bars show page pictures", async () => {
+  await openTab("People");
+  await owner.getByRole("button", { name: /cfo@acme\.com/ }).click();
+  const picture = firstBar().getByRole("img", { name: "Slide 1" });
+  await expect(picture).toHaveAttribute("src", /^data:image\/png/);
 });
