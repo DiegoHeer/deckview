@@ -11,5 +11,6 @@ export function inviteEmail(input: {
       "Sign in with your work account to see the decks shared with you.",
     ],
     button: { label: "Sign in", url: input.signInUrl },
+    footer: `You got this because ${input.inviterName} invited you to DeckView.`,
   });
 }

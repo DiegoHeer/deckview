@@ -69,9 +69,108 @@ export const NAV_SCRIPT = `(() => {
   window.addEventListener("message", (event) => {
     if (event.source !== parent) return;
     const data = event.data;
-    if (data && data.type === "dv:nav") data.dir === "next" ? next() : prev();
+    if (data && data.type === "dv:nav") {
+      data.dir === "next" ? next() : prev();
+      recheckSoon();
+    }
     if (data && data.type === "dv:capture") answerCapture();
   });
+
+  // Slide detection, first check that answers wins. Each check may throw on
+  // an odd deck; it then falls through to the next.
+  const attempt = (check) => {
+    try {
+      return check();
+    } catch (_) {
+      return null;
+    }
+  };
+  const revealSlide = () => {
+    const r = window.Reveal;
+    if (!r || typeof r.getTotalSlides !== "function") return null;
+    return { key: location.hash, index: r.getSlidePastCount(), count: r.getTotalSlides() };
+  };
+  const impressSlide = () => {
+    const steps = Array.from(document.querySelectorAll("#impress .step"));
+    const index = steps.findIndex((step) => step.classList.contains("active"));
+    if (index === -1) return null;
+    const id = steps[index].id;
+    return { key: id ? "#" + id : "step-" + (index + 1), index, count: steps.length };
+  };
+  // Hash only, as long as path and query stay as loaded (hash decks keep their
+  // keys); else the path from the deck's folder, plus query and hash.
+  const loadPath = location.pathname;
+  const loadSearch = location.search;
+  const loadFolder = loadPath.slice(0, loadPath.lastIndexOf("/") + 1);
+  const urlKey = () => {
+    const { pathname, search, hash } = location;
+    if (pathname === loadPath && search === loadSearch) return hash;
+    const path = pathname.startsWith(loadFolder) ? pathname.slice(loadFolder.length) : pathname;
+    return path + search + hash;
+  };
+  // The largest group of slide-like siblings (at least 2) is the slide list.
+  const slideBlocks = () => {
+    const groups = new Map();
+    for (const el of document.querySelectorAll('section, [class*="slide"]')) {
+      // "slide" or "swiper-slide", not parts like "slide-bullet".
+      const named = Array.from(el.classList).some((name) => /(^|-)slide$/.test(name));
+      if (el.tagName !== "SECTION" && !named) continue;
+      const group = groups.get(el.parentElement) || [];
+      group.push(el);
+      groups.set(el.parentElement, group);
+    }
+    let best = [];
+    for (const group of groups.values()) if (group.length > best.length) best = group;
+    return best.length >= 2 ? best : [];
+  };
+  const isShown = (el) => {
+    if (el.hidden || el.getAttribute("aria-hidden") === "true") return false;
+    const style = getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden";
+  };
+  const isMarked = (el) =>
+    ["active", "present", "current"].some((name) => el.classList.contains(name)) ||
+    el.hasAttribute("aria-current");
+  const visibleArea = (el) => {
+    const box = el.getBoundingClientRect();
+    const width = Math.min(box.right, innerWidth) - Math.max(box.left, 0);
+    const height = Math.min(box.bottom, innerHeight) - Math.max(box.top, 0);
+    return width > 0 && height > 0 ? width * height : 0;
+  };
+  // -1 when none: the marked block, else the one covering most of the view.
+  const activeBlock = (blocks) => {
+    const marked = blocks.findIndex((el) => isShown(el) && isMarked(el));
+    if (marked !== -1) return marked;
+    let best = -1;
+    let bestArea = 0;
+    blocks.forEach((el, index) => {
+      const area = visibleArea(el);
+      if (area > bestArea) [best, bestArea] = [index, area];
+    });
+    return best;
+  };
+  const blockSlide = () => {
+    const blocks = slideBlocks();
+    const index = activeBlock(blocks);
+    if (index === -1) return null;
+    return { key: "slide-" + (index + 1), index, count: blocks.length };
+  };
+
+  // Once the address has changed, the deck routes its slides: blocks no longer count.
+  const loadKey = urlKey();
+  let addressMoved = false;
+  const addressSlide = () => {
+    const key = urlKey();
+    if (key !== loadKey) addressMoved = true;
+    return addressMoved ? { key } : null;
+  };
+  // A deck tool that has not started yet must not get a guessed block slide.
+  const knownTool = () => !!window.Reveal || !!document.getElementById("impress");
+  const currentSlide = () =>
+    attempt(revealSlide) ||
+    attempt(impressSlide) ||
+    attempt(addressSlide) ||
+    (!knownTool() && attempt(blockSlide)) || { key: urlKey() };
 
   // reveal.js gives notes as HTML; the phone shows plain text only.
   const notesText = (html) => {
@@ -81,25 +180,68 @@ export const NAV_SCRIPT = `(() => {
     doc.querySelectorAll("p, li, div, h1, h2, h3, h4, h5, h6").forEach((el) => el.append("\\n"));
     return (doc.body.textContent || "").replace(/\\n{3,}/g, "\\n\\n").trim().slice(0, ${MAX_NOTES});
   };
+  const revealNotes = () => {
+    const r = window.Reveal;
+    if (!r || typeof r.getSlideNotes !== "function") return "";
+    const html = r.getSlideNotes();
+    return typeof html === "string" && html ? notesText(html) : "";
+  };
+
+  let lastReport = null;
   const reportSlide = () => {
-    const message = { type: "dv:slide", key: location.hash };
-    const reveal = window.Reveal;
-    if (reveal && typeof reveal.getTotalSlides === "function") {
-      try {
-        message.count = reveal.getTotalSlides();
-        message.index = reveal.getSlidePastCount();
-      } catch (_) {}
-    }
-    if (reveal && typeof reveal.getSlideNotes === "function") {
-      try {
-        const html = reveal.getSlideNotes();
-        const text = typeof html === "string" && html ? notesText(html) : "";
-        if (text) message.notes = text;
-      } catch (_) {}
-    }
+    const slide = currentSlide();
+    // The server refuses longer keys.
+    slide.key = slide.key.slice(0, 200);
+    const notes = attempt(revealNotes) || "";
+    const signature = [slide.key, slide.index, slide.count, notes].join("|");
+    if (signature === lastReport) return;
+    lastReport = signature;
+    const message = { type: "dv:slide", key: slide.key };
+    if (slide.index !== undefined) message.index = slide.index;
+    if (slide.count !== undefined) message.count = slide.count;
+    if (notes) message.notes = notes;
     post(message);
   };
-  window.addEventListener("hashchange", reportSlide);
+  // At most one check per frame, however many triggers fire.
+  let checkPending = false;
+  const checkSlide = () => {
+    if (checkPending) return;
+    checkPending = true;
+    requestAnimationFrame(() => {
+      checkPending = false;
+      reportSlide();
+    });
+  };
+  // A press is never a slide by itself: it only asks for a new look once
+  // the deck's transition is done.
+  const RECHECK_MS = 400;
+  const recheckSoon = () => setTimeout(checkSlide, RECHECK_MS);
+
+  // Decks like Slidev route slides with the History API. The original runs
+  // first, so a deck that relies on its errors still gets them.
+  for (const name of ["pushState", "replaceState"]) {
+    attempt(() => {
+      const original = history[name];
+      history[name] = function (...args) {
+        const result = original.apply(this, args);
+        checkSlide();
+        return result;
+      };
+    });
+  }
+  window.addEventListener("popstate", checkSlide);
+  window.addEventListener("hashchange", checkSlide);
+  document.addEventListener("impress:stepenter", checkSlide);
+  document.addEventListener("keydown", recheckSoon);
+  document.addEventListener("click", recheckSoon);
+  document.addEventListener("scroll", checkSlide, { capture: true, passive: true });
+  attempt(() =>
+    new MutationObserver(checkSlide).observe(document.body || document.documentElement, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class", "hidden", "aria-hidden", "aria-current", "style"],
+    }),
+  );
   window.addEventListener("load", () => {
     reportSlide();
     const reveal = window.Reveal;
