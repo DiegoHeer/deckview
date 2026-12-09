@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db/client";
 import { createDeck } from "@/db/decks";
 import { createLink, deckLink, renameLink } from "@/db/links";
@@ -8,6 +8,7 @@ import { createTestDb } from "@/db/test-db";
 import {
   checkLinkName,
   type LinkChange,
+  type LinkOptionsInput,
   linkChange,
   linkView,
 } from "./link-change";
@@ -209,6 +210,55 @@ describe("linkView", () => {
     const link = (await linkView(db, owner, deckId, APP_URL))?.link;
     expect(link?.passwordSetAt).toBe(NOW);
     expect(JSON.stringify(link)).not.toContain("scrypt");
+  });
+});
+
+describe("verify email option", () => {
+  const on = () => true;
+  const off = () => false;
+  const link = () => deckLink(db, deckId);
+  const opts = (options: LinkOptionsInput, canMail = on) =>
+    linkChange(db, owner, deckId, { kind: "options", options }, NOW, canMail);
+
+  beforeEach(() => change({ kind: "create" }));
+
+  it("accepts both in one call", () => {
+    expect(opts({ requireEmail: true, verifyEmail: true }).ok).toBe(true);
+    expect(link()).toMatchObject({ requireEmail: true, verifyEmail: true });
+  });
+  it("refuses verify without ask-for-email", () => {
+    expect(opts({ verifyEmail: true })).toEqual({
+      ok: false,
+      error: "Turn on \u201cAsk for email\u201d first.",
+    });
+  });
+  it("refuses verify on without SMTP", () => {
+    opts({ requireEmail: true });
+    expect(opts({ verifyEmail: true }, off)).toEqual({
+      ok: false,
+      error: "Verifying emails needs email setup (SMTP).",
+    });
+  });
+  it("always accepts verify off", () => {
+    opts({ requireEmail: true, verifyEmail: true });
+    expect(opts({ verifyEmail: false }, off).ok).toBe(true);
+    expect(link()?.verifyEmail).toBe(false);
+  });
+  it("turning off ask-for-email also turns off verify", () => {
+    opts({ requireEmail: true, verifyEmail: true });
+    opts({ requireEmail: false }, off);
+    expect(link()).toMatchObject({ requireEmail: false, verifyEmail: false });
+  });
+});
+
+describe("linkView mail state", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("reports verify state and mail readiness", async () => {
+    vi.stubEnv("SMTP_HOST", "");
+    change({ kind: "create" });
+    const view = await linkView(db, owner, deckId, APP_URL);
+    expect(view?.link).toMatchObject({ verifyEmail: false, mailReady: false });
   });
 });
 

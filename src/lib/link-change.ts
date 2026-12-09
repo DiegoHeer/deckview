@@ -14,6 +14,7 @@ import {
 } from "@/db/links";
 import type { PublicLink } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
+import { mailEnabled } from "@/lib/mail/config";
 import { deckErrorMessage } from "./deck-messages";
 import { linkNameError } from "./link-name";
 import { hashPassword } from "./link-password";
@@ -37,6 +38,8 @@ export type PublicLinkInfo = {
   url: string;
   qrSvg: string;
   requireEmail: boolean;
+  verifyEmail: boolean;
+  mailReady: boolean;
   allowDownload: boolean;
   allowOldVersions: boolean;
   expiresAt: number | null;
@@ -48,6 +51,9 @@ export type NameCheck = { ok: true } | { ok: false; error: string };
 const TAKEN = "Already taken";
 const NO_LINK = "This deck has no public link.";
 
+const NEEDS_SMTP = "Verifying emails needs email setup (SMTP).";
+const NEEDS_ASK_EMAIL = "Turn on \u201cAsk for email\u201d first.";
+
 class LinkRefusal extends Error {}
 
 export function linkChange(
@@ -56,10 +62,11 @@ export function linkChange(
   deckId: string,
   change: LinkChange,
   now = Date.now(),
+  canMail: () => boolean = mailEnabled,
 ): ActionResult {
   try {
     requireOwner(db, actor, deckId);
-    return { ok: true, message: apply(db, deckId, change, now) };
+    return { ok: true, message: apply(db, deckId, change, now, canMail) };
   } catch (e) {
     return { ok: false, error: refusalMessage(e) };
   }
@@ -93,7 +100,13 @@ export function checkLinkName(
   return isLinkNameTaken(db, name) ? { ok: false, error: TAKEN } : { ok: true };
 }
 
-function apply(db: Db, deckId: string, change: LinkChange, now: number) {
+function apply(
+  db: Db,
+  deckId: string,
+  change: LinkChange,
+  now: number,
+  canMail: () => boolean,
+) {
   if (change.kind === "create") {
     // One connection: the helpers below run inside this transaction, so a
     // second create waits for the first and then sees its link.
@@ -118,7 +131,11 @@ function apply(db: Db, deckId: string, change: LinkChange, now: number) {
       return "Link renamed. The old link no longer works.";
     }
     case "options":
-      setLinkOptions(db, link.id, toOptions(change.options, now));
+      setLinkOptions(
+        db,
+        link.id,
+        toOptions(change.options, link, now, canMail),
+      );
       return "Link updated";
     case "password":
       return savePassword(db, link.id, change.password, now);
@@ -144,11 +161,16 @@ function savePassword(
   return "Password saved";
 }
 
-function toOptions(input: LinkOptionsInput, now: number): Partial<LinkOptions> {
-  const { expiresAt, ...flags } = input;
+function toOptions(
+  input: LinkOptionsInput,
+  link: PublicLink,
+  now: number,
+  canMail: () => boolean,
+): Partial<LinkOptions> {
   if (Object.keys(input).length === 0) {
     throw new LinkRefusal("Nothing to change.");
   }
+  const { expiresAt, ...flags } = withVerifyRule(input, link, canMail);
   if (expiresAt === undefined) return flags;
   if (expiresAt !== null && expiresAt <= now) {
     throw new LinkRefusal("Pick a date in the future.");
@@ -157,6 +179,19 @@ function toOptions(input: LinkOptionsInput, now: number): Partial<LinkOptions> {
     ...flags,
     expiresAt: expiresAt === null ? null : new Date(expiresAt),
   };
+}
+
+function withVerifyRule(
+  input: LinkOptionsInput,
+  link: PublicLink,
+  canMail: () => boolean,
+): LinkOptionsInput {
+  const asksEmail = input.requireEmail ?? link.requireEmail;
+  if (input.verifyEmail === true) {
+    if (!canMail()) throw new LinkRefusal(NEEDS_SMTP);
+    if (!asksEmail) throw new LinkRefusal(NEEDS_ASK_EMAIL);
+  }
+  return asksEmail ? input : { ...input, verifyEmail: false };
 }
 
 async function linkInfo(
@@ -169,6 +204,8 @@ async function linkInfo(
     url,
     qrSvg: await QRCode.toString(url, { type: "svg", margin: 0 }),
     requireEmail: link.requireEmail,
+    verifyEmail: link.verifyEmail,
+    mailReady: mailEnabled(),
     allowDownload: link.allowDownload,
     allowOldVersions: link.allowOldVersions,
     expiresAt: link.expiresAt?.getTime() ?? null,
