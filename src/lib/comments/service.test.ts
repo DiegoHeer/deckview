@@ -4,6 +4,7 @@ import { addVersion, createDeck, deckAccess } from "@/db/decks";
 import { createLink } from "@/db/links";
 import { user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
+import { notifyComment } from "@/lib/mail";
 import type { CommentActor, GuestActor } from "./rules";
 import {
   applyCommentChange,
@@ -12,6 +13,8 @@ import {
   GUEST_NOTE_LIMIT,
   GUEST_NOTE_WINDOW_MS,
 } from "./service";
+
+vi.mock("@/lib/mail", () => ({ notifyComment: vi.fn() }));
 
 let db: Db;
 let deckId: string;
@@ -42,6 +45,7 @@ function startThread() {
 }
 
 beforeEach(() => {
+  vi.mocked(notifyComment).mockClear();
   db = createTestDb();
   db.insert(user).values({ id: "me", name: "Me", email: "me@team.com" }).run();
   deckId = createDeck(db, {
@@ -61,6 +65,27 @@ beforeEach(() => {
 });
 
 describe("applyCommentChange", () => {
+  it("notifies after a thread and after a reply, not after a failure", () => {
+    const { noteId } = startThread();
+    expect(notifyComment).toHaveBeenLastCalledWith(noteId);
+    const reply = applyCommentChange(db, me(), deckId, 1, {
+      kind: "reply",
+      threadId: noteId ?? "",
+      body: "Yes",
+    });
+    expect(notifyComment).toHaveBeenLastCalledWith(
+      reply.ok ? reply.noteId : "",
+    );
+    vi.mocked(notifyComment).mockClear();
+    applyCommentChange(db, me(), deckId, 1, {
+      kind: "thread",
+      version: 1,
+      spot,
+      body: " ",
+    });
+    expect(notifyComment).not.toHaveBeenCalled();
+  });
+
   it("rejects an empty body", () => {
     const result = applyCommentChange(db, me(), deckId, 1, {
       kind: "thread",

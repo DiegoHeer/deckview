@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db/client";
-import { deleteDeck } from "@/db/decks";
+import { insertThread } from "@/db/comments";
+import { deleteDeck, listVersions } from "@/db/decks";
 import {
   createLink,
   findLinkByName,
@@ -38,10 +39,18 @@ async function upload(id?: string) {
   );
 }
 
-const load = (opts: { gate?: string; requested?: string } = {}) =>
+const VISITOR = "11111111-1111-4111-8111-111111111111";
+
+const load = (
+  opts: {
+    gate?: string;
+    requested?: string;
+    comment?: string;
+    visitor?: string;
+  } = {},
+) =>
   loadPublicView(db, secret, "kve-pitch", {
-    gate: opts.gate,
-    requested: opts.requested,
+    ...opts,
     now: NOW,
   });
 
@@ -191,5 +200,80 @@ describe("loadPublicView", () => {
     expect(page.kind === "view" && page.data.links.download).toBe(
       "/s/kve-pitch/download?v=2",
     );
+  });
+
+  describe("?comment=", () => {
+    const spot = { slideKey: "1", slideIndex: 0, x: 0.1, y: 0.2 };
+
+    function openComment(id: string, visitor = VISITOR) {
+      const page = load({
+        gate: signGate(row(), secret, "jan@x.com"),
+        comment: id,
+        visitor,
+      });
+      return page.kind === "view" ? page.data.openComment : "no view";
+    }
+
+    function startThread(version: number, byGuest: boolean, verified = false) {
+      const versionId = listVersions(db, deckId).find(
+        (v) => v.number === version,
+      )?.id;
+      if (!versionId) throw new Error("no version");
+      const actor = byGuest
+        ? ({
+            kind: "guest",
+            email: "jan@x.com",
+            verified,
+            visitorId: VISITOR,
+            linkId,
+          } as const)
+        : ({
+            kind: "user",
+            userId: "owner",
+            access: "owner",
+          } as const);
+      return insertThread(db, actor, deckId, versionId, spot, "Hi").id;
+    }
+
+    beforeEach(() => {
+      setLinkOptions(db, linkId, { requireEmail: true, allowComments: true });
+    });
+
+    it("opens the guest's own thread", () => {
+      expect(openComment(startThread(2, true))).toBeTruthy();
+    });
+
+    it("stays shut for a team thread the guest cannot see", () => {
+      expect(openComment(startThread(2, false))).toBeNull();
+    });
+
+    it("stays shut without the visitor cookie or for an unknown id", () => {
+      expect(openComment(startThread(2, true), "")).toBeNull();
+      expect(openComment("nope")).toBeNull();
+    });
+
+    it("opens a verified guest's thread on a new device, without the cookie", () => {
+      setLinkOptions(db, linkId, { verifyEmail: true });
+      expect(openComment(startThread(2, true, true), "")).toBeTruthy();
+    });
+
+    it("stays shut for a verified guest's thread when the writer was not verified", () => {
+      setLinkOptions(db, linkId, { verifyEmail: true });
+      expect(openComment(startThread(2, true, false), "")).toBeNull();
+    });
+
+    it("stays shut for an older version the link does not show", () => {
+      expect(openComment(startThread(1, true))).toBeNull();
+    });
+
+    it("opens an older version when the link allows it", () => {
+      setLinkOptions(db, linkId, { allowOldVersions: true });
+      const page = load({
+        gate: signGate(row(), secret, "jan@x.com"),
+        comment: startThread(1, true),
+        visitor: VISITOR,
+      });
+      expect(page.kind === "view" && page.data.shown).toBe(1);
+    });
   });
 });

@@ -1,13 +1,18 @@
 import {
   buildViewerData,
+  type CommentsAccess,
   ownerName,
   type ViewerData,
 } from "@/app/(viewer)/decks/[deckId]/load";
 import type { Db } from "@/db/client";
-import { getDeck } from "@/db/decks";
+import { findThread } from "@/db/comments";
+import { getDeck, listVersions } from "@/db/decks";
 import { findLinkByName, isLinkActive } from "@/db/links";
+import type { PublicLink } from "@/db/schema";
 import { guestAccess } from "./comments/guest";
+import type { GuestActor } from "./comments/rules";
 import { isGated, readGate } from "./link-gate";
+import { isVisitorId } from "./visit-cookies";
 
 export type GateAsk = { email: boolean; password: boolean; verify: boolean };
 
@@ -27,8 +32,10 @@ export function loadPublicView(
   secret: string,
   name: string,
   opts: {
-    gate: string | undefined;
-    requested: string | undefined;
+    gate?: string;
+    requested?: string;
+    comment?: string;
+    visitor?: string;
     now?: number;
   },
 ): PublicPage {
@@ -52,7 +59,10 @@ export function loadPublicView(
   }
 
   const home = `/s/${link.name}`;
-  const requested = link.allowOldVersions ? opts.requested : undefined;
+  const comments = guestAccess(link, gate);
+  const thread = guestThread(db, link, deck.id, comments, opts);
+  const asked = thread ? String(thread.versionNumber) : opts.requested;
+  const requested = link.allowOldVersions || thread ? asked : undefined;
   const data = buildViewerData(
     db,
     secret,
@@ -68,6 +78,41 @@ export function loadPublicView(
       remote: `${home}/remote`,
     }),
   );
-  const comments = guestAccess(link, gate);
-  return { kind: "view", linkId: link.id, gated, data: { ...data, comments } };
+  const openComment = thread ? (opts.comment ?? null) : null;
+  return {
+    kind: "view",
+    linkId: link.id,
+    gated,
+    data: { ...data, comments, openComment },
+  };
+}
+
+// Only a thread this guest can see, on a version the link lets them open.
+function guestThread(
+  db: Db,
+  link: PublicLink,
+  deckId: string,
+  comments: CommentsAccess | null,
+  opts: { comment?: string; visitor?: string },
+): { versionNumber: number } | null {
+  if (!opts.comment || comments?.mode !== "guest") return null;
+  // A verified guest is matched by email alone, so a new device needs no cookie.
+  const visitorId = isVisitorId(opts.visitor)
+    ? opts.visitor
+    : link.verifyEmail
+      ? ""
+      : null;
+  if (visitorId === null) return null;
+  const actor: GuestActor = {
+    kind: "guest",
+    email: comments.email,
+    verified: comments.verified,
+    visitorId,
+    linkId: link.id,
+  };
+  const thread = findThread(db, actor, deckId, opts.comment);
+  if (!thread) return null;
+  const current = listVersions(db, deckId)[0]?.number;
+  const allowed = link.allowOldVersions || thread.versionNumber === current;
+  return allowed ? thread : null;
 }
