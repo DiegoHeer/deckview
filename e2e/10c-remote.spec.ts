@@ -1,5 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { ADMIN, signIn } from "./helpers";
+import { buildPptx } from "./pptx-fixture";
 
 // Runs before 11-public-viewer: its last test blocks /s/ for this address.
 test.describe.configure({ mode: "serial" });
@@ -46,16 +47,16 @@ async function openLinkTab() {
   return dialog;
 }
 
-async function pair() {
-  await screen.getByRole("button", { name: "Remote", exact: true }).click();
-  const dialog = screen.getByRole("dialog", { name: "Scan with your phone" });
+async function pair(on = screen) {
+  await on.getByRole("button", { name: "Remote", exact: true }).click();
+  const dialog = on.getByRole("dialog", { name: "Scan with your phone" });
   await expect(dialog).toBeVisible();
   const url = await dialog.getByText("/remote/").textContent();
   pairPath = new URL(url ?? "").pathname;
   await phone.goto(pairPath);
   await expect(phone.getByRole("button", { name: "Next" })).toBeVisible();
   await expect(dialog).toBeHidden();
-  await expect(screen.getByRole("button", { name: "Remote on" })).toBeVisible();
+  await expect(on.getByRole("button", { name: "Remote on" })).toBeVisible();
 }
 
 const count = (page: Page) => page.getByText(/^\d+ \/ 3$/).first();
@@ -135,4 +136,47 @@ test("a screen reload ends the phone", async () => {
     // 15 s grace after the stream closes, plus time to notice the close.
     timeout: 40_000,
   });
+});
+
+// Needs office2pdf (the image has it): the pptx becomes a PDF at upload.
+test("the phone shows pptx notes", async () => {
+  const upload = await owner.request.post("/api/decks", {
+    multipart: {
+      file: {
+        name: "Remote notes.pptx",
+        mimeType:
+          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        buffer: buildPptx(["One", "Two", "Three"], {
+          notes: ["Say hi", "", "Wrap up"],
+          hidden: [1],
+        }),
+      },
+    },
+  });
+  expect(upload.ok()).toBe(true);
+  const { deckId } = await upload.json();
+
+  const teamScreen = await owner.context().newPage();
+  await teamScreen.goto(`/decks/${deckId}`);
+  await expect(teamScreen.locator(".vcount")).toHaveText(/^1 \/ [23]$/);
+  await pair(teamScreen);
+  await expect(phone.getByText("Say hi")).toBeVisible();
+
+  // office2pdf may drop the hidden slide or keep it: go to the last page.
+  const pages = Number(
+    (await teamScreen.locator(".vcount").textContent())?.split("/ ")[1],
+  );
+  for (let i = 1; i < pages; i++) {
+    await phone.getByRole("button", { name: "Next" }).click();
+    await expect(teamScreen.locator(".vcount")).toHaveText(
+      `${i + 1} / ${pages}`,
+    );
+  }
+  await expect(phone.getByText("Wrap up")).toBeVisible();
+  test.info().annotations.push({
+    type: "office2pdf",
+    description: `${pages} pages for 3 slides with 1 hidden`,
+  });
+  console.log(`office2pdf: ${pages} pages for 3 slides with 1 hidden`);
+  await teamScreen.close();
 });

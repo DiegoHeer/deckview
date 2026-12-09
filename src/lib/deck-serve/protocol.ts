@@ -17,10 +17,23 @@ export function isCaptureReply(data: unknown): data is CaptureReply {
 }
 
 export type DeckMessage =
-  | { type: "dv:slide"; key: string; index?: number; count?: number }
+  | {
+      type: "dv:slide";
+      key: string;
+      index?: number;
+      count?: number;
+      // Speaker notes as plain text, from reveal.js.
+      notes?: string;
+    }
   | { type: "dv:key"; key: "f" | "r" | "Escape" }
   | { type: "dv:move" }
   | { type: "dv:tap" };
+
+export const MAX_NOTES = 5_000;
+
+const isNotes = (value: unknown) =>
+  value === undefined ||
+  (typeof value === "string" && value.length <= MAX_NOTES);
 
 const isCount = (value: unknown) =>
   value === undefined || (Number.isInteger(value) && (value as number) >= 0);
@@ -30,7 +43,12 @@ export function isDeckMessage(data: unknown): data is DeckMessage {
   const m = data as Record<string, unknown>;
   switch (m.type) {
     case "dv:slide":
-      return typeof m.key === "string" && isCount(m.index) && isCount(m.count);
+      return (
+        typeof m.key === "string" &&
+        isCount(m.index) &&
+        isCount(m.count) &&
+        isNotes(m.notes)
+      );
     case "dv:key":
       return m.key === "f" || m.key === "r" || m.key === "Escape";
     case "dv:move":

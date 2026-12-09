@@ -80,7 +80,7 @@ export const convertPptx: ConvertPptx = (inputPath, outputPdf) =>
   })(inputPath, outputPdf);
 
 // Runs on the central directory before anything is inflated.
-function withinLimits() {
+export function withinLimits() {
   let files = 0;
   let unpacked = 0;
   return (file: UnzipFileInfo) => {

@@ -1,4 +1,6 @@
 // Runs inside every deck page (sandboxed, opaque origin). Messages: see protocol.ts.
+import { MAX_NOTES } from "./protocol";
+
 export const NAV_SCRIPT = `(() => {
   const parent = window.parent;
   if (parent === window) return;
@@ -170,17 +172,34 @@ export const NAV_SCRIPT = `(() => {
     attempt(addressSlide) ||
     (!knownTool() && attempt(blockSlide)) || { key: urlKey() };
 
+  // reveal.js gives notes as HTML; the phone shows plain text only.
+  const notesText = (html) => {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("script, style").forEach((el) => el.remove());
+    doc.querySelectorAll("br").forEach((br) => br.replaceWith("\\n"));
+    doc.querySelectorAll("p, li, div, h1, h2, h3, h4, h5, h6").forEach((el) => el.append("\\n"));
+    return (doc.body.textContent || "").replace(/\\n{3,}/g, "\\n\\n").trim().slice(0, ${MAX_NOTES});
+  };
+  const revealNotes = () => {
+    const r = window.Reveal;
+    if (!r || typeof r.getSlideNotes !== "function") return "";
+    const html = r.getSlideNotes();
+    return typeof html === "string" && html ? notesText(html) : "";
+  };
+
   let lastReport = null;
   const reportSlide = () => {
     const slide = currentSlide();
     // The server refuses longer keys.
     slide.key = slide.key.slice(0, 200);
-    const signature = [slide.key, slide.index, slide.count].join("|");
+    const notes = attempt(revealNotes) || "";
+    const signature = [slide.key, slide.index, slide.count, notes].join("|");
     if (signature === lastReport) return;
     lastReport = signature;
     const message = { type: "dv:slide", key: slide.key };
     if (slide.index !== undefined) message.index = slide.index;
     if (slide.count !== undefined) message.count = slide.count;
+    if (notes) message.notes = notes;
     post(message);
   };
   // At most one check per frame, however many triggers fire.
