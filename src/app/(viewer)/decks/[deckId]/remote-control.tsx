@@ -106,7 +106,7 @@ function PairDialog({ qr, onClose }: { qr: PairQr; onClose: () => void }) {
           dangerouslySetInnerHTML={{ __html: qr.qrSvg }}
         />
         <p className="text-[13px] text-mu">
-          Sign in on your phone if it asks. The code works once.
+          The first phone to open it gets the remote.
         </p>
         <p className="break-all font-mono text-xs text-mu">{qr.pairUrl}</p>
       </div>
