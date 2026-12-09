@@ -78,7 +78,7 @@ export function renderEmail(
     content.heading,
     ...content.paragraphs,
     `${content.button.label}: ${content.button.url}`,
-    content.footer,
+    `${content.footer}\n${new URL(content.button.url).host}`,
   ].join("\n\n");
   return { subject, text, html: emailLayout(content) };
 }

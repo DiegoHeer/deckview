@@ -108,14 +108,14 @@ describe("emailLayout", () => {
 });
 
 describe("renderEmail", () => {
-  it("ends the plain text with the footer", () => {
+  it("ends the plain text with the footer and the app host", () => {
     const email = renderEmail("S", {
       heading: "H",
       paragraphs: ["P"],
       button: { label: "Go", url: "https://decks.test/x" },
       footer: "Because <you>.",
     });
-    expect(email.text.endsWith("\n\nBecause <you>.")).toBe(true);
+    expect(email.text.endsWith("\n\nBecause <you>.\ndecks.test")).toBe(true);
   });
 });
 
