@@ -144,6 +144,9 @@ export function applyCommentChange(
   try {
     if (actor.kind === "user" && actor.access === null)
       throw new CommentError("not_found");
+    requireVersionId(db, deckId, version);
+    if (change.kind === "thread" && change.version !== version)
+      throw new CommentError("not_found");
     const noteId = apply(db, actor, deckId, change, extra, now);
     const view = commentsView(db, actor, deckId, version);
     if (!view) throw new CommentError("not_found");

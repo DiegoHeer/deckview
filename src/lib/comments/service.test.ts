@@ -135,6 +135,36 @@ describe("applyCommentChange", () => {
     expect(result.ok).toBe(false);
   });
 
+  it("writes nothing for reply or edit with an unknown version", () => {
+    const { noteId } = startThread();
+    const id = noteId as string;
+    const reply = applyCommentChange(db, me(), deckId, 99, {
+      kind: "reply",
+      threadId: id,
+      body: "Re",
+    });
+    const edit = applyCommentChange(db, me(), deckId, 99, {
+      kind: "edit",
+      noteId: id,
+      body: "Changed",
+    });
+    expect([reply.ok, edit.ok]).toEqual([false, false]);
+    const [thread] = commentsView(db, me(), deckId, 1)?.threads ?? [];
+    expect(thread.replies).toHaveLength(0);
+    expect(thread.body).toBe("Hello");
+  });
+
+  it("writes nothing when the thread version differs from the view", () => {
+    const result = applyCommentChange(db, me(), deckId, 1, {
+      kind: "thread",
+      version: 2,
+      spot,
+      body: "Hi",
+    });
+    expect(result).toEqual({ ok: false, error: COMMENT_ERRORS.not_found });
+    expect(commentsView(db, me(), deckId, 2)?.threads).toHaveLength(0);
+  });
+
   it("fails for a user without access", () => {
     const stranger: CommentActor = {
       kind: "user",
