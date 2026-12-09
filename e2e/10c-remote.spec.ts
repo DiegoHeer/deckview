@@ -7,7 +7,6 @@ test.describe.configure({ mode: "serial" });
 
 const TITLE = "Remote pitch";
 const NAME = "remote-e2e";
-const OUTSIDER = "b@example.com";
 
 // A three-slide deck with a tiny Reveal stand-in, so the viewer knows the count.
 const DECK = `<h1 id="t">Slide 1</h1><script>
@@ -53,6 +52,8 @@ async function pair(on = screen) {
   await expect(dialog).toBeVisible();
   const url = await dialog.getByText("/remote/").textContent();
   pairPath = new URL(url ?? "").pathname;
+  // A link preview only fetches the page: that must not use up the code.
+  expect((await phone.request.get(pairPath)).ok()).toBe(true);
   await phone.goto(pairPath);
   await expect(phone.getByRole("button", { name: "Next" })).toBeVisible();
   await expect(dialog).toBeHidden();
@@ -63,7 +64,7 @@ const count = (page: Page) => page.getByText(/^\d+ \/ 3$/).first();
 
 test.beforeAll(async ({ browser }) => {
   owner = await signedInPage(browser, ADMIN);
-  phone = await owner.context().newPage();
+  phone = await (await browser.newContext()).newPage();
   screen = await (await browser.newContext()).newPage();
 
   const upload = await owner.request.post("/api/decks", {
@@ -92,7 +93,7 @@ test.beforeAll(async ({ browser }) => {
   await expect(screen.locator(".vcount")).toHaveText("1 / 3");
 });
 
-test("the public screen pairs a signed-in phone", async () => {
+test("the public screen pairs a phone with no sign-in", async () => {
   await pair();
   await expect(count(phone)).toHaveText("1 / 3");
   await expect(phone.getByText("Connected")).toBeVisible();
@@ -125,13 +126,13 @@ test("a reload of the phone keeps the remote", async () => {
   await expect(screen.locator(".vcount")).toHaveText("2 / 3");
 });
 
-test("a visitor cannot use the code", async ({ browser }) => {
-  const outsider = await signedInPage(browser, OUTSIDER);
-  await outsider.goto(pairPath);
+test("a second phone cannot use the code", async ({ browser }) => {
+  const second = await (await browser.newContext()).newPage();
+  await second.goto(pairPath);
   await expect(
-    outsider.getByText("This code is used or has expired"),
+    second.getByText("This code is used or has expired"),
   ).toBeVisible();
-  await outsider.context().close();
+  await second.context().close();
 });
 
 test("ending on the screen ends the phone", async () => {
