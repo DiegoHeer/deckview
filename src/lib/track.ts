@@ -1,6 +1,11 @@
 import type { Db } from "@/db/client";
 import { findLinkByName, isLinkActive } from "@/db/links";
-import { addSlideTime, findOpenVisit, findVersionId } from "@/db/visits";
+import {
+  addSlideTime,
+  findOpenVisit,
+  findVersionId,
+  visitTimeMs,
+} from "@/db/visits";
 
 // One report from the public viewer: time on one slide since the last one.
 // slide "" = the deck does not report its slides (whole-deck time).
@@ -15,6 +20,7 @@ export type TrackEvent = {
 
 // A two-minute stretch plus one heartbeat of slack.
 const MAX_MS = 150_000;
+const CLOCK_SLACK_MS = 30_000;
 
 const isInt = (value: unknown, min: number, max: number): value is number =>
   Number.isInteger(value) &&
@@ -55,7 +61,11 @@ export function recordTrack(
 ): boolean {
   const link = findLinkByName(db, name);
   if (!link?.deckId || !isLinkActive(link, now)) return false;
-  if (!findOpenVisit(db, event.visit, link.id, now)) return false;
+  const visit = findOpenVisit(db, event.visit, link.id, now);
+  if (!visit) return false;
+  // A visit cannot hold more slide time than has passed since it started.
+  const elapsed = now - visit.createdAt.getTime() + CLOCK_SLACK_MS;
+  if (visitTimeMs(db, visit.id) + event.ms > elapsed) return false;
   const versionId = findVersionId(db, link.deckId, event.version);
   if (!versionId) return false;
   addSlideTime(db, {

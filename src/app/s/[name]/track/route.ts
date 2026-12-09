@@ -11,6 +11,8 @@ export async function POST(
   context: RouteContext<"/s/[name]/track">,
 ): Promise<Response> {
   const { name } = await context.params;
+  const length = Number(request.headers.get("content-length") ?? 0);
+  if (length > MAX_BODY) return new Response(null, { status: 204 });
   try {
     const body = await request.text();
     const event = body.length <= MAX_BODY ? parseTrack(JSON.parse(body)) : null;

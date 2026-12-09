@@ -144,6 +144,13 @@ describe("recordTrack", () => {
     expect(rows()).toEqual([]);
   });
 
+  it("refuses more time than has passed since the visit started", () => {
+    const later = NOW + 40_000;
+    expect(track(event({ ms: 60_000 }), later)).toBe(true);
+    expect(track(event({ ms: 20_000 }), later)).toBe(false);
+    expect(rows()).toMatchObject([{ ms: 60_000 }]);
+  });
+
   it("writes nothing for a revoked link", () => {
     revokeLink(db, linkId);
     expect(track(event())).toBe(false);

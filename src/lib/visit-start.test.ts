@@ -89,6 +89,19 @@ describe("beginVisit", () => {
     expect(visits()).toHaveLength(1);
   });
 
+  it("starts a new visit when another email passed the gate", () => {
+    const first = begin({ gate: gated("jan@acme.com"), visitor: BROWSER });
+    if (!first.ok) return fail();
+    const cookies = { gate: gated("cfo@acme.com"), visit: first.visitId };
+    expect(begin({ ...cookies, visitor: BROWSER })).toMatchObject({
+      created: true,
+    });
+    expect(visits().map((v) => v.email)).toEqual([
+      "jan@acme.com",
+      "cfo@acme.com",
+    ]);
+  });
+
   it("starts a new visit when the visit cookie is from another link", () => {
     const other = createLink(db, deckId);
     const first = beginVisit(db, S, other.name, { visitor: BROWSER }, null);

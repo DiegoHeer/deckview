@@ -90,6 +90,15 @@ export function addSlideTime(db: Db, part: SlideTimePart): void {
   });
 }
 
+export function visitTimeMs(db: Db, visitId: string): number {
+  const row = db
+    .select({ total: sql<number>`coalesce(sum(${slideTime.ms}), 0)` })
+    .from(slideTime)
+    .where(eq(slideTime.visitId, visitId))
+    .get();
+  return row?.total ?? 0;
+}
+
 export function recordDownload(
   db: Db,
   input: { visitId: string | null; deckId: string; versionNumber: number },
