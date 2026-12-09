@@ -251,9 +251,7 @@ function NavButton({
     <button
       type="button"
       aria-label={next ? "Next" : "Back"}
-      className={`relative flex touch-none items-center justify-center gap-2 overflow-hidden rounded-2xl border select-none [-webkit-touch-callout:none] ${filling ? "" : "active:opacity-80"} ${look} ${hold.flash ? "animate-[dv-flash_0.4s_ease-out]" : ""}`}
-      // Pointers step through the hold; Enter or Space on the button still steps here.
-      onClick={(e) => e.detail === 0 && onNav(dir)}
+      className={`relative flex touch-none items-center justify-center gap-2 overflow-hidden rounded-2xl border select-none [-webkit-touch-callout:none] ${filling || hold.jumped ? "" : "active:opacity-80"} ${look} ${hold.flash ? "animate-[dv-flash_0.4s_ease-out]" : ""}`}
       {...hold.handlers}
     >
       <NavLabel next={next} filling={filling} />

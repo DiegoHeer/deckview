@@ -153,6 +153,13 @@ test("holding a phone button jumps to the start or end", async () => {
   await expect(screen.locator(".vcount")).toHaveText("3 / 3");
   await phone.getByRole("button", { name: "Back" }).press("Enter");
   await expect(screen.locator(".vcount")).toHaveText("2 / 3");
+
+  // The hint hides because the phone read the stored flag, not by default.
+  const flag = "dv:remote-hold-hint-seen";
+  expect(await phone.evaluate((k) => localStorage.getItem(k), flag)).toBe("1");
+  await phone.evaluate((k) => localStorage.removeItem(k), flag);
+  await phone.reload();
+  await expect(hint).toBeVisible();
 });
 
 test("a second phone cannot use the code", async ({ browser }) => {
