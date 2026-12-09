@@ -10,13 +10,22 @@ type TestWindow = Window & {
   Reveal: { calls: string[] };
 };
 
+const DECK_HOST = "http://deck.test";
+
 const deckLog = `
   window.log = [];
   document.addEventListener("keydown", (e) => log.push(e.key + ":" + e.keyCode));
   document.addEventListener("click", () => log.push("click"));
 `;
 
-async function openDeck(page: Page, body: string, head = ""): Promise<Frame> {
+// srcdoc by default. served: from a real URL like the viewer's
+// /d/<token>/index.html, which pushState needs (srcdoc pages refuse it).
+async function openDeck(
+  page: Page,
+  body: string,
+  head = "",
+  served = false,
+): Promise<Frame> {
   const deck = `<html><head><script>${deckLog}${head}</script></head>
     <body style="margin:0;height:100vh">${body}<script>${NAV_SCRIPT}</script></body></html>`;
   await page.setContent(`<html><body style="margin:0">
@@ -25,9 +34,19 @@ async function openDeck(page: Page, body: string, head = ""): Promise<Frame> {
       window.messages = [];
       addEventListener("message", (e) => messages.push(e.data));
     </script></body></html>`);
-  await page.evaluate((html) => {
-    (document.getElementById("deck") as HTMLIFrameElement).srcdoc = html;
-  }, deck);
+  if (served) {
+    await page.route(`${DECK_HOST}/**`, (route) =>
+      route.fulfill({ contentType: "text/html", body: deck }),
+    );
+  }
+  await page.evaluate(
+    ({ html, url }) => {
+      const frame = document.getElementById("deck") as HTMLIFrameElement;
+      if (url) frame.src = url;
+      else frame.srcdoc = html;
+    },
+    { html: deck, url: served ? `${DECK_HOST}/d/t/index.html` : null },
+  );
   const frame = page.frames()[1];
   await expect
     .poll(() =>
@@ -54,6 +73,175 @@ const keyMessages = (page: Page) =>
       (m) => m.type === "dv:key",
     ),
   );
+
+type Slide = { type: string; key: string; index?: number; count?: number };
+const slideMessages = (page: Page) =>
+  page.evaluate(
+    () =>
+      (window as unknown as TestWindow).messages.filter(
+        (m) => m.type === "dv:slide",
+      ) as Slide[],
+  );
+const slideKeys = async (page: Page) =>
+  (await slideMessages(page)).map((m) => m.key);
+// Longer than the 400 ms re-check after a press.
+const settle = (page: Page) => page.waitForTimeout(700);
+
+test.describe("slide reports", () => {
+  test("reports impress.js steps", async ({ page }) => {
+    const impress = `document.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight") return;
+      document.querySelector(".step.active").classList.remove("active");
+      const b = document.getElementById("b");
+      b.classList.add("active");
+      b.dispatchEvent(new CustomEvent("impress:stepenter", { bubbles: true }));
+    });`;
+    await openDeck(
+      page,
+      `<div id="impress"><div class="step active" id="a"></div>
+        <div class="step" id="b"></div><div class="step" id="c"></div></div>`,
+      impress,
+    );
+    await navigate(page, "next");
+    await expect
+      .poll(() => slideMessages(page))
+      .toContainEqual({ type: "dv:slide", key: "#b", index: 1, count: 3 });
+  });
+
+  const pushOnRight = `document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") history.pushState({}, "", "2");
+  });`;
+
+  test("reports pushState slide routes", async ({ page }) => {
+    await openDeck(page, "<p>deck</p>", pushOnRight, true);
+    await navigate(page, "next");
+    await expect.poll(() => slideKeys(page)).toEqual(["", "2"]);
+  });
+
+  test("reports back navigation", async ({ page }) => {
+    const frame = await openDeck(page, "<p>deck</p>", pushOnRight, true);
+    await navigate(page, "next");
+    await expect.poll(() => slideKeys(page)).toEqual(["", "2"]);
+    await frame.evaluate(() => history.back());
+    await expect.poll(() => slideKeys(page)).toEqual(["", "2", ""]);
+  });
+
+  test("keeps working when the deck's pushState throws", async ({ page }) => {
+    const badPush = `document.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight") return;
+      try { history.pushState({}, "", "http://other.example/x"); } catch (_) {}
+      location.hash = "#later";
+    });`;
+    await openDeck(page, "<p>deck</p>", badPush, true);
+    await navigate(page, "next");
+    await expect.poll(() => slideKeys(page)).toEqual(["", "#later"]);
+  });
+
+  test("reports the active slide block", async ({ page }) => {
+    const move = `document.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight") return;
+      const slides = [...document.querySelectorAll(".slide")];
+      const at = slides.findIndex((s) => s.classList.contains("active"));
+      slides[at].classList.remove("active");
+      slides[at + 1].classList.add("active");
+    });`;
+    const style = `<style>.slide{height:100vh}.slide:not(.active){display:none}</style>`;
+    await openDeck(
+      page,
+      `${style}<div class="slide active">1</div><div class="slide">2</div><div class="slide">3</div>`,
+      move,
+    );
+    await expect
+      .poll(() => slideMessages(page))
+      .toEqual([{ type: "dv:slide", key: "slide-1", index: 0, count: 3 }]);
+    await navigate(page, "next");
+    await expect
+      .poll(() => slideMessages(page))
+      .toContainEqual({ type: "dv:slide", key: "slide-2", index: 1, count: 3 });
+  });
+
+  const sections = (n: number) =>
+    Array.from(
+      { length: n },
+      (_, i) => `<section style="height:100vh">${i + 1}</section>`,
+    ).join("");
+
+  test("reports the slide block on screen in a scroll deck", async ({
+    page,
+  }) => {
+    const frame = await openDeck(page, sections(3));
+    await expect.poll(() => slideKeys(page)).toEqual(["slide-1"]);
+    await frame.evaluate(() => scrollTo(0, innerHeight));
+    await expect.poll(() => slideKeys(page)).toEqual(["slide-1", "slide-2"]);
+  });
+
+  test("does not count parts of a slide as slides", async ({ page }) => {
+    const bullets = '<span class="slide-bullet">.</span>'.repeat(5);
+    const slide = (cls: string) => `<div class="${cls}">${bullets}</div>`;
+    await openDeck(
+      page,
+      slide("slide active") + slide("slide") + slide("slide"),
+    );
+    await expect
+      .poll(() => slideMessages(page))
+      .toEqual([{ type: "dv:slide", key: "slide-1", index: 0, count: 3 }]);
+  });
+
+  test("waits for reveal.js instead of guessing blocks", async ({ page }) => {
+    const notReady = `window.Reveal = { next() {}, prev() {}, on() {} };`;
+    await openDeck(page, sections(3), notReady);
+    await settle(page);
+    expect(await slideKeys(page)).toEqual([""]);
+  });
+
+  test("keeps slide keys within 200 characters", async ({ page }) => {
+    const longPush = `document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") history.pushState({}, "", "${"x".repeat(300)}");
+    });`;
+    await openDeck(page, "<p>deck</p>", longPush, true);
+    await navigate(page, "next");
+    await expect.poll(async () => (await slideKeys(page)).length).toBe(2);
+    expect((await slideKeys(page))[1]).toHaveLength(200);
+  });
+
+  test("ignores a page with one block", async ({ page }) => {
+    await openDeck(page, sections(1));
+    await navigate(page, "next");
+    await settle(page);
+    expect(await slideKeys(page)).toEqual([""]);
+  });
+
+  test("sends only the empty key for a canvas-only deck", async ({ page }) => {
+    const redraw = `document.addEventListener("keydown", () => {
+      const c = document.querySelector("canvas").getContext("2d");
+      c.fillStyle = "#" + Math.floor(Math.random() * 999);
+      c.fillRect(0, 0, 100, 100);
+    });`;
+    await openDeck(page, '<canvas width="600" height="400"></canvas>', redraw);
+    for (let i = 0; i < 3; i++) await navigate(page, "next");
+    await settle(page);
+    expect(await slideKeys(page)).toEqual([""]);
+  });
+
+  test("sends one message per change on a long page", async ({ page }) => {
+    const frame = await openDeck(page, sections(50));
+    for (const n of [1, 2, 3]) {
+      await frame.evaluate((y) => scrollTo(0, y * innerHeight), n);
+      await expect.poll(() => slideKeys(page)).toContain(`slide-${n + 1}`);
+    }
+    const keys = await slideKeys(page);
+    expect(keys).toEqual([...new Set(keys)]);
+    expect(keys).toEqual(["slide-1", "slide-2", "slide-3", "slide-4"]);
+  });
+
+  test("does not repeat an unchanged slide", async ({ page }) => {
+    await openDeck(page, "<p>deck</p>");
+    await navigate(page, "next");
+    await navigate(page, "next");
+    await settle(page);
+    expect(await slideKeys(page)).toEqual([""]);
+  });
+});
 
 test("dv:nav sends arrow keys with a keyCode", async ({ page }) => {
   const frame = await openDeck(page, "<p>deck</p>");
