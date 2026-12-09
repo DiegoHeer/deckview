@@ -75,6 +75,11 @@ test.beforeAll(async ({ browser }) => {
   );
 });
 
+test.afterAll(async () => {
+  await guest?.context().close();
+  await owner?.context().close();
+});
+
 test("a guest passes the email gate and asks a question", async ({
   browser,
 }) => {
@@ -122,12 +127,17 @@ test("a second browser with the same email sees no threads", async ({
   browser,
 }) => {
   const other = await freshPage(browser);
-  await passGate(other, GUEST);
-  await openPanel(other);
-  const panel = panelOn(other);
-  await expect(panel.getByText("No comments on this slide.")).toBeVisible();
-  await expect(panel.getByText(QUESTION)).toHaveCount(0);
-  await other.context().close();
+  try {
+    await passGate(other, GUEST);
+    await openPanel(other);
+    const panel = panelOn(other);
+    await expect(panel.getByText("No comments on this slide.")).toBeVisible();
+    await panel.getByRole("tab", { name: "All" }).click();
+    await expect(panel.getByText(QUESTION)).toHaveCount(0);
+    await expect(other.locator(".pin")).toHaveCount(0);
+  } finally {
+    await other.context().close();
+  }
 });
 
 test("turning the email gate off turns comments off", async () => {
