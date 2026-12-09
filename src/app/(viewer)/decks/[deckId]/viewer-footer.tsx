@@ -1,6 +1,8 @@
 "use client";
 
 import { Icon } from "@/components/icon";
+import type { NavDir } from "@/lib/nav-dir";
+import { slideEnds } from "@/lib/slide-ends";
 
 export type SlideInfo = { key: string; index?: number; count?: number };
 
@@ -16,15 +18,24 @@ export function ViewerFooter({
   // Only a PDF knows its ends: a site deck can still have steps on its last slide.
   bounded: boolean;
   comments: boolean;
-  onNav: (dir: "next" | "prev") => void;
+  onNav: (dir: NavDir) => void;
 }) {
   const count = slide?.count;
   const index = slide?.index ?? 0;
-  const atFirst = bounded && index === 0;
-  const atLast = bounded && count !== undefined && index >= count - 1;
+  // First/Last also hide on a site deck that reports its index; the arrows only stop on a PDF.
+  const ends = slideEnds(slide);
+  const atFirst = bounded && ends.atFirst;
+  const atLast = bounded && ends.atLast;
 
   return (
     <footer className="vfoot">
+      <EndButton
+        label="First slide"
+        k="Home"
+        icon="first"
+        gone={ends.atFirst}
+        onClick={() => onNav("start")}
+      />
       <button
         type="button"
         className="ib"
@@ -62,6 +73,13 @@ export function ViewerFooter({
       >
         <Icon name="r" />
       </button>
+      <EndButton
+        label="Last slide"
+        k="End"
+        icon="last"
+        gone={ends.atLast}
+        onClick={() => onNav("end")}
+      />
       {/* The buttons already name their keys; this is a visual reminder only. */}
       <span className="vkeys" aria-hidden="true">
         <kbd>←</kbd>
@@ -79,5 +97,35 @@ export function ViewerFooter({
         )}
       </span>
     </footer>
+  );
+}
+
+// At its end the button fades out but keeps its place, so the others do not shift.
+function EndButton({
+  label,
+  k,
+  icon,
+  gone,
+  onClick,
+}: {
+  label: string;
+  k: string;
+  icon: "first" | "last";
+  gone: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={gone ? "ib gone" : "ib"}
+      aria-label={label}
+      data-tip={label}
+      data-k={k}
+      aria-hidden={gone || undefined}
+      tabIndex={gone ? -1 : undefined}
+      onClick={onClick}
+    >
+      <Icon name={icon} />
+    </button>
   );
 }

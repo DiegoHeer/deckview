@@ -14,7 +14,9 @@ import {
   type ParentMessage,
 } from "@/lib/deck-serve/protocol";
 import { DECK_LINK_REFRESH_MS } from "@/lib/deck-token-ttl";
+import { isNavDir, type NavDir } from "@/lib/nav-dir";
 import type { TouchAction } from "@/lib/pdf-nav";
+import { pageIndex } from "@/lib/slide-ends";
 import type { ViewerKeyAction } from "@/lib/viewer-keys";
 import { deckSubtitle } from "@/lib/viewer-messages";
 import { CommentsButton } from "./comments-button";
@@ -79,9 +81,9 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
   // Slides the viewer pages itself (pdf, pictures), not a site in the iframe.
   const paged = stage.show !== "site" && stage.src !== null;
   const nav = useCallback(
-    (dir: "next" | "prev") => {
+    (dir: NavDir) => {
       if (paged) {
-        setPage((p) => ({ ...p, index: step(p.index, p.count, dir) }));
+        setPage((p) => ({ ...p, index: pageIndex(p.index, p.count, dir) }));
         return;
       }
       const message: ParentMessage = { type: "dv:nav", dir };
@@ -136,7 +138,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
 
   const onKey = useCallback(
     (action: ViewerKeyAction) => {
-      if (action === "next" || action === "prev") nav(action);
+      if (isNavDir(action)) nav(action);
       else if (action === "fullscreen") fs.toggle();
       else if (action === "remote") {
         if (stage.src && remote.status === "off") remote.start();
@@ -347,9 +349,4 @@ function PptxNote({ download }: { download: string | null }) {
       )}
     </div>
   );
-}
-
-function step(index: number, count: number, dir: "next" | "prev"): number {
-  const next = dir === "next" ? index + 1 : index - 1;
-  return Math.max(0, Math.min(next, count - 1));
 }

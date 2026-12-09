@@ -407,6 +407,10 @@
     opacity: 0.4;
     cursor: default;
   }
+  .vroot .ib.gone {
+    opacity: 0;
+    pointer-events: none;
+  }
   .vtitle {
     display: flex;
     flex: 1;

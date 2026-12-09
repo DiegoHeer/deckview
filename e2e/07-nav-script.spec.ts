@@ -1,5 +1,6 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 import { NAV_SCRIPT } from "../src/lib/deck-serve/nav-script";
+import type { NavDir } from "../src/lib/nav-dir";
 
 // The nav script on its own, in a sandboxed iframe like the viewer uses.
 // No server needed: the page is built with setContent.
@@ -56,7 +57,7 @@ async function openDeck(
   return frame;
 }
 
-const navigate = (page: Page, dir: "next" | "prev") =>
+const navigate = (page: Page, dir: NavDir) =>
   page.evaluate(
     (d) =>
       (
@@ -263,6 +264,50 @@ test("dv:nav drives reveal.js through its API", async ({ page }) => {
     )
     .toEqual(["next"]);
   expect(await deckLogOf(frame)).toEqual([]);
+});
+
+test("dv:nav start and end send Home and End with a keyCode", async ({
+  page,
+}) => {
+  const frame = await openDeck(page, "<p>deck</p>");
+  await navigate(page, "end");
+  await navigate(page, "start");
+  await expect.poll(() => deckLogOf(frame)).toEqual(["End:35", "Home:36"]);
+});
+
+test("dv:nav start and end drive reveal.js through slide()", async ({
+  page,
+}) => {
+  const reveal = `window.Reveal = { calls: [], next() {}, prev() {}, on() {},
+    slide(h, v) { this.calls.push("slide:" + h + ":" + v); },
+    getHorizontalSlides() { return [1, 2, 3, 4]; } };`;
+  const frame = await openDeck(page, "<p>deck</p>", reveal);
+  await navigate(page, "end");
+  await navigate(page, "start");
+  await expect
+    .poll(() =>
+      frame.evaluate(() => (window as unknown as TestWindow).Reveal.calls),
+    )
+    .toEqual(["slide:3:Infinity", "slide:0:0"]);
+  expect(await deckLogOf(frame)).toEqual([]);
+});
+
+test("dv:nav start falls back to Home when reveal.js has no slide()", async ({
+  page,
+}) => {
+  const reveal = `window.Reveal = { next() {}, prev() {}, on() {} };`;
+  const frame = await openDeck(page, "<p>deck</p>", reveal);
+  await navigate(page, "start");
+  await expect.poll(() => deckLogOf(frame)).toEqual(["Home:36"]);
+});
+
+test("dv:nav end falls back to End when reveal.js has no getHorizontalSlides()", async ({
+  page,
+}) => {
+  const reveal = `window.Reveal = { next() {}, prev() {}, on() {}, slide() {} };`;
+  const frame = await openDeck(page, "<p>deck</p>", reveal);
+  await navigate(page, "end");
+  await expect.poll(() => deckLogOf(frame)).toEqual(["End:35"]);
 });
 
 test("dv:slide carries reveal.js notes as plain text", async ({ page }) => {

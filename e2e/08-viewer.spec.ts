@@ -222,6 +222,27 @@ test("a pptx deck shows its slides", async () => {
   await expect(page.getByRole("img", { name: /slide 3 of 3/ })).toBeVisible();
 });
 
+test("first and last slide buttons and Home/End jump to the ends", async () => {
+  const first = page.getByRole("button", {
+    name: "First slide",
+    includeHidden: true,
+  });
+  const last = page.getByRole("button", {
+    name: "Last slide",
+    includeHidden: true,
+  });
+  await expect(counter()).toHaveText("3 / 3");
+  await expect(last).toHaveClass(/gone/);
+  await first.click();
+  await expect(counter()).toHaveText("1 / 3");
+  await expect(first).toHaveClass(/gone/);
+  await expect(last).not.toHaveClass(/gone/);
+  await page.locator("body").press("End");
+  await expect(counter()).toHaveText("3 / 3");
+  await page.locator("body").press("Home");
+  await expect(counter()).toHaveText("1 / 3");
+});
+
 test("the pdf of a pptx deck carries the sandbox header", async () => {
   const pdf = await stage().getAttribute("data-pdf");
   expect(pdf).toMatch(/\/deck\.pdf$/);
