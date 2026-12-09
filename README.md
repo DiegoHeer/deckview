@@ -99,6 +99,8 @@ an email bounces.
 Link analytics can alert a deck owner when one of their public links is opened on a new
 device (`notifyLinkOpened` in `src/lib/mail/`; at most one email per link every 15 minutes).
 
+A new comment or reply emails the deck owner and the other people in that thread, never the writer (`notifyComment` in `src/lib/mail/`; at most one comment email per person and deck every 15 minutes). The link opens that thread.
+
 ## Uploads
 
 - Accepted files: `.html` (or `.htm`), `.zip`, `.pptx` and `.pdf`, up to 25 MB. Old

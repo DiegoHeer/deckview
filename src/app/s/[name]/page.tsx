@@ -11,6 +11,7 @@ import { readAuthEnv } from "@/lib/env";
 import { GATE_COOKIE } from "@/lib/link-gate";
 import { clientIp, recordLinkMiss } from "@/lib/link-limit";
 import { type GateAsk, loadPublicView } from "@/lib/public-view";
+import { VISITOR_COOKIE } from "@/lib/visit-cookies";
 import { GateForm } from "./gate-form";
 
 const NO_INDEX = { index: false, follow: false };
@@ -18,7 +19,7 @@ const NO_INDEX = { index: false, follow: false };
 export async function generateMetadata({
   params,
 }: PageProps<"/s/[name]">): Promise<Metadata> {
-  const page = await load((await params).name, undefined);
+  const page = await load((await params).name, {});
   const title =
     page.kind === "gate"
       ? page.title
@@ -36,9 +37,11 @@ export default async function PublicLinkPage({
   searchParams,
 }: PageProps<"/s/[name]">) {
   const { name } = await params;
-  const { v } = await searchParams;
-  const requested = typeof v === "string" ? v : undefined;
-  const page = await load(name, requested);
+  const { v, comment } = await searchParams;
+  const page = await load(name, {
+    requested: typeof v === "string" ? v : undefined,
+    comment: typeof comment === "string" ? comment : undefined,
+  });
   const requestHeaders = await headers();
 
   if (page.kind === "missing") {
@@ -69,12 +72,16 @@ export default async function PublicLinkPage({
   );
 }
 
-async function load(name: string, requested: string | undefined) {
+async function load(
+  name: string,
+  ask: { requested?: string; comment?: string },
+) {
   await connection();
-  const gate = (await cookies()).get(GATE_COOKIE)?.value;
+  const jar = await cookies();
   return loadPublicView(getDb(), readAuthEnv().secret, name, {
-    gate,
-    requested,
+    gate: jar.get(GATE_COOKIE)?.value,
+    visitor: jar.get(VISITOR_COOKIE)?.value,
+    ...ask,
   });
 }
 

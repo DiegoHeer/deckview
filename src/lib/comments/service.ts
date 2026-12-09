@@ -15,6 +15,7 @@ import {
   type ThreadView,
 } from "@/db/comments";
 import { listVersions } from "@/db/decks";
+import { notifyComment } from "@/lib/mail";
 import { cleanBody, cleanSpot } from "./body";
 import type { CommentActor } from "./rules";
 
@@ -180,6 +181,7 @@ export function applyCommentChange(
     if (change.kind === "thread" && change.version !== version)
       throw new CommentError("not_found");
     const noteId = apply(db, actor, deckId, change, extra, now);
+    if (noteId) notifyComment(noteId);
     const view = commentsView(db, actor, deckId, version, extra);
     if (!view) throw new CommentError("not_found");
     return noteId ? { ok: true, view, noteId } : { ok: true, view };
