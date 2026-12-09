@@ -57,7 +57,11 @@ export function CommentsPanel({
     ? threadsOnSlide(view.threads, slide?.key ?? null, showResolved)
     : [];
 
-  useScrollTo(active);
+  const listed = tab === "slide" ? here : shown;
+  useScrollTo(
+    active,
+    listed.some((t) => t.id === active),
+  );
 
   const run: RunChange = async (change) => {
     const result = await comments.change(change);
@@ -241,11 +245,12 @@ function OlderNote({ count, onClick }: { count: number; onClick: () => void }) {
   );
 }
 
-function useScrollTo(threadId: string | null) {
+// Runs again when the card first appears, e.g. once a linked thread has loaded.
+function useScrollTo(threadId: string | null, listed: boolean) {
   useEffect(() => {
-    if (!threadId) return;
+    if (!threadId || !listed) return;
     document
       .getElementById(threadElementId(threadId))
       ?.scrollIntoView({ block: "nearest" });
-  }, [threadId]);
+  }, [threadId, listed]);
 }
