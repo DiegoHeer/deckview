@@ -5,6 +5,7 @@ import {
   hasTypedText,
   isControlClick,
   moveDraft,
+  toggleStep,
 } from "./ui-rules";
 
 describe("isControlClick", () => {
@@ -75,5 +76,25 @@ describe("escapeStep", () => {
 
   it("passes Esc on when the panel is not on screen", () => {
     expect(escapeStep({ showing: false, draft })).toBe("pass");
+  });
+});
+
+describe("toggleStep", () => {
+  it("opens a closed panel", () => {
+    expect(toggleStep({ open: false, draft: null })).toBe("open");
+  });
+
+  it("closes an open panel when nothing is typed", () => {
+    expect(toggleStep({ open: true, draft: null })).toBe("close");
+    expect(toggleStep({ open: true, draft })).toBe("close");
+    expect(toggleStep({ open: true, draft: { ...draft, body: " " } })).toBe(
+      "close",
+    );
+  });
+
+  it("goes back to a draft with typed text instead of closing", () => {
+    expect(toggleStep({ open: true, draft: { ...draft, body: "Hi" } })).toBe(
+      "focus-draft",
+    );
   });
 });
