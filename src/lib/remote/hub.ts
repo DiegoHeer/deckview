@@ -39,7 +39,8 @@ type Room = {
 type Code = { roomId: string; expiresAt: number; usedBy: string | null };
 type Hub = { rooms: Map<string, Room>; codes: Map<string, Code> };
 
-// On globalThis so the proxy and the route bundles share one hub.
+// On globalThis so every route bundle shares one hub, even if the bundler
+// loads this module more than once.
 const store = globalThis as typeof globalThis & { __deckviewRemote?: Hub };
 
 function hub(): Hub {
@@ -182,15 +183,21 @@ export function sendNav(
   return true;
 }
 
-export function endRoom(roomId: string, key: string): boolean {
-  const room = hub().rooms.get(roomId);
-  if (!room) return false;
-  const phoneKey = room.phone?.phoneKey;
-  if (!sameKey(key, room.screenKey) && !(phoneKey && sameKey(key, phoneKey))) {
-    return false;
-  }
+// Only the screen ends a room: its route has no session, so a phone key alone
+// must not be enough.
+export function endRoom(roomId: string, screenKey: string): boolean {
+  if (!screenRoom(roomId, screenKey)) return false;
   close(roomId);
   return true;
+}
+
+// The deck a paired phone drives, so its routes can check access again.
+export function phoneDeck(
+  roomId: string,
+  phoneKey: string,
+  userId: string,
+): string | null {
+  return phoneRoom(roomId, phoneKey, userId)?.deckId ?? null;
 }
 
 export function resetRemoteHub(): void {
@@ -213,16 +220,20 @@ function close(roomId: string): void {
   send(room.phones, { type: "ended" });
 }
 
-// Safety net for rooms whose screen never opened its stream. Runs on room
-// creation, so no timer is left running at shutdown.
+// Frees rooms nobody can pair any more, and rooms whose screen never opened
+// its stream, so an open public page cannot hold a room for long. Runs on
+// room creation, so no timer is left running at shutdown.
 function sweep(now: number): void {
+  for (const [code, entry] of hub().codes) {
+    if (entry.usedBy === null && now > entry.expiresAt) {
+      hub().codes.delete(code);
+    }
+  }
+  const pairable = new Set([...hub().codes.values()].map((e) => e.roomId));
   for (const [roomId, room] of hub().rooms) {
     const unattached = room.screens.size === 0 && !room.grace;
-    if (unattached && now - room.createdAt > UNATTACHED_TTL_MS) close(roomId);
-  }
-  for (const [code, entry] of hub().codes) {
-    if (entry.usedBy === null && now > entry.expiresAt)
-      hub().codes.delete(code);
+    const stale = unattached && now - room.createdAt > UNATTACHED_TTL_MS;
+    if (stale || (!room.phone && !pairable.has(roomId))) close(roomId);
   }
 }
 

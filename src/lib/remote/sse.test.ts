@@ -40,6 +40,19 @@ describe("sseResponse", () => {
     expect(await readChunk(response)).toBe(": hb\n\n");
   });
 
+  it("closes the stream after an end", async () => {
+    const detach = vi.fn();
+    let send: Sink = () => {};
+    const response = sseResponse(new AbortController().signal, (s) => {
+      send = s;
+      return detach;
+    });
+    send({ type: "ended" });
+    const text = await new Response(response.body).text();
+    expect(text).toBe('data: {"type":"ended"}\n\n');
+    expect(detach).toHaveBeenCalledOnce();
+  });
+
   it("detaches and stops the heartbeat on abort", async () => {
     vi.useFakeTimers();
     const controller = new AbortController();

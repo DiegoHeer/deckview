@@ -6,6 +6,7 @@ import {
   createRoom,
   endRoom,
   newPairCode,
+  phoneDeck,
   type RemoteEvent,
   reportSlide,
   resetRemoteHub,
@@ -129,10 +130,27 @@ describe("remote hub", () => {
     const p = paired();
     const phone = collector();
     attachPhone(p.roomId, p.phoneKey, "u1", phone.sink);
-    expect(endRoom(p.roomId, p.phoneKey)).toBe(true);
+    expect(endRoom(p.roomId, p.phoneKey)).toBe(false);
+    expect(endRoom(p.roomId, p.screenKey)).toBe(true);
     expect(phone.events).toContainEqual({ type: "ended" });
     expect(p.screen.events).toContainEqual({ type: "ended" });
     expect(reportSlide(p.roomId, p.screenKey, SLIDE)).toBe(false);
+  });
+
+  it("tells the deck of a paired phone only to its user", () => {
+    const p = paired();
+    expect(phoneDeck(p.roomId, p.phoneKey, "u1")).toBe("deck-1");
+    expect(phoneDeck(p.roomId, p.phoneKey, "u2")).toBeNull();
+    expect(phoneDeck(p.roomId, p.screenKey, "u1")).toBeNull();
+  });
+
+  it("frees a room nobody paired once its code expires", () => {
+    const open = room("1.1.1.1", T);
+    attachScreen(open.roomId, open.screenKey, () => {});
+    const kept = paired();
+    room("2.2.2.2", T + 5 * 60_000 + 1);
+    expect(roomDeck(open.roomId, open.screenKey)).toBeNull();
+    expect(roomDeck(kept.roomId, kept.screenKey)).toBe("deck-1");
   });
 
   it("ends a room 15 seconds after its screen left", () => {

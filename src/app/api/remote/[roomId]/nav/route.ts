@@ -1,4 +1,10 @@
-import { noContent, notFound, readJson, unauthorized } from "@/lib/remote/http";
+import {
+  noContent,
+  notFound,
+  phoneMayDrive,
+  readJson,
+  unauthorized,
+} from "@/lib/remote/http";
 import { sendNav } from "@/lib/remote/hub";
 import { parseNavBody } from "@/lib/remote/requests";
 import { getSessionUser } from "@/lib/session";
@@ -13,6 +19,7 @@ export async function POST(
   if (!user) return unauthorized();
   const { roomId } = await context.params;
   const body = parseNavBody(await readJson(request));
-  if (!body || !sendNav(roomId, body.key, user.id, body.dir)) return notFound();
+  if (!body || !phoneMayDrive(roomId, body.key, user.id)) return notFound();
+  sendNav(roomId, body.key, user.id, body.dir);
   return noContent();
 }

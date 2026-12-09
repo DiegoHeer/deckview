@@ -24,8 +24,11 @@ export function sseResponse(
     cancel: () => stop(),
   });
   const write = (text: string) => controller?.enqueue(encoder.encode(text));
-  const send = (event: RemoteEvent) =>
+  const send = (event: RemoteEvent) => {
     write(`data: ${JSON.stringify(event)}\n\n`);
+    // Nothing follows an end: free the stream and its heartbeat at once.
+    if (event.type === "ended") queueMicrotask(() => stop());
+  };
 
   const detach = attach(send);
   if (!detach) {
