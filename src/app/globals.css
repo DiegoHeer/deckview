@@ -767,14 +767,17 @@
     height: 18px;
     margin-top: 1px;
     border-radius: 50%;
-    background: var(--ac);
-    color: var(--bg);
+    background: var(--pc, var(--ac));
+    color: #fff;
     font-size: 10px;
     font-weight: 600;
   }
-  .cnum.guest {
-    background: #b45309;
-    color: #fff;
+  .cdot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--pc, var(--ac));
   }
   .cver {
     flex: none;

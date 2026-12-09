@@ -6,6 +6,7 @@ import { LocalTime } from "@/components/local-time";
 import { usePopupMenu } from "@/components/use-popup-menu";
 import type { NoteView } from "@/db/comments";
 import { CommentComposer } from "./comment-composer";
+import { colourStyle } from "./pin-layer";
 
 type Run = (change: Change) => Promise<boolean>;
 type Change =
@@ -42,6 +43,7 @@ export function CommentNote({ note, run }: { note: NoteView; run: Run }) {
   return (
     <div className="cnote">
       <div className="cwho">
+        <span className="cdot" style={colourStyle(note)} />
         <b>{note.authorName}</b>
         {note.guest && <GuestChip verified={note.verified} />}
         <small>

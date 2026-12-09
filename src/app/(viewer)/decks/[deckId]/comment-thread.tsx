@@ -6,6 +6,7 @@ import type { CommentChange } from "@/lib/comments/service";
 import { isControlClick } from "@/lib/comments/ui-rules";
 import { CommentComposer } from "./comment-composer";
 import { CommentNote } from "./comment-note";
+import { colourStyle } from "./pin-layer";
 
 export type RunChange = (change: CommentChange) => Promise<boolean>;
 
@@ -47,7 +48,7 @@ export function CommentThread({
           v{thread.versionNumber} #{thread.number}
         </small>
       ) : (
-        <span className={thread.guest ? "cnum guest" : "cnum"}>
+        <span className="cnum" style={colourStyle(thread)}>
           {thread.number}
         </span>
       )}
