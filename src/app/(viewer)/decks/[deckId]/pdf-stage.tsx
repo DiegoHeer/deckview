@@ -12,6 +12,7 @@ import { Logo } from "@/components/logo";
 import type { TouchAction } from "@/lib/pdf-nav";
 import { loadPdf } from "@/lib/pdfjs";
 import { fitInto, pageRatio, type Size } from "@/lib/slide-fit";
+import { useReportReady } from "./use-report-ready";
 import { useStageTouch } from "./use-stage-touch";
 
 export function PdfStage({
@@ -21,6 +22,7 @@ export function PdfStage({
   onLoad,
   onTouch,
   overlay,
+  onReady,
 }: {
   src: string;
   title: string;
@@ -28,6 +30,7 @@ export function PdfStage({
   onLoad: (count: number) => void;
   onTouch: (action: TouchAction) => void;
   overlay?: ReactNode;
+  onReady?: (ready: boolean) => void;
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -131,6 +134,8 @@ export function PdfStage({
   const touch = useStageTouch(stage, onTouch);
 
   const count = doc?.numPages ?? 0;
+  const ready = shown === index && brokenSlide !== index && !failed;
+  useReportReady(ready, onReady);
   return (
     <div
       ref={stage}
@@ -155,7 +160,7 @@ export function PdfStage({
         slideBroken={brokenSlide === index}
         loading={shown === null}
       />
-      {shown === index && brokenSlide !== index && !failed && overlay}
+      {ready && overlay}
     </div>
   );
 }

@@ -47,6 +47,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
     null,
   );
   const [page, setPage] = useState({ index: 0, count: 0 });
+  const [stageReady, setStageReady] = useState(false);
   const { download, versions, publicBy } = data.links;
 
   // A new version starts unknown. Reset while rendering, not in an effect: a stage
@@ -120,6 +121,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
     slide: shownSlide,
     paged,
     fullscreen: fs.on,
+    stageReady,
     openComment: data.openComment,
     goToSlide,
   });
@@ -189,6 +191,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
       slide={shownSlide}
       paged={paged}
       draft={ui.draft}
+      canAdd={ui.canPlace}
       onAdd={ui.startPlacing}
       onCancelDraft={ui.cancel}
       onClose={ui.close}
@@ -272,6 +275,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
               frameRef={frame}
               slideKey={slide?.key ?? null}
               overlay={overlay}
+              onReady={setStageReady}
             />
           ) : stage.src && stage.show === "images" ? (
             <ImageStage
@@ -282,6 +286,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
               onLoad={onPagedLoad}
               onTouch={onPagedTouch}
               overlay={overlay}
+              onReady={setStageReady}
             />
           ) : stage.src ? (
             <PdfStage
@@ -292,6 +297,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
               onLoad={onPagedLoad}
               onTouch={onPagedTouch}
               overlay={overlay}
+              onReady={setStageReady}
             />
           ) : (
             <div className="stage">

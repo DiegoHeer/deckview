@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { TouchAction } from "@/lib/pdf-nav";
 import { StageCover } from "./pdf-stage";
+import { useReportReady } from "./use-report-ready";
 import { useStageTouch } from "./use-stage-touch";
 
 export function ImageStage({
@@ -18,6 +19,7 @@ export function ImageStage({
   onLoad,
   onTouch,
   overlay,
+  onReady,
 }: {
   slides: string[];
   title: string;
@@ -25,6 +27,7 @@ export function ImageStage({
   onLoad: (count: number) => void;
   onTouch: (action: TouchAction) => void;
   overlay?: ReactNode;
+  onReady?: (ready: boolean) => void;
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const touch = useStageTouch(stage, onTouch);
@@ -35,6 +38,8 @@ export function ImageStage({
   const onLoadRef = useRef(onLoad);
   onLoadRef.current = onLoad;
   const count = slides.length;
+  const ready = drawn === index && broken !== index;
+  useReportReady(ready, onReady);
 
   useEffect(() => onLoadRef.current(count), [count]);
   usePreloadNeighbours(slides, index);
@@ -66,7 +71,7 @@ export function ImageStage({
         slideBroken={broken === index}
         loading={drawn === null}
       />
-      {drawn === index && broken !== index && overlay}
+      {ready && overlay}
     </div>
   );
 }

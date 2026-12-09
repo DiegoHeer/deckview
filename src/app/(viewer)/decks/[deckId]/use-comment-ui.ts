@@ -16,6 +16,7 @@ export function useCommentUi({
   slide,
   paged,
   fullscreen,
+  stageReady,
   openComment,
   goToSlide,
 }: {
@@ -23,6 +24,7 @@ export function useCommentUi({
   slide: SlideInfo | null;
   paged: boolean;
   fullscreen: boolean;
+  stageReady: boolean;
   openComment: string | null;
   goToSlide: (index: number) => void;
 }) {
@@ -30,6 +32,7 @@ export function useCommentUi({
   const { setOpen, setPlacing, setActive } = comments;
   const showing = comments.enabled && comments.open && !fullscreen;
   const slideKey = slide?.key ?? null;
+  const canPlace = slide !== null && stageReady;
 
   const cancel = useCallback(() => {
     setDraft(null);
@@ -43,11 +46,16 @@ export function useCommentUi({
   useEffect(() => setDraft(null), [slideKey]);
   useOpenedThread(comments, openComment, paged && slide !== null, goToSlide);
 
+  // Place mode needs the pin layer, which the stage draws only once the slide is on screen.
+  useEffect(() => {
+    if (!canPlace) setPlacing(false);
+  }, [canPlace, setPlacing]);
+
   const startPlacing = useCallback(() => {
-    if (!slide) return;
+    if (!canPlace) return;
     setDraft(null);
     setPlacing(true);
-  }, [slide, setPlacing]);
+  }, [canPlace, setPlacing]);
 
   const place = (spot: Spot) => {
     if (!slide) return;
@@ -83,6 +91,7 @@ export function useCommentUi({
 
   return {
     showing,
+    canPlace,
     draft: draft?.slideKey === slideKey ? draft : null,
     pins,
     startPlacing,

@@ -32,6 +32,7 @@ export function CommentsPanel({
   slide,
   paged,
   draft,
+  canAdd,
   onAdd,
   onCancelDraft,
   onClose,
@@ -43,6 +44,7 @@ export function CommentsPanel({
   slide: SlideInfo | null;
   paged: boolean;
   draft: Draft | null;
+  canAdd: boolean;
   onAdd: () => void;
   onCancelDraft: () => void;
   onClose: () => void;
@@ -103,7 +105,7 @@ export function CommentsPanel({
         <button
           type="button"
           className="btn btn-secondary"
-          disabled={slide === null || comments.placing}
+          disabled={!canAdd || comments.placing}
           onClick={onAdd}
         >
           + Add
