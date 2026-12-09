@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ideas and questions
+    url: https://github.com/DiegoHeer/deckview/discussions
+    about: Share an idea or ask a question in Discussions.
+  - name: Security vulnerability
+    url: https://github.com/DiegoHeer/deckview/security/advisories/new
+    about: Report a security problem in private.

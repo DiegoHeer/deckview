@@ -1,0 +1,71 @@
+name: Bug report
+description: Something in DeckView does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a security problem? Do not report it here. Use the
+        [private vulnerability report](https://github.com/DiegoHeer/deckview/security/advisories/new) instead.
+  - type: input
+    id: version
+    attributes:
+      label: DeckView version or image tag
+      description: With `:latest`, also give the date you pulled the image.
+      placeholder: ":latest, sha-1a2b3c4"
+    validations:
+      required: true
+  - type: dropdown
+    id: run
+    attributes:
+      label: How do you run it?
+      options:
+        - Docker
+        - Docker Compose
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: oidc
+    attributes:
+      label: OIDC provider
+      placeholder: Pocket ID, Authelia, Keycloak, …
+    validations:
+      required: true
+  - type: input
+    id: proxy
+    attributes:
+      label: Reverse proxy
+      placeholder: Caddy, Traefik, nginx, none
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Upload a .pptx deck
+        2. Open it in the viewer
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of `docker logs <container>` around the time of the problem. Remove secrets first.
+      render: shell
+    validations:
+      required: false
