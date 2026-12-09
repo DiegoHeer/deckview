@@ -5,6 +5,7 @@ import { LocalTime } from "@/components/local-time";
 import type { Person } from "@/db/analytics";
 import { formatDuration } from "@/lib/analytics-format";
 import { Cell, DetailRow, NameCell, Row, Table } from "./analytics-table";
+import { CommentMark } from "./comment-mark";
 import { SeenRing } from "./seen-ring";
 import { type Picture, SlideBars } from "./slide-bars";
 
@@ -39,7 +40,10 @@ export function PeopleTable({
                 downloaded={p.downloaded}
               />
               <Cell>{!p.team && <SeenRing seen={p.seen} />}</Cell>
-              <Cell mono>{p.visits}</Cell>
+              <Cell mono>
+                {p.visits}
+                <CommentMark count={p.comments} />
+              </Cell>
               <Cell mono>{formatDuration(p.totalMs)}</Cell>
               <Cell mono>
                 <LocalTime date={p.lastSeen} />
