@@ -29,7 +29,7 @@ import { PublicLinkPanel } from "./public-link-panel";
 
 const MAX_OPTIONS = 6;
 
-type Tab = "link" | "people";
+type Tab = "link" | "team";
 
 const displayName = (p: { name: string; email: string }) => p.name || p.email;
 
@@ -117,25 +117,25 @@ export function ShareDialog({
           </button>
           <button
             type="button"
-            {...tabs.tab("people")}
-            data-tip="Share with people who use DeckView"
-            onClick={() => setTab("people")}
+            {...tabs.tab("team")}
+            data-tip="Share with your team in DeckView"
+            onClick={() => setTab("team")}
           >
             <Icon name="users" size={14} />
-            People
+            Team
           </button>
         </TabList>
         <div {...tabs.panel} className="flex flex-col gap-3">
           {tab === "link" && <PublicLinkPanel deckId={deckId} />}
-          {tab === "people" && view === undefined && (
+          {tab === "team" && view === undefined && (
             <p className="text-mu">Loading…</p>
           )}
-          {tab === "people" && view === null && (
+          {tab === "team" && view === null && (
             <p>{deckErrorMessage("not_found")}</p>
           )}
-          {tab === "people" && view && (
+          {tab === "team" && view && (
             <>
-              <AddPeople
+              <AddTeammate
                 view={view}
                 disabled={pending}
                 onPick={(person, clear) =>
@@ -200,7 +200,7 @@ export function ShareDialog({
   );
 }
 
-function AddPeople({
+function AddTeammate({
   view,
   disabled,
   onPick,
@@ -249,8 +249,8 @@ function AddPeople({
     <div className="flex flex-col gap-2">
       <input
         className="inp"
-        placeholder="Add people by name or email"
-        aria-label="Add people"
+        placeholder="Add a teammate by name or email"
+        aria-label="Add teammate"
         role="combobox"
         aria-expanded={matches.length > 0}
         aria-controls={listId}
@@ -265,7 +265,7 @@ function AddPeople({
         <div
           id={listId}
           role="listbox"
-          aria-label="People"
+          aria-label="Teammates"
           className="flex flex-col rounded-md border border-bd p-1"
         >
           {matches.map((person, i) => (
