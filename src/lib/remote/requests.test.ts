@@ -15,6 +15,14 @@ describe("remote request bodies", () => {
       key: "k",
       dir: "prev",
     });
+    expect(parseNavBody({ key: "k", dir: "start" })).toEqual({
+      key: "k",
+      dir: "start",
+    });
+    expect(parseNavBody({ key: "k", dir: "end" })).toEqual({
+      key: "k",
+      dir: "end",
+    });
     expect(parseRoomBody({ deckId: "d" })).toEqual({ deckId: "d" });
     expect(parseSlideBody({ key: "k", slide })).toEqual({ key: "k", slide });
     expect(

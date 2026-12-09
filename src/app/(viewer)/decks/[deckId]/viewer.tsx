@@ -14,6 +14,7 @@ import {
   type ParentMessage,
 } from "@/lib/deck-serve/protocol";
 import { DECK_LINK_REFRESH_MS } from "@/lib/deck-token-ttl";
+import type { NavDir } from "@/lib/nav-dir";
 import type { TouchAction } from "@/lib/pdf-nav";
 import type { ViewerKeyAction } from "@/lib/viewer-keys";
 import { deckSubtitle } from "@/lib/viewer-messages";
@@ -79,7 +80,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
   // Slides the viewer pages itself (pdf, pictures), not a site in the iframe.
   const paged = stage.show !== "site" && stage.src !== null;
   const nav = useCallback(
-    (dir: "next" | "prev") => {
+    (dir: NavDir) => {
       if (paged) {
         setPage((p) => ({ ...p, index: step(p.index, p.count, dir) }));
         return;
@@ -349,7 +350,8 @@ function PptxNote({ download }: { download: string | null }) {
   );
 }
 
-function step(index: number, count: number, dir: "next" | "prev"): number {
+function step(index: number, count: number, dir: NavDir): number {
+  if (dir !== "next" && dir !== "prev") return index;
   const next = dir === "next" ? index + 1 : index - 1;
   return Math.max(0, Math.min(next, count - 1));
 }

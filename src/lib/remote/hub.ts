@@ -1,8 +1,9 @@
 // Pairs a screen with a signed-in phone. In memory: DeckView runs as one
 // container, and a room only lives as long as the talk.
 import { randomBytes, timingSafeEqual } from "node:crypto";
+import type { NavDir } from "@/lib/nav-dir";
 
-export type NavDir = "next" | "prev";
+export type { NavDir };
 export type SlideState = {
   version: number;
   index?: number;
