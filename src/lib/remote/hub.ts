@@ -79,13 +79,19 @@ export function newPairCode(
   screenKey: string,
   now = Date.now(),
 ): string | null {
-  if (!screenRoom(roomId, screenKey)) return null;
+  if (!dropPairCodes(roomId, screenKey)) return null;
+  return issueCode(roomId, now);
+}
+
+// The screen closed its QR dialog: nobody may pair with that code any more.
+export function dropPairCodes(roomId: string, screenKey: string): boolean {
+  if (!screenRoom(roomId, screenKey)) return false;
   for (const [code, entry] of hub().codes) {
     if (entry.roomId === roomId && entry.usedBy === null) {
       hub().codes.delete(code);
     }
   }
-  return issueCode(roomId, now);
+  return true;
 }
 
 export function claimPairCode(

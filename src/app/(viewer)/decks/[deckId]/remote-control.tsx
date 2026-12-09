@@ -80,7 +80,8 @@ function PairDialog({ qr, onClose }: { qr: PairQr; onClose: () => void }) {
       ref={dialog}
       onClose={onClose}
       aria-labelledby="pair-title"
-      className="m-auto w-[min(360px,calc(100vw-32px))] rounded-[10px] border border-bd bg-bg text-ink shadow-pop backdrop:bg-black/40"
+      // The idle full-screen bar turns pointer events off; the dialog sits in it.
+      className="pointer-events-auto cursor-auto m-auto w-[min(360px,calc(100vw-32px))] rounded-[10px] border border-bd bg-bg text-ink shadow-pop backdrop:bg-black/40"
     >
       <header className="flex items-center justify-between gap-3 border-b border-bd px-5 py-4">
         <h2 id="pair-title" className="text-lg font-semibold">

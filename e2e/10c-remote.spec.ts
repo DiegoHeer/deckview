@@ -132,6 +132,7 @@ test("a screen reload ends the phone", async () => {
   await pair();
   await screen.reload();
   await expect(phone.getByText("Remote ended")).toBeVisible({
-    timeout: 20_000,
+    // 15 s grace after the stream closes, plus time to notice the close.
+    timeout: 40_000,
   });
 });

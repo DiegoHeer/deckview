@@ -28,6 +28,7 @@ export function useRemote(opts: {
   const [status, setStatus] = useState<RemoteStatus>("off");
   const [qr, setQr] = useState<PairQr | null>(null);
   const room = useRef<Room | null>(null);
+  const starting = useRef(false);
   const source = useRef<EventSource | null>(null);
   const statusRef = useRef(status);
   const onNav = useRef(opts.onNav);
@@ -61,8 +62,11 @@ export function useRemote(opts: {
   );
 
   const start = useCallback(async () => {
-    if (room.current) return;
-    const response = await post(createUrl, { deckId });
+    if (room.current || starting.current) return;
+    starting.current = true;
+    const response = await post(createUrl, { deckId }).finally(() => {
+      starting.current = false;
+    });
     if (!response?.ok) {
       notify(response?.status === 429 ? BUSY : FAILED, true);
       return;
@@ -100,10 +104,13 @@ export function useRemote(opts: {
     stop();
   }, [stop]);
 
-  // Closing the QR dialog before any phone paired gives the room back.
+  // Closing the QR dialog before any phone paired gives the room back; after
+  // that, it only cancels the spare code, so nobody else can take over.
   const closeQr = useCallback(() => {
-    if (statusRef.current === "pairing") end();
-    else setQr(null);
+    const r = room.current;
+    if (statusRef.current === "pairing") return end();
+    setQr(null);
+    if (r) post(`/api/remote/${r.roomId}/code`, { key: r.screenKey }, "DELETE");
   }, [end]);
 
   useEffect(() => () => source.current?.close(), []);
@@ -123,10 +130,14 @@ export function useRemote(opts: {
 
 export type Remote = ReturnType<typeof useRemote>;
 
-async function post(url: string, body: unknown): Promise<Response | null> {
+async function post(
+  url: string,
+  body: unknown,
+  method = "POST",
+): Promise<Response | null> {
   try {
     return await fetch(url, {
-      method: "POST",
+      method,
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
       keepalive: true,

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { deckAccess, getDeck } from "@/db/decks";
 import { claimPairCode } from "@/lib/remote/hub";
-import { requireUser } from "@/lib/session";
+import { getSessionUser } from "@/lib/session";
 import { PhoneRemote } from "./phone-remote";
 
 export const metadata: Metadata = {
@@ -13,8 +14,10 @@ export const metadata: Metadata = {
 export default async function RemotePage({
   params,
 }: PageProps<"/remote/[code]">) {
-  const user = await requireUser();
   const { code } = await params;
+  // A stale session cookie gets past the proxy: keep the code across sign-in.
+  const user = await getSessionUser();
+  if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/remote/${code}`)}`);
   const db = getDb();
   const claim = claimPairCode(
     code,

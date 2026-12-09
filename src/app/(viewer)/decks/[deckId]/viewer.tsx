@@ -170,7 +170,10 @@ export function Viewer({ data }: { data: ViewerData }) {
         {data.access === "owner" && (
           <ShareButton deckId={data.deckId} title={data.title} className="ib" />
         )}
-        {stage.src && <RemoteControl remote={remote} />}
+        {/* Kept while paired, so a version without slides can still end it. */}
+        {(stage.src || remote.status !== "off") && (
+          <RemoteControl remote={remote} />
+        )}
         <button
           type="button"
           className="ib"
