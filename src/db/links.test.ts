@@ -67,6 +67,11 @@ describe("createLink", () => {
     expect(deckLink(db, deckId)?.id).toBe(link.id);
     expect(findLinkByName(db, link.name)?.id).toBe(link.id);
   });
+
+  it("creates links with email verification off", () => {
+    const link = createLink(db, deckId);
+    expect(link.verifyEmail).toBe(false);
+  });
 });
 
 describe("createLink when a name was taken in between", () => {
