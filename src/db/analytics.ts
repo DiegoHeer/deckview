@@ -1,7 +1,9 @@
-import { and, asc, eq, max } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, max } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import type { Db } from "./client";
 import {
   analyticsSeen,
+  comment,
   deckVersion,
   downloadEvent,
   linkVisit,
@@ -28,6 +30,7 @@ export type Person = {
   seen: Seen;
   isNew: boolean;
   downloaded: boolean;
+  comments: number;
 };
 
 export type VisitRow = {
@@ -43,6 +46,15 @@ export type VisitRow = {
   downloaded: boolean;
   userAgent: string | null;
   isNew: boolean;
+  comments: number;
+};
+
+export type SlideTime = {
+  key: string;
+  index: number | null;
+  ms: number;
+  comments: number;
+  threadId: string | null;
 };
 
 export const VISITS_LIMIT = 200;
@@ -121,6 +133,7 @@ export function listPeople(
   const current = currentNumber(db, deckId);
   const labels = personLabels(visits);
   const downloads = downloadedVisits(db, deckId);
+  const counts = commentCounts(db, deckId);
   const groups = new Map<string, Visit[]>();
   for (const v of visits) {
     const key = personKey(v);
@@ -141,6 +154,7 @@ export function listPeople(
       seen: seenOf(ownRows, current),
       isNew: customer.some((v) => isNewVisit(v, seenAt)),
       downloaded: own.some((v) => downloads.has(v.id)),
+      comments: counts.byPerson.get(key) ?? 0,
     };
   });
   return people.sort(
@@ -161,6 +175,7 @@ export function listVisits(
   const rows = deckRows(db, deckId);
   const labels = personLabels(visits);
   const downloads = downloadedVisits(db, deckId);
+  const counts = commentCounts(db, deckId);
   const newest = visits.slice().reverse();
   return {
     more: newest.length > limit,
@@ -180,6 +195,7 @@ export function listVisits(
         downloaded: downloads.has(v.id),
         userAgent: v.userAgent,
         isNew: !v.team && isNewVisit(v, seenAt),
+        comments: counts.byVisit.get(v.id) ?? 0,
       };
     }),
   };
@@ -197,6 +213,10 @@ export function versionsInScope(
     set.add(row.visitId);
     visitsBy.set(row.version, set);
   }
+  for (const key of commentCounts(db, scope.deckId, scope).bySlide.keys()) {
+    const number = Number(key.split(":")[0]);
+    if (!visitsBy.has(number)) visitsBy.set(number, new Set());
+  }
   return [...visitsBy]
     .map(([number, visits]) => ({
       number,
@@ -210,27 +230,120 @@ export function slideTimes(
   db: Db,
   scope: Scope,
   versionNumber: number,
-): { key: string; index: number | null; ms: number }[] {
-  const totals = new Map<
-    string,
-    { key: string; index: number | null; ms: number }
-  >();
+): SlideTime[] {
+  const totals = new Map<string, SlideTime>();
   for (const row of scopeRows(db, scope)) {
     if (row.version !== versionNumber) continue;
-    const slide = totals.get(row.key) ?? {
-      key: row.key,
-      index: row.index,
-      ms: 0,
-    };
+    const slide = totals.get(row.key) ?? blankSlide(row.key, row.index);
     slide.ms += row.ms;
     slide.index ??= row.index;
     totals.set(row.key, slide);
+  }
+  if (reportsNoSlides(totals)) return [...totals.values()];
+  const bySlide = commentCounts(db, scope.deckId, scope).bySlide;
+  for (const [mapKey, found] of bySlide) {
+    const [number, ...rest] = mapKey.split(":");
+    if (Number(number) !== versionNumber) continue;
+    const key = rest.join(":");
+    const slide = totals.get(key) ?? blankSlide(key, found.index);
+    slide.index ??= found.index;
+    slide.comments = found.count;
+    slide.threadId = found.threadId;
+    totals.set(key, slide);
   }
   return [...totals.values()].sort(
     (a, b) =>
       (a.index ?? Number.MAX_SAFE_INTEGER) -
         (b.index ?? Number.MAX_SAFE_INTEGER) || a.key.localeCompare(b.key),
   );
+}
+
+// Whole-deck time only: there are no slide rows to hang a mark on.
+function reportsNoSlides(totals: Map<string, SlideTime>): boolean {
+  return totals.size > 0 && [...totals.keys()].every((key) => key === "");
+}
+
+function blankSlide(key: string, index: number | null): SlideTime {
+  return { key, index, ms: 0, comments: 0, threadId: null };
+}
+
+// Live guest notes only (team notes have a user author). Slides count
+// threads, people and visits count every note. Resolved threads count.
+// A slide's threadId is its first open thread, else its first. `slideScope` narrows the slide counts to one person's or one visit's threads.
+export function commentCounts(
+  db: Db,
+  deckId: string,
+  slideScope: { person?: string; visitId?: string } = {},
+): {
+  byPerson: Map<string, number>;
+  byVisit: Map<string, number>;
+  bySlide: Map<
+    string,
+    { count: number; threadId: string; index: number | null }
+  >;
+} {
+  const thread = alias(comment, "thread");
+  const notes = db
+    .select({
+      id: comment.id,
+      parentId: comment.parentId,
+      email: comment.authorEmail,
+      visitId: comment.visitId,
+      resolved: comment.resolvedAt,
+      slideKey: comment.slideKey,
+      slideIndex: comment.slideIndex,
+      version: deckVersion.number,
+    })
+    .from(comment)
+    .innerJoin(deckVersion, eq(deckVersion.id, comment.versionId))
+    .leftJoin(thread, eq(thread.id, comment.parentId))
+    .where(
+      and(
+        eq(comment.deckId, deckId),
+        isNull(thread.deletedAt),
+        isNull(comment.authorUserId),
+        isNotNull(comment.authorEmail),
+        isNull(comment.deletedAt),
+      ),
+    )
+    .orderBy(asc(comment.createdAt), asc(comment.id))
+    .all();
+  const byPerson = new Map<string, number>();
+  const byVisit = new Map<string, number>();
+  const bySlide = new Map<
+    string,
+    { count: number; threadId: string; index: number | null }
+  >();
+  const firstIsResolved = new Map<string, boolean>();
+  for (const n of notes) {
+    const person = personKey({ email: n.email, visitorId: null });
+    byPerson.set(person, (byPerson.get(person) ?? 0) + 1);
+    if (n.visitId) byVisit.set(n.visitId, (byVisit.get(n.visitId) ?? 0) + 1);
+    if (n.parentId !== null || !inSlideScope(n, person, slideScope)) continue;
+    const key = `${n.version}:${n.slideKey}`;
+    const slide = bySlide.get(key);
+    if (!slide) {
+      bySlide.set(key, { count: 1, threadId: n.id, index: n.slideIndex });
+      firstIsResolved.set(key, n.resolved !== null);
+      continue;
+    }
+    slide.count += 1;
+    if (firstIsResolved.get(key) && n.resolved === null) {
+      slide.threadId = n.id;
+      firstIsResolved.set(key, false);
+    }
+  }
+  return { byPerson, byVisit, bySlide };
+}
+
+function inSlideScope(
+  note: { visitId: string | null },
+  person: string,
+  scope: { person?: string; visitId?: string },
+): boolean {
+  if (scope.visitId) return note.visitId === scope.visitId;
+  if (scope.person) return person === scope.person;
+  return true;
 }
 
 export function versionSlideCount(

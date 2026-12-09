@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import {
   formatDuration,
@@ -8,6 +9,7 @@ import {
   type SlideTotal,
 } from "@/lib/analytics-format";
 import { loadSlideTimes, type SlideTimesView } from "./actions";
+import { CommentMark } from "./comment-mark";
 
 export type Picture = (version: number, index: number) => ReactNode;
 
@@ -61,12 +63,20 @@ export function SlideBars({
           </select>
         </label>
       </div>
-      <Bars view={view} picture={picture} />
+      <Bars deckId={deckId} view={view} picture={picture} />
     </div>
   );
 }
 
-function Bars({ view, picture }: { view: SlideTimesView; picture?: Picture }) {
+function Bars({
+  deckId,
+  view,
+  picture,
+}: {
+  deckId: string;
+  view: SlideTimesView;
+  picture?: Picture;
+}) {
   if (view.slides.every((s) => s.key === "")) {
     const total = view.slides.reduce((sum, s) => sum + s.ms, 0);
     return (
@@ -83,7 +93,7 @@ function Bars({ view, picture }: { view: SlideTimesView; picture?: Picture }) {
       {slides.map((s) => (
         <li
           key={s.key}
-          className="grid grid-cols-[90px_1fr_44px] items-center gap-2 text-xs"
+          className="grid grid-cols-[90px_1fr_44px_auto] items-center gap-2 text-xs"
         >
           <span className="truncate text-mu">
             {(s.index !== null && picture?.(view.version, s.index)) ||
@@ -96,6 +106,7 @@ function Bars({ view, picture }: { view: SlideTimesView; picture?: Picture }) {
             />
           </span>
           <span className="text-right font-mono">{formatSlideTime(s.ms)}</span>
+          <SlideComments deckId={deckId} version={view.version} slide={s} />
         </li>
       ))}
     </ol>
@@ -104,4 +115,24 @@ function Bars({ view, picture }: { view: SlideTimesView; picture?: Picture }) {
 
 function slideName(slide: SlideTotal): string {
   return slide.index !== null ? `Slide ${slide.index + 1}` : slide.key;
+}
+
+function SlideComments({
+  deckId,
+  version,
+  slide,
+}: {
+  deckId: string;
+  version: number;
+  slide: SlideTotal;
+}) {
+  if (!slide.comments || !slide.threadId) return <span />;
+  return (
+    <Link
+      href={`/decks/${deckId}?v=${version}&comment=${slide.threadId}`}
+      className="hover:underline"
+    >
+      <CommentMark count={slide.comments} />
+    </Link>
+  );
 }
