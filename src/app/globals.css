@@ -744,6 +744,13 @@
     background: #b45309;
     color: #fff;
   }
+  .cver {
+    flex: none;
+    margin-top: 2px;
+    color: var(--mu);
+    font-size: 11px;
+    white-space: nowrap;
+  }
   .cthread-main {
     display: flex;
     flex: 1;

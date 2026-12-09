@@ -297,6 +297,21 @@ describe("versions", () => {
     ).toEqual([1, 2]);
   });
 
+  it("sorts threads elsewhere by newest version, then number", () => {
+    const v3 = addVersion(db, deckId, "me", pdf).id;
+    insertThread(db, me(), deckId, v1, spot, "v1 #1", undefined, at(0));
+    insertThread(db, me(), deckId, v2, spot, "v2 #1", undefined, at(1));
+    insertThread(db, me(), deckId, v1, spot, "v1 #2", undefined, at(2));
+    insertThread(db, me(), deckId, v2, spot, "v2 #2", undefined, at(3));
+    const older = listThreadsElsewhere(db, me(), deckId, v3);
+    expect(older.map((t) => t.body)).toEqual([
+      "v2 #1",
+      "v2 #2",
+      "v1 #1",
+      "v1 #2",
+    ]);
+  });
+
   it("finds a thread's version number", () => {
     const thread = insertThread(db, me(), deckId, v2, spot, "A");
     expect(findThread(db, me(), deckId, thread.id)).toEqual({

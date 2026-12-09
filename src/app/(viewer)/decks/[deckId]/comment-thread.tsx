@@ -42,7 +42,11 @@ export function CommentThread({
       className={threadClass(thread, active)}
       onClick={(e) => !isControlClick(e.target) && onSelect()}
     >
-      {!textOnly && (
+      {textOnly ? (
+        <small className="cver">
+          v{thread.versionNumber} #{thread.number}
+        </small>
+      ) : (
         <span className={thread.guest ? "cnum guest" : "cnum"}>
           {thread.number}
         </span>

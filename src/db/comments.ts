@@ -365,9 +365,9 @@ export function listThreadsElsewhere(
 ): ThreadView[] {
   const rows = loadRows(db, deckId, ne(comment.versionId, versionId));
   const byVersion = Map.groupBy(rows, (r) => r.versionId);
-  return [...byVersion.values()].flatMap((group) =>
-    versionThreads(actor, group),
-  );
+  return [...byVersion.values()]
+    .flatMap((group) => versionThreads(actor, group))
+    .sort((a, b) => b.versionNumber - a.versionNumber || a.number - b.number);
 }
 
 // Deleted notes count too, so deleting does not make room for more. An
