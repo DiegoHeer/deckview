@@ -1,6 +1,12 @@
 "use server";
 
-import { slideTimes, versionSlideCount, versionsInScope } from "@/db/analytics";
+import { revalidatePath } from "next/cache";
+import {
+  markSeen,
+  slideTimes,
+  versionSlideCount,
+  versionsInScope,
+} from "@/db/analytics";
 import { getDb } from "@/db/client";
 import { deckAccess } from "@/db/decks";
 import { canSeeAnalytics } from "@/lib/analytics-format";
@@ -40,4 +46,15 @@ export async function loadSlideTimes(
     slides: slideTimes(db, full, shown),
     count: versionSlideCount(db, id, shown),
   };
+}
+
+// Runs once the page is open, not during its render: a prefetch must not
+// clear the chips, and the workspace must drop its cached "new views".
+export async function markSeenAction(deckId: string): Promise<void> {
+  const user = await requireUser();
+  const db = getDb();
+  const id = String(deckId);
+  if (!canSeeAnalytics(deckAccess(db, id, user.id))) return;
+  markSeen(db, user.id, id);
+  revalidatePath("/");
 }

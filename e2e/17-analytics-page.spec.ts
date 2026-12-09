@@ -176,7 +176,10 @@ test("the card shows new views until the owner opens analytics", async ({
   await visitor.context().close();
 
   await owner.goto("/");
-  const chip = card(TITLE).getByRole("link", { name: "● 1 new view" });
+  const chip = card(TITLE).getByRole("link", {
+    name: "1 new view",
+    exact: true,
+  });
   await expect(chip).toBeVisible();
   await card(TITLE).hover();
   await card(TITLE).getByRole("button", { name: "More" }).click();
@@ -184,7 +187,7 @@ test("the card shows new views until the owner opens analytics", async ({
   await expect(
     owner.getByRole("heading", { name: `${TITLE} · Analytics` }),
   ).toBeVisible();
-  await owner.goto("/");
+  await owner.goBack();
   await expect(card(TITLE)).toBeVisible();
   await expect(chip).toHaveCount(0);
 });

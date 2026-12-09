@@ -273,6 +273,7 @@ const hasActiveLink =
   );
 
 // Customer visits since this user last opened the deck's Analytics page.
+// Only owner and upload access count: keep in step with canSeeAnalytics.
 const newViewsFor = (userId: string) =>
   sql<number>`(select count(*) from link_visit lv where lv.deck_id = "deck"."id" and lv.team = 0 and lv.created_at > coalesce((select a.seen_at from analytics_seen a where a.user_id = ${userId} and a.deck_id = "deck"."id"), -1))`;
 

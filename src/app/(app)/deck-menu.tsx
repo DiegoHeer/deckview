@@ -7,6 +7,7 @@ import { Icon } from "@/components/icon";
 import { useNotify } from "@/components/toast";
 import { usePopupMenu } from "@/components/use-popup-menu";
 import type { WorkspaceDeck } from "@/db/decks";
+import { canSeeAnalytics } from "@/lib/analytics-format";
 import { deleteConfirmText } from "@/lib/deck-messages";
 import { thumbnailUrl } from "@/lib/thumbnail/url";
 import { deleteDeckAction } from "./deck-actions";
@@ -54,14 +55,16 @@ export function DeckMenu({ deck }: { deck: WorkspaceDeck }) {
       </button>
       {open && (
         <div className="menu w-40" role="menu">
-          <Link
-            href={`/decks/${deck.id}/analytics`}
-            role="menuitem"
-            className="menu-item"
-            onClick={() => setOpen(false)}
-          >
-            Analytics
-          </Link>
+          {canSeeAnalytics(deck.access) && (
+            <Link
+              href={`/decks/${deck.id}/analytics`}
+              role="menuitem"
+              className="menu-item"
+              onClick={() => setOpen(false)}
+            >
+              Analytics
+            </Link>
+          )}
           <button
             type="button"
             role="menuitem"
