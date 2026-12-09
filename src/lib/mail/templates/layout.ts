@@ -8,6 +8,7 @@ type EmailContent = {
   paragraphs: string[];
   button: { label: string; url: string };
   footer: string;
+  appUrl: string;
 };
 
 const HTML_ESCAPES: Record<string, string> = {
@@ -51,8 +52,8 @@ ${body}
 </td></tr>`;
 }
 
-function footer({ footer, button }: EmailContent): string {
-  const host = new URL(button.url).host;
+function footer({ footer, appUrl }: EmailContent): string {
+  const host = new URL(appUrl).host;
   return `<tr><td align="center" style="padding:20px 8px 0;font-size:12px;line-height:1.6;color:#6b6b74">${escapeHtml(footer)}<br>${escapeHtml(host)}</td></tr>`;
 }
 
@@ -78,7 +79,7 @@ export function renderEmail(
     content.heading,
     ...content.paragraphs,
     `${content.button.label}: ${content.button.url}`,
-    `${content.footer}\n${new URL(content.button.url).host}`,
+    `${content.footer}\n${new URL(content.appUrl).host}`,
   ].join("\n\n");
   return { subject, text, html: emailLayout(content) };
 }

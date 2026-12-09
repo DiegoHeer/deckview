@@ -9,6 +9,7 @@ describe("inviteEmail", () => {
     const email = inviteEmail({
       inviterName: "Diego <Admin>",
       signInUrl: "http://localhost:3917/sign-in",
+      appUrl: "http://localhost:3917",
     });
     expect(email.subject).toBe("Diego <Admin> invited you to DeckView");
     expect(email.text).toContain(
@@ -29,6 +30,7 @@ describe("shareEmail", () => {
     deckTitle: "Q4 <draft>",
     url: "http://localhost:3917/decks/d1",
     invited: false,
+    appUrl: "http://localhost:3917",
   };
 
   it("links a known user to the deck", () => {
@@ -68,6 +70,7 @@ describe("emailLayout", () => {
     paragraphs: ["P"],
     button: { label: "Go", url: "https://decks.test/x?a=1&b=2" },
     footer: "Because <you>.",
+    appUrl: "https://decks.test",
   };
 
   it("shows the logo from the attachment", () => {
@@ -98,6 +101,7 @@ describe("emailLayout", () => {
       paragraphs: ["a & b"],
       button: { label: "<go>", url: "https://x.test/?a=1&b=2" },
       footer: "f",
+      appUrl: "https://x.test",
     });
     expect(html).toContain("&lt;h&gt;");
     expect(html).toContain("a &amp; b");
@@ -114,6 +118,7 @@ describe("renderEmail", () => {
       paragraphs: ["P"],
       button: { label: "Go", url: "https://decks.test/x" },
       footer: "Because <you>.",
+      appUrl: "https://decks.test",
     });
     expect(email.text.endsWith("\n\nBecause <you>.\ndecks.test")).toBe(true);
   });
@@ -125,6 +130,7 @@ describe("linkOpenedEmail", () => {
     linkName: "brave-otter",
     viewerEmail: "anna@acme.com",
     deckUrl: "http://localhost:3917/decks/d1",
+    appUrl: "http://localhost:3917",
   };
 
   it("names the viewer when the link asked for an email", () => {

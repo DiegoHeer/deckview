@@ -36,6 +36,7 @@ export function queueLinkOpened(
       linkName: found.label || found.name,
       viewerEmail: input.viewerEmail,
       deckUrl: `${appUrl()}/decks/${found.deckId}`,
+      appUrl: appUrl(),
     });
     return enqueueEmail(
       db,
@@ -58,6 +59,7 @@ export function emailInvite(
     const email = inviteEmail({
       inviterName: input.inviterName,
       signInUrl: `${appUrl()}/sign-in`,
+      appUrl: appUrl(),
     });
     return enqueueEmail(db, { kind: "invite", to: input.to, ...email });
   });
@@ -80,6 +82,7 @@ export function emailShare(
         ? `${appUrl()}/sign-in`
         : `${appUrl()}/decks/${input.deckId}`,
       invited,
+      appUrl: appUrl(),
     });
     return enqueueEmail(db, { kind: "share", to: to.email, ...email });
   });
