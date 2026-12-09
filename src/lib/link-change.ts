@@ -39,6 +39,7 @@ export type PublicLinkInfo = {
   qrSvg: string;
   requireEmail: boolean;
   verifyEmail: boolean;
+  allowComments: boolean;
   mailReady: boolean;
   allowDownload: boolean;
   allowOldVersions: boolean;
@@ -170,7 +171,10 @@ function toOptions(
   if (Object.keys(input).length === 0) {
     throw new LinkRefusal("Nothing to change.");
   }
-  const { expiresAt, ...flags } = withVerifyRule(input, link, canMail);
+  const { expiresAt, ...flags } = withCommentsRule(
+    withVerifyRule(input, link, canMail),
+    link,
+  );
   if (expiresAt === undefined) return flags;
   if (expiresAt !== null && expiresAt <= now) {
     throw new LinkRefusal("Pick a date in the future.");
@@ -194,6 +198,17 @@ function withVerifyRule(
   return asksEmail ? input : { ...input, verifyEmail: false };
 }
 
+function withCommentsRule(
+  input: LinkOptionsInput,
+  link: PublicLink,
+): LinkOptionsInput {
+  const asksEmail = input.requireEmail ?? link.requireEmail;
+  if (input.allowComments === true && !asksEmail) {
+    throw new LinkRefusal(NEEDS_ASK_EMAIL);
+  }
+  return asksEmail ? input : { ...input, allowComments: false };
+}
+
 async function linkInfo(
   link: PublicLink,
   appUrl: string,
@@ -205,6 +220,7 @@ async function linkInfo(
     qrSvg: await QRCode.toString(url, { type: "svg", margin: 0 }),
     requireEmail: link.requireEmail,
     verifyEmail: link.verifyEmail,
+    allowComments: link.allowComments,
     mailReady: mailEnabled(),
     allowDownload: link.allowDownload,
     allowOldVersions: link.allowOldVersions,

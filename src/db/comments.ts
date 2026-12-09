@@ -1,8 +1,10 @@
 import {
   and,
   asc,
+  count,
   eq,
   getTableColumns,
+  gte,
   isNull,
   ne,
   or,
@@ -15,6 +17,7 @@ import {
   canEditNote,
   canResolveThread,
   canSeeThread,
+  type GuestActor,
   type NoteAuthor,
 } from "@/lib/comments/rules";
 import type { Db } from "./client";
@@ -337,6 +340,13 @@ function threadNumbers(rows: Row[], actor: CommentActor): Map<string, number> {
   return new Map(counted.map((r, i) => [r.id, i + 1]));
 }
 
+function versionThreads(actor: CommentActor, rows: Row[]): ThreadView[] {
+  const numbers = threadNumbers(rows, actor);
+  return visibleThreads(rows, actor).map((t) =>
+    threadView(actor, t, numbers.get(t.starter.id) ?? 0),
+  );
+}
+
 export function listThreads(
   db: Db,
   actor: CommentActor,
@@ -344,10 +354,45 @@ export function listThreads(
   versionId: string,
 ): ThreadView[] {
   const rows = loadRows(db, deckId, eq(comment.versionId, versionId));
-  const numbers = threadNumbers(rows, actor);
-  return visibleThreads(rows, actor).map((t) =>
-    threadView(actor, t, numbers.get(t.starter.id) ?? 0),
-  );
+  return versionThreads(actor, rows);
+}
+
+export function listThreadsElsewhere(
+  db: Db,
+  actor: CommentActor,
+  deckId: string,
+  versionId: string,
+): ThreadView[] {
+  const rows = loadRows(db, deckId, ne(comment.versionId, versionId));
+  const byVersion = Map.groupBy(rows, (r) => r.versionId);
+  return [...byVersion.values()]
+    .flatMap((group) => versionThreads(actor, group))
+    .sort((a, b) => b.versionNumber - a.versionNumber || a.number - b.number);
+}
+
+// Deleted notes count too, so deleting does not make room for more. An
+// unverified email may be typed by anyone, so only this browser's notes count.
+export function countGuestNotesSince(
+  db: Db,
+  guest: GuestActor,
+  since: Date,
+): number {
+  const row = db
+    .select({ n: count() })
+    .from(comment)
+    .where(
+      and(
+        eq(comment.linkId, guest.linkId),
+        eq(comment.authorEmail, guest.email.toLowerCase()),
+        isNull(comment.authorUserId),
+        guest.verified
+          ? undefined
+          : eq(comment.authorVisitorId, guest.visitorId),
+        gte(comment.createdAt, since),
+      ),
+    )
+    .get();
+  return row?.n ?? 0;
 }
 
 export function openThreadsElsewhere(

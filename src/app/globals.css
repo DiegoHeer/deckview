@@ -644,6 +644,11 @@
     background: var(--acs);
     color: var(--ac);
   }
+  .cas {
+    margin: 0 0 6px;
+    color: var(--mu);
+    font-size: 12px;
+  }
   .cdraft {
     padding: 10px 12px;
     border-bottom: 1px solid var(--bd);
@@ -738,6 +743,13 @@
   .cnum.guest {
     background: #b45309;
     color: #fff;
+  }
+  .cver {
+    flex: none;
+    margin-top: 2px;
+    color: var(--mu);
+    font-size: 11px;
+    white-space: nowrap;
   }
   .cthread-main {
     display: flex;

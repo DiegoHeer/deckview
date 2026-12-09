@@ -57,6 +57,7 @@ export function CommentsPanel({
   const tabs = useTabs(comments.tab);
   const { view, tab, showResolved, active } = comments;
   const shown = view ? visibleThreads(view.threads, showResolved) : [];
+  const older = view ? visibleThreads(view.older, showResolved) : [];
   const here = view
     ? threadsOnSlide(view.threads, slide?.key ?? null, showResolved)
     : [];
@@ -96,6 +97,17 @@ export function CommentsPanel({
       run={run}
     />
   );
+  const renderOlder = (thread: ThreadView) => (
+    <CommentThread
+      key={thread.id}
+      thread={thread}
+      active={false}
+      onAnotherSlide={false}
+      textOnly
+      onSelect={() => {}}
+      run={run}
+    />
+  );
 
   return (
     <aside
@@ -129,6 +141,9 @@ export function CommentsPanel({
       )}
       {draft && (
         <div className="cdraft">
+          {comments.guestEmail && (
+            <p className="cas">Commenting as {comments.guestEmail}</p>
+          )}
           <CommentComposer
             initial={draft.body}
             onChange={onDraftChange}
@@ -151,20 +166,24 @@ export function CommentsPanel({
             {...tabs.tab("all")}
             onClick={() => comments.setTab("all")}
           >
-            All <small>{view ? shown.length : ""}</small>
+            All <small>{view ? shown.length + older.length : ""}</small>
           </button>
         </TabList>
         <ResolvedSwitch on={showResolved} onChange={comments.setShowResolved} />
       </div>
       <div className="clist" {...tabs.panel}>
-        {comments.failed ? (
-          <LoadFailed onRetry={comments.retry} />
+        {comments.regate ? (
+          <Regate onEnter={comments.regate} />
+        ) : comments.loadError !== null ? (
+          <LoadFailed message={comments.loadError} onRetry={comments.retry} />
         ) : !view ? (
           <p className="cempty">Loading comments…</p>
         ) : tab === "slide" ? (
           <ThisSlide threads={here}>{renderThread}</ThisSlide>
         ) : (
-          <AllSlides threads={shown}>{renderThread}</AllSlides>
+          <AllSlides threads={shown} older={older} renderOlder={renderOlder}>
+            {renderThread}
+          </AllSlides>
         )}
         {view && view.elsewhere.count > 0 && view.elsewhere.newest !== null && (
           <OlderNote
@@ -196,18 +215,45 @@ function ThisSlide({
 
 function AllSlides({
   threads,
+  older,
+  renderOlder,
   children,
 }: {
   threads: ThreadView[];
+  older: ThreadView[];
+  renderOlder: (thread: ThreadView) => React.ReactNode;
   children: (thread: ThreadView) => React.ReactNode;
 }) {
-  if (threads.length === 0) return <p className="cempty">No comments yet.</p>;
-  return groupBySlide(threads).map((group) => (
-    <section key={group.slideKey} className="cgroup">
-      <h3>{slideLabel(group)}</h3>
-      {group.threads.map(children)}
-    </section>
-  ));
+  if (threads.length === 0 && older.length === 0) {
+    return <p className="cempty">No comments yet.</p>;
+  }
+  return (
+    <>
+      {groupBySlide(threads).map((group) => (
+        <section key={group.slideKey} className="cgroup">
+          <h3>{slideLabel(group)}</h3>
+          {group.threads.map(children)}
+        </section>
+      ))}
+      {older.length > 0 && (
+        <section className="cgroup">
+          <h3>Older version</h3>
+          {older.map(renderOlder)}
+        </section>
+      )}
+    </>
+  );
+}
+
+function Regate({ onEnter }: { onEnter: () => void }) {
+  return (
+    <p className="cempty">
+      Enter your email again to comment.{" "}
+      <button type="button" className="btn btn-secondary" onClick={onEnter}>
+        Enter email
+      </button>
+    </p>
+  );
 }
 
 function slideLabel({ slideIndex }: SlideGroup): string {
@@ -235,10 +281,16 @@ function ResolvedSwitch({
   );
 }
 
-function LoadFailed({ onRetry }: { onRetry: () => void }) {
+function LoadFailed({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
   return (
     <p className="cempty">
-      Could not load the comments.{" "}
+      {message}{" "}
       <button type="button" className="clink" onClick={onRetry}>
         Try again
       </button>
