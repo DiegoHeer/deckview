@@ -61,12 +61,10 @@ const pointStyle = (mark: Mark): CSSProperties => ({
   top: percent(mark.y),
 });
 
-export function colourStyle(thread: Pick<ThreadView, "colour">): CSSProperties {
-  return { "--pc": thread.colour } as CSSProperties;
+// No colour keeps the accent from the stylesheet.
+export function colourStyle(colour: string | null): CSSProperties {
+  return colour ? ({ "--pc": colour } as CSSProperties) : {};
 }
-
-const writerStyle = (colour: string | null): CSSProperties =>
-  colour ? colourStyle({ colour }) : {};
 
 export function PinLayer({
   threads,
@@ -118,7 +116,7 @@ export function PinLayer({
       {gesture.preview && (
         <span
           className="carea preview"
-          style={{ ...areaStyle(gesture.preview), ...writerStyle(colour) }}
+          style={{ ...areaStyle(gesture.preview), ...colourStyle(colour) }}
           aria-hidden="true"
         />
       )}
@@ -208,7 +206,7 @@ function CommentMark({
     <button
       type="button"
       className={area ? areaClass(thread, active) : pinClass(thread, active)}
-      style={{ ...place, ...colourStyle(thread) }}
+      style={{ ...place, ...colourStyle(thread.colour) }}
       aria-label={`Comment ${thread.number}`}
       data-thread={area ? thread.id : undefined}
       onClick={() => onPick(thread.id)}
@@ -229,7 +227,7 @@ function DraftMark({ mark, colour }: { mark: Mark; colour: string | null }) {
     return (
       <span
         className={pin}
-        style={{ ...pointStyle(mark), ...writerStyle(colour) }}
+        style={{ ...pointStyle(mark), ...colourStyle(colour) }}
         aria-hidden="true"
       >
         {plus}
@@ -239,7 +237,7 @@ function DraftMark({ mark, colour }: { mark: Mark; colour: string | null }) {
   return (
     <span
       className="carea on draft"
-      style={{ ...areaStyle(mark), ...writerStyle(colour) }}
+      style={{ ...areaStyle(mark), ...colourStyle(colour) }}
       aria-hidden="true"
     >
       <span className={pin}>{plus}</span>

@@ -48,7 +48,7 @@ export function CommentThread({
           v{thread.versionNumber} #{thread.number}
         </small>
       ) : (
-        <span className="cnum" style={colourStyle(thread)}>
+        <span className="cnum" style={colourStyle(thread.colour)}>
           {thread.number}
         </span>
       )}

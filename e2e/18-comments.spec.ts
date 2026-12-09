@@ -178,9 +178,9 @@ test("a click drops a pin and a drag draws an area, both in one gesture", async 
     page
       .locator(selector)
       .evaluate((el) => getComputedStyle(el).getPropertyValue("--pc").trim());
-  expect(await colourOf(".carea.draft")).toBe(
-    await colourOf(".carea:not(.draft)"),
-  );
+  const draftColour = await colourOf(".carea.draft");
+  expect(draftColour).toMatch(/^#[0-9a-f]{6}$/);
+  expect(draftColour).toBe(await colourOf(".carea:not(.draft)"));
   await page.keyboard.press("Escape");
   await expect(page.locator(".carea.draft")).toHaveCount(0);
 

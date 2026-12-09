@@ -43,7 +43,7 @@ export function CommentNote({ note, run }: { note: NoteView; run: Run }) {
   return (
     <div className="cnote">
       <div className="cwho">
-        <span className="cdot" style={colourStyle(note)} />
+        <span className="cdot" style={colourStyle(note.colour)} />
         <b>{note.authorName}</b>
         {note.guest && <GuestChip verified={note.verified} />}
         <small>
