@@ -3,8 +3,10 @@ import { type Db, getDb } from "@/db/client";
 import { hasRecentOutbox } from "@/db/outbox";
 import { deck, publicLink, user } from "@/db/schema";
 import { readAuthEnv } from "@/lib/env";
+import { commentRecipients } from "./comment-recipients";
 import { mailEnabled } from "./config";
 import { enqueueEmail } from "./queue";
+import { commentEmail } from "./templates/comment";
 import { inviteEmail } from "./templates/invite";
 import { linkCodeEmail } from "./templates/link-code";
 import { ALERT_GAP_MS, linkOpenedEmail } from "./templates/link-opened";
@@ -50,6 +52,44 @@ export function queueLinkOpened(
       now,
     );
   });
+}
+
+// Call it after a comment or reply was saved. Never throws; does nothing
+// while SMTP is off.
+export function notifyComment(noteId: string): void {
+  try {
+    if (!mailEnabled()) return;
+    queueComment(getDb(), noteId);
+  } catch (e) {
+    console.error("Could not queue the comment email:", e);
+  }
+}
+
+// Returns how many emails were queued.
+export function queueComment(db: Db, noteId: string, now = new Date()): number {
+  if (!mailEnabled()) return 0;
+  try {
+    const found = commentRecipients(db, noteId, appUrl(), now.getTime());
+    if (!found) return 0;
+    const since = new Date(now.getTime() - ALERT_GAP_MS);
+    let queued = 0;
+    for (const { to, url } of found.recipients) {
+      const refKey = `${found.deckId}:${to}`;
+      if (hasRecentOutbox(db, "comment", refKey, since)) continue;
+      const email = commentEmail({
+        deckTitle: found.deckTitle,
+        who: found.who,
+        excerpt: found.body,
+        url,
+      });
+      if (enqueueEmail(db, { kind: "comment", to, refKey, ...email }, now))
+        queued++;
+    }
+    return queued;
+  } catch (e) {
+    console.error("Could not queue the comment email:", e);
+    return 0;
+  }
 }
 
 export function emailInvite(
