@@ -7,6 +7,7 @@ import { insertThread } from "@/db/comments";
 import { listVersions } from "@/db/decks";
 import { deckShare, user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
+import { writerColour } from "@/lib/comments/colours";
 import { verifyDeckToken } from "@/lib/deck-token";
 import type { ConvertPptx } from "@/lib/upload/pptx";
 import { storeUpload } from "@/lib/upload/store";
@@ -154,7 +155,10 @@ describe("loadViewer", () => {
 
   it("gives the team comment access and no open comment", () => {
     const data = loadViewer(db, secret, deckId, "owner", undefined);
-    expect(data?.comments).toEqual({ mode: "team" });
+    expect(data?.comments).toEqual({
+      mode: "team",
+      colour: writerColour({ userId: "owner" }),
+    });
     expect(data?.openComment).toBeNull();
   });
 

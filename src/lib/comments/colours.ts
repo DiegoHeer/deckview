@@ -16,9 +16,17 @@ type Author = {
   authorEmail: string | null;
 };
 
+type Writer = { userId: string } | { email: string };
+
+// One key per person, shared by posted notes and the draft being written.
+function writerKey(writer: Writer): string {
+  if ("userId" in writer) return `u:${writer.userId}`;
+  return `e:${writer.email.toLowerCase()}`;
+}
+
 export function personKey(note: Author): string {
-  if (note.authorUserId) return `u:${note.authorUserId}`;
-  if (note.authorEmail) return `e:${note.authorEmail.toLowerCase()}`;
+  if (note.authorUserId) return writerKey({ userId: note.authorUserId });
+  if (note.authorEmail) return writerKey({ email: note.authorEmail });
   return `n:${note.parentId ?? note.id}`;
 }
 
@@ -32,4 +40,9 @@ function fnv1a(text: string): number {
 
 export function colourFor(key: string): string {
   return COMMENT_COLOURS[fnv1a(key) % COMMENT_COLOURS.length];
+}
+
+// The colour a writer's next note will get, for the draft they are drawing.
+export function writerColour(writer: Writer): string {
+  return colourFor(writerKey(writer));
 }

@@ -173,6 +173,14 @@ test("a click drops a pin and a drag draws an area, both in one gesture", async 
   await page.mouse.move(inside.x + 40, inside.y + 30, { steps: 5 });
   await page.mouse.up();
   await expect(page.locator(".carea.draft")).toHaveCount(1);
+  // The draft is drawn in the writer's own colour, the one their posted area has.
+  const colourOf = (selector: string) =>
+    page
+      .locator(selector)
+      .evaluate((el) => getComputedStyle(el).getPropertyValue("--pc").trim());
+  const draftColour = await colourOf(".carea.draft");
+  expect(draftColour).toMatch(/^#[0-9a-f]{6}$/);
+  expect(draftColour).toBe(await colourOf(".carea:not(.draft)"));
   await page.keyboard.press("Escape");
   await expect(page.locator(".carea.draft")).toHaveCount(0);
 

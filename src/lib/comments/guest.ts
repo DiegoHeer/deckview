@@ -6,6 +6,7 @@ import type { PublicLink } from "@/db/schema";
 import { findOpenVisit } from "@/db/visits";
 import { readGate } from "@/lib/link-gate";
 import { isVisitorId } from "@/lib/visit-cookies";
+import { writerColour } from "./colours";
 import { REGATE_ERROR } from "./regate";
 import type { GuestActor } from "./rules";
 import {
@@ -94,6 +95,7 @@ export function guestAccess(
     link: link.name,
     email: gate.email,
     verified: link.verifyEmail,
+    colour: writerColour({ email: gate.email }),
   };
 }
 
