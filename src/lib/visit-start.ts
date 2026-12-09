@@ -47,7 +47,14 @@ export function beginVisit(
 
   const visit = startVisit(
     db,
-    { linkId: link.id, deckId: link.deckId, email, visitorId, userAgent },
+    {
+      linkId: link.id,
+      deckId: link.deckId,
+      email,
+      emailVerified: link.verifyEmail && email !== null,
+      visitorId,
+      userAgent,
+    },
     new Date(now),
   );
   const notify =

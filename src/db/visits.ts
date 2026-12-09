@@ -16,6 +16,7 @@ type NewVisit = {
   linkId: string;
   deckId: string;
   email: string | null;
+  emailVerified: boolean;
   visitorId: string;
   userAgent: string | null;
 };

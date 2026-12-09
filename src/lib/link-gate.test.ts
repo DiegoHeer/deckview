@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { gatePassed, isGated, readGate, signGate } from "./link-gate";
 
 const secret = "s".repeat(32);
-const link = { id: "l1", requireEmail: true, passwordHash: null };
+const link = {
+  id: "l1",
+  requireEmail: true,
+  verifyEmail: false,
+  passwordHash: null,
+};
 
 describe("gate cookie", () => {
   it("passes for the link it was made for", () => {
@@ -89,6 +94,29 @@ describe("gate cookie with an email", () => {
 
   it("refuses a cookie with too many parts", () => {
     expect(readGate("l1.a.b.c", link, secret)).toBeNull();
+  });
+});
+
+describe("gate cookie with verified email", () => {
+  // Pinned from the signature before verifyEmail existed.
+  it("keeps old cookies valid while verify is off", () => {
+    const pinned = { ...link, passwordHash: "scrypt$a$b" };
+    const cookie =
+      "l1.amFuQGFjbWUuY29t.gwRmsKve3qyqKJ0mhO7blU6rtSgmjKQsii3P5ksBMiw";
+    expect(signGate(pinned, secret, "jan@acme.com")).toBe(cookie);
+    expect(signGate(link, secret, null)).toBe(
+      "l1.MlRHUbtYmyFmiRC0uMm5X82h9nb7z724OaGX5eetHpY",
+    );
+    expect(readGate(cookie, pinned, secret)).toEqual({ email: "jan@acme.com" });
+  });
+
+  it("rejects an unverified cookie once verify is on, and the reverse", () => {
+    const on = { ...link, verifyEmail: true };
+    const plain = signGate(link, secret, "a@x.com");
+    const verified = signGate(on, secret, "a@x.com");
+    expect(readGate(plain, on, secret)).toBeNull();
+    expect(readGate(verified, link, secret)).toBeNull();
+    expect(readGate(verified, on, secret)).toEqual({ email: "a@x.com" });
   });
 });
 

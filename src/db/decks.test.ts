@@ -411,6 +411,7 @@ describe("deleteDeck", () => {
       linkId: link.id,
       deckId: deck.id,
       email: "guest@customer.com",
+      emailVerified: false,
       visitorId: "b1",
       userAgent: null,
     });

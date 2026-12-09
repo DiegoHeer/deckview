@@ -32,7 +32,14 @@ function newDeck() {
 function newVisit(link = linkId) {
   return startVisit(
     db,
-    { linkId: link, deckId, email: null, visitorId: "b1", userAgent: null },
+    {
+      linkId: link,
+      deckId,
+      email: null,
+      emailVerified: false,
+      visitorId: "b1",
+      userAgent: null,
+    },
     new Date(NOW),
   ).visitId;
 }
