@@ -53,6 +53,7 @@ test("a tooltip shows in a dialog and goes when the dialog closes", async () => 
   await page.goto(`/decks/${deckId}`);
   await page.getByRole("button", { name: "Share" }).click();
   const dialog = page.getByRole("dialog");
+  await dialog.getByRole("tab", { name: "People" }).click();
   await expect(dialog.getByText("Owner", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Close" }).hover();
   const tip = page.getByRole("tooltip");
@@ -125,7 +126,9 @@ test("an empty workspace offers Upload deck", async ({ browser }) => {
   await page.goto("/users");
   await page.getByLabel("Email to invite").fill(email);
   await page.getByRole("button", { name: "Invite", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(`Invite sent to ${email}`);
+  await expect(page.getByRole("status")).toHaveText(
+    `Invited ${email}. Send them the sign-in link.`,
+  );
 
   const fresh = await (await browser.newContext()).newPage();
   await signIn(fresh, email);
@@ -155,13 +158,14 @@ test.describe("on a 360 px phone", () => {
     await phone.getByLabel("Email to invite").fill(LONG);
     await phone.getByRole("button", { name: "Invite", exact: true }).click();
     await expect(phone.getByRole("status")).toHaveText(
-      `Invite sent to ${LONG}`,
+      `Invited ${LONG}. Send them the sign-in link.`,
     );
     expect(await noSideScroll(phone)).toBe(true);
 
     await phone.goto(`/decks/${deckId}`);
     await expect(phone.getByRole("button", { name: "Share" })).toBeVisible();
     await phone.getByRole("button", { name: "Share" }).click();
+    await phone.getByRole("tab", { name: "People" }).click();
     await phone.getByLabel("Add people").fill(`x${LONG}`);
     await expect(
       phone.getByRole("button", { name: /^Invite .* and share$/ }),

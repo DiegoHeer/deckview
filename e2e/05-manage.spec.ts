@@ -55,7 +55,7 @@ test("decks of a removed person can be given away or deleted", async ({
   await admin.getByLabel("Email to invite").fill(LEAVER);
   await admin.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(admin.getByRole("status")).toHaveText(
-    `Invite sent to ${LEAVER}`,
+    `Invited ${LEAVER}. Send them the sign-in link.`,
   );
   await admin.getByLabel("Email to invite").fill(LEAVER);
   await admin.getByRole("button", { name: "Invite", exact: true }).click();

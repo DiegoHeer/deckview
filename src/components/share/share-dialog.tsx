@@ -29,7 +29,7 @@ import { PublicLinkPanel } from "./public-link-panel";
 
 const MAX_OPTIONS = 6;
 
-type Tab = "people" | "link";
+type Tab = "link" | "people";
 
 const displayName = (p: { name: string; email: string }) => p.name || p.email;
 
@@ -46,7 +46,7 @@ export function ShareDialog({
   // undefined while loading; null when the caller may not share this deck.
   const [view, setView] = useState<ShareView | null>();
   const [invited, setInvited] = useState(false);
-  const [tab, setTab] = useState<Tab>("people");
+  const [tab, setTab] = useState<Tab>("link");
   const tabs = useTabs(tab);
   const [pending, startTransition] = useTransition();
   const notify = useNotify();
@@ -108,21 +108,21 @@ export function ShareDialog({
         <TabList label="Share by">
           <button
             type="button"
-            {...tabs.tab("people")}
-            data-tip="Share with people who use DeckView"
-            onClick={() => setTab("people")}
-          >
-            <Icon name="users" size={14} />
-            People
-          </button>
-          <button
-            type="button"
             {...tabs.tab("link")}
             data-tip="A read-only link for anyone, like a customer"
             onClick={() => setTab("link")}
           >
             <Icon name="globe" size={14} />
             Public link
+          </button>
+          <button
+            type="button"
+            {...tabs.tab("people")}
+            data-tip="Share with people who use DeckView"
+            onClick={() => setTab("people")}
+          >
+            <Icon name="users" size={14} />
+            People
           </button>
         </TabList>
         <div {...tabs.panel} className="flex flex-col gap-3">

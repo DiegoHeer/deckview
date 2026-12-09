@@ -16,6 +16,11 @@ describe("isPublicPath", () => {
     "/apple-icon.png",
     "/manifest.webmanifest",
     "/opengraph-image",
+    "/api/remote/abc/screen",
+    "/api/remote/abc/slide",
+    "/api/remote/abc/code",
+    "/api/remote/abc/end",
+    "/s/name/remote",
   ])("lets %s through without a session", (path) => {
     expect(isPublicPath(path)).toBe(true);
   });
@@ -27,6 +32,11 @@ describe("isPublicPath", () => {
     "/s",
     "/sign-in-x",
     "/api/decks",
+    "/api/remote/rooms",
+    "/api/remote/abc/phone",
+    "/api/remote/abc/nav",
+    "/api/remote/abc/screen/x",
+    "/remote/abc",
   ])("needs a session for %s", (path) => {
     expect(isPublicPath(path)).toBe(false);
   });

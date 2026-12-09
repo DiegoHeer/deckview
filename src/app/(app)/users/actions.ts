@@ -12,19 +12,21 @@ import {
   UserError,
 } from "@/db/users";
 import type { ActionResult } from "@/lib/action-result";
+import type { SessionUser } from "@/lib/auth";
 import { deckChange } from "@/lib/deck-change";
+import { emailInvite } from "@/lib/mail";
 import { requireAdmin } from "@/lib/session";
 import { removeDeckFiles } from "@/lib/upload/store";
-import { userErrorMessage } from "@/lib/user-messages";
+import { inviteMessage, userErrorMessage } from "@/lib/user-messages";
 
 const ORPHAN_PATHS = ["/users", "/"];
 
 async function asAdmin(
-  change: (actorId: string) => string,
+  change: (admin: SessionUser) => string,
 ): Promise<ActionResult> {
   const admin = await requireAdmin();
   try {
-    const message = change(admin.id);
+    const message = change(admin);
     revalidatePath("/users");
     return { ok: true, message };
   } catch (e) {
@@ -36,9 +38,13 @@ async function asAdmin(
 }
 
 export async function inviteUserAction(email: string): Promise<ActionResult> {
-  return asAdmin((actorId) => {
-    const invited = inviteUser(getDb(), { email, invitedBy: actorId });
-    return `Invite sent to ${invited.email}`;
+  return asAdmin((admin) => {
+    const invited = inviteUser(getDb(), { email, invitedBy: admin.id });
+    const emailed = emailInvite(getDb(), {
+      to: invited.email,
+      inviterName: admin.name || admin.email,
+    });
+    return inviteMessage(invited.email, emailed);
   });
 }
 
@@ -46,8 +52,8 @@ export async function changeRole(
   userId: string,
   role: Role,
 ): Promise<ActionResult> {
-  return asAdmin((actorId) => {
-    setRole(getDb(), actorId, userId, role);
+  return asAdmin((admin) => {
+    setRole(getDb(), admin.id, userId, role);
     return role === "admin" ? "Now an admin" : "Now a member";
   });
 }
@@ -78,8 +84,8 @@ export async function deleteOrphan(deckId: string): Promise<ActionResult> {
 }
 
 export async function removeUserAction(userId: string): Promise<ActionResult> {
-  return asAdmin((actorId) => {
-    removeUser(getDb(), actorId, userId);
+  return asAdmin((admin) => {
+    removeUser(getDb(), admin.id, userId);
     return "Removed";
   });
 }

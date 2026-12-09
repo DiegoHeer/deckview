@@ -5,7 +5,9 @@ import { deck, publicLink, user } from "@/db/schema";
 import { readAuthEnv } from "@/lib/env";
 import { mailEnabled } from "./config";
 import { enqueueEmail } from "./queue";
+import { inviteEmail } from "./templates/invite";
 import { linkOpenedEmail } from "./templates/link-opened";
+import { shareEmail } from "./templates/share";
 
 const ALERT_GAP_MS = 15 * 60_000;
 
@@ -26,8 +28,7 @@ export function queueLinkOpened(
   input: LinkOpened,
   now = new Date(),
 ): boolean {
-  if (!mailEnabled()) return false;
-  try {
+  return neverThrow("link-opened", () => {
     const found = openedLink(db, input.linkId);
     if (!found) return false;
     const since = new Date(now.getTime() - ALERT_GAP_MS);
@@ -36,7 +37,7 @@ export function queueLinkOpened(
       deckTitle: found.deckTitle,
       linkName: found.label || found.name,
       viewerEmail: input.viewerEmail,
-      deckUrl: `${readAuthEnv().appUrl}/decks/${found.deckId}`,
+      deckUrl: `${appUrl()}/decks/${found.deckId}`,
     });
     return enqueueEmail(
       db,
@@ -48,10 +49,78 @@ export function queueLinkOpened(
       },
       now,
     );
+  });
+}
+
+export function emailInvite(
+  db: Db,
+  input: { to: string; inviterName: string },
+): boolean {
+  return neverThrow("invite", () => {
+    const email = inviteEmail({
+      inviterName: input.inviterName,
+      signInUrl: `${appUrl()}/sign-in`,
+    });
+    return enqueueEmail(db, { kind: "invite", to: input.to, ...email });
+  });
+}
+
+export function emailShare(
+  db: Db,
+  input: { userId: string; sharerId: string; deckId: string },
+): boolean {
+  return neverThrow("share", () => {
+    const found = sharedDeck(db, input.deckId, input.sharerId);
+    const to = recipient(db, input.userId);
+    if (!found || !to) return false;
+    // Someone who has not signed in yet cannot open a deck link.
+    const invited = to.status === "invited";
+    const email = shareEmail({
+      sharerName: found.sharerName || found.sharerEmail,
+      deckTitle: found.deckTitle,
+      url: invited
+        ? `${appUrl()}/sign-in`
+        : `${appUrl()}/decks/${input.deckId}`,
+      invited,
+    });
+    return enqueueEmail(db, { kind: "share", to: to.email, ...email });
+  });
+}
+
+function recipient(db: Db, userId: string) {
+  return db
+    .select({ email: user.email, status: user.status })
+    .from(user)
+    .where(eq(user.id, userId))
+    .get();
+}
+
+// An email must never fail the action that caused it.
+function neverThrow(label: string, queue: () => boolean): boolean {
+  if (!mailEnabled()) return false;
+  try {
+    return queue();
   } catch (e) {
-    console.error("Could not queue the link-opened email:", e);
+    console.error(`Could not queue the ${label} email:`, e);
     return false;
   }
+}
+
+function appUrl(): string {
+  return readAuthEnv().appUrl;
+}
+
+function sharedDeck(db: Db, deckId: string, sharerId: string) {
+  return db
+    .select({
+      deckTitle: deck.title,
+      sharerName: user.name,
+      sharerEmail: user.email,
+    })
+    .from(deck)
+    .innerJoin(user, eq(user.id, sharerId))
+    .where(eq(deck.id, deckId))
+    .get();
 }
 
 function openedLink(db: Db, linkId: string) {
