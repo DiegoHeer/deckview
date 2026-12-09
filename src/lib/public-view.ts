@@ -93,7 +93,7 @@ export function loadPublicView(
 }
 
 // The client gets every field it is sent, menu or not: only the versions the
-// link opens, and never a team member's name or email.
+// link opens, and never a team member's name, email or note.
 function publicVersions(
   versions: ViewerVersion[],
   shown: number,
@@ -101,7 +101,7 @@ function publicVersions(
 ): ViewerVersion[] {
   return versions
     .filter((v) => allowOld || v.number === shown)
-    .map((v) => ({ ...v, uploaderName: null }));
+    .map((v) => ({ ...v, note: null, uploaderName: null }));
 }
 
 // Only a thread this guest can see, on a version the link lets them open.
