@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areaStyle, isPinTouch, pinClass } from "./pin-layer";
+import { areaStyle, bigAreasFirst, isPinTouch, pinClass } from "./pin-layer";
 
 describe("isPinTouch", () => {
   const inside = (selectors: string[]) =>
@@ -49,5 +49,20 @@ describe("pinClass", () => {
     expect(pinClass({ ...thread, guest: true, resolved: true }, "t1")).toBe(
       "pin guest resolved on",
     );
+  });
+});
+
+describe("bigAreasFirst", () => {
+  const pin = { x: 0.5, y: 0.5, w: null, h: null };
+  const big = { x: 0, y: 0, w: 0.8, h: 0.8 };
+  const small = { x: 0.4, y: 0.4, w: 0.2, h: 0.2 };
+
+  it("draws big areas under small ones and pins on top", () => {
+    expect(bigAreasFirst([pin, small, big])).toEqual([big, small, pin]);
+  });
+
+  it("keeps the order of equal sizes", () => {
+    const other = { ...pin, x: 0.1 };
+    expect(bigAreasFirst([pin, other])).toEqual([pin, other]);
   });
 });

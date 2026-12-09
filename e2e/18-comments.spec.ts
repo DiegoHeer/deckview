@@ -148,6 +148,16 @@ test("a click drops a pin and a drag draws an area, both in one gesture", async 
   await area.click({ position: { x: 80, y: 40 } });
   await expect(panel().locator(".cthread.on")).toContainText("Box note");
 
+  // A drag that starts inside an area draws a new area there.
+  const inside = { x: (box?.x ?? 0) + 60, y: (box?.y ?? 0) + 15 };
+  await page.mouse.move(inside.x, inside.y);
+  await page.mouse.down();
+  await page.mouse.move(inside.x + 40, inside.y + 30, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.locator(".carea.draft")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".carea.draft")).toHaveCount(0);
+
   await layer().focus();
   await page.keyboard.press("Enter");
   await expect(panel().getByPlaceholder("Write a comment…")).toBeVisible();

@@ -585,7 +585,6 @@
   }
   .carea.on {
     background: color-mix(in srgb, var(--pc, var(--ac)) 24%, transparent);
-    z-index: 1;
   }
   .carea.preview {
     border-style: dashed;

@@ -122,7 +122,7 @@ export function CommentsPanel({
           <Icon name="x" />
         </button>
       </div>
-      {placing && <p className="chint">{PLACE_HINT}</p>}
+      {placing && here.length > 0 && <p className="chint">{PLACE_HINT}</p>}
       {draft && (
         <div className="cdraft">
           {comments.guestEmail && (
@@ -163,7 +163,9 @@ export function CommentsPanel({
         ) : !view ? (
           <p className="cempty">Loading comments…</p>
         ) : tab === "slide" ? (
-          <ThisSlide threads={here}>{renderThread}</ThisSlide>
+          <ThisSlide threads={here} hint={placing}>
+            {renderThread}
+          </ThisSlide>
         ) : (
           <AllSlides threads={shown} older={older} renderOlder={renderOlder}>
             {renderThread}
@@ -180,15 +182,22 @@ export function CommentsPanel({
   );
 }
 
+// The hint shows once: in the empty state, or above the list.
 function ThisSlide({
   threads,
+  hint,
   children,
 }: {
   threads: ThreadView[];
+  hint: boolean;
   children: (thread: ThreadView) => React.ReactNode;
 }) {
   if (threads.length === 0) {
-    return <p className="cempty">No comments on this slide. {PLACE_HINT}</p>;
+    return (
+      <p className="cempty">
+        No comments on this slide.{hint && ` ${PLACE_HINT}`}
+      </p>
+    );
   }
   return threads.map(children);
 }
