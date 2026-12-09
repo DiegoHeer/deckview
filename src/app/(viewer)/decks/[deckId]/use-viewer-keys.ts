@@ -12,7 +12,8 @@ export function useViewerKeys(onAction: (action: ViewerKeyAction) => void) {
       if (target.closest('[role="menu"], dialog[open]')) return;
       // Space on a focused button or link presses it; leave that alone.
       if (e.key === " " && target.closest("button, a")) return;
-      const action = viewerKeyAction(e.key, target.tagName);
+      const inTabList = !!target.closest('[role="tablist"]');
+      const action = viewerKeyAction(e.key, target.tagName, inTabList);
       if (!action) return;
       if (action === "next" || action === "prev") e.preventDefault();
       onAction(action);

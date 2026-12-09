@@ -18,6 +18,14 @@ describe("viewerKeyAction", () => {
     expect(viewerKeyAction("C", "DIV")).toBe("comments");
   });
 
+  it("leaves the arrow keys to a tab list but keeps the other keys", () => {
+    for (const key of ["ArrowLeft", "ArrowRight", "PageDown", "PageUp"]) {
+      expect(viewerKeyAction(key, "BUTTON", true)).toBeNull();
+    }
+    expect(viewerKeyAction("Escape", "BUTTON", true)).toBe("escape");
+    expect(viewerKeyAction("c", "BUTTON", true)).toBe("comments");
+  });
+
   it("ignores other keys and form fields", () => {
     expect(viewerKeyAction("a", "BODY")).toBeNull();
     for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
