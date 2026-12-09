@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "./client";
 import {
   deckVersion,
+  downloadEvent,
   type LinkVisit,
   linkVisit,
   slideTime,
@@ -87,6 +88,29 @@ export function addSlideTime(db: Db, part: SlideTimePart): void {
       .where(eq(deckVersion.id, versionId))
       .run();
   });
+}
+
+export function recordDownload(
+  db: Db,
+  input: { visitId: string | null; deckId: string; versionNumber: number },
+): void {
+  const versionId = findVersionId(db, input.deckId, input.versionNumber);
+  if (!versionId) return;
+  db.insert(downloadEvent)
+    .values({ visitId: input.visitId, deckId: input.deckId, versionId })
+    .run();
+}
+
+export function findVersionId(
+  db: Db,
+  deckId: string,
+  number: number,
+): string | undefined {
+  return db
+    .select({ id: deckVersion.id })
+    .from(deckVersion)
+    .where(and(eq(deckVersion.deckId, deckId), eq(deckVersion.number, number)))
+    .get()?.id;
 }
 
 function isTeamEmail(db: Pick<Db, "select">, email: string): boolean {

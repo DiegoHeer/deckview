@@ -2,9 +2,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "./client";
 import { createDeck } from "./decks";
 import { createLink } from "./links";
-import { user } from "./schema";
+import { downloadEvent, user } from "./schema";
 import { createTestDb } from "./test-db";
-import { findOpenVisit, startVisit, VISIT_TTL_MS } from "./visits";
+import {
+  findOpenVisit,
+  recordDownload,
+  startVisit,
+  VISIT_TTL_MS,
+} from "./visits";
 
 let db: Db;
 let deckId: string;
@@ -68,5 +73,21 @@ describe("findOpenVisit", () => {
     expect(
       findOpenVisit(db, visitId, linkId, at + VISIT_TTL_MS + 1),
     ).toBeUndefined();
+  });
+});
+
+describe("recordDownload", () => {
+  it("records a download with or without a visit", () => {
+    const { visitId } = visit(null);
+    recordDownload(db, { visitId, deckId, versionNumber: 1 });
+    recordDownload(db, { visitId: null, deckId, versionNumber: 1 });
+    const rows = db.select().from(downloadEvent).all();
+    expect(rows.map((r) => r.visitId)).toEqual([visitId, null]);
+    expect(rows.every((r) => r.deckId === deckId)).toBe(true);
+  });
+
+  it("ignores an unknown version number", () => {
+    recordDownload(db, { visitId: null, deckId, versionNumber: 9 });
+    expect(db.select().from(downloadEvent).all()).toEqual([]);
   });
 });

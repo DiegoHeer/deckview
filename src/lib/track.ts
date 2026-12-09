@@ -1,8 +1,6 @@
-import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { findLinkByName, isLinkActive } from "@/db/links";
-import { deckVersion } from "@/db/schema";
-import { addSlideTime, findOpenVisit } from "@/db/visits";
+import { addSlideTime, findOpenVisit, findVersionId } from "@/db/visits";
 
 // One report from the public viewer: time on one slide since the last one.
 // slide "" = the deck does not report its slides (whole-deck time).
@@ -58,20 +56,11 @@ export function recordTrack(
   const link = findLinkByName(db, name);
   if (!link?.deckId || !isLinkActive(link, now)) return false;
   if (!findOpenVisit(db, event.visit, link.id, now)) return false;
-  const version = db
-    .select({ id: deckVersion.id })
-    .from(deckVersion)
-    .where(
-      and(
-        eq(deckVersion.deckId, link.deckId),
-        eq(deckVersion.number, event.version),
-      ),
-    )
-    .get();
-  if (!version) return false;
+  const versionId = findVersionId(db, link.deckId, event.version);
+  if (!versionId) return false;
   addSlideTime(db, {
     visitId: event.visit,
-    versionId: version.id,
+    versionId,
     slideKey: event.slide,
     slideIndex: event.index ?? null,
     slideCount: event.count ?? null,
