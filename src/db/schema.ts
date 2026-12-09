@@ -236,6 +236,8 @@ export const comment = sqliteTable(
     slideIndex: integer(),
     x: real(),
     y: real(),
+    w: real(),
+    h: real(),
     parentId: text().references((): AnySQLiteColumn => comment.id, {
       onDelete: "cascade",
     }),
