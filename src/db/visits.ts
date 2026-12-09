@@ -1,6 +1,12 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "./client";
-import { type LinkVisit, linkVisit, user } from "./schema";
+import {
+  deckVersion,
+  type LinkVisit,
+  linkVisit,
+  slideTime,
+  user,
+} from "./schema";
 
 // A visit takes slide reports and downloads for this long after it starts.
 export const VISIT_TTL_MS = 12 * 3600_000;
@@ -52,6 +58,35 @@ export function findOpenVisit(
     .get();
   if (!visit || now - visit.createdAt.getTime() > VISIT_TTL_MS) return;
   return visit;
+}
+
+type SlideTimePart = {
+  visitId: string;
+  versionId: string;
+  slideKey: string;
+  slideIndex: number | null;
+  slideCount: number | null;
+  ms: number;
+};
+
+export function addSlideTime(db: Db, part: SlideTimePart): void {
+  db.transaction((tx) => {
+    const { visitId, versionId, slideKey, slideIndex, ms } = part;
+    tx.insert(slideTime)
+      .values({ visitId, versionId, slideKey, slideIndex, ms })
+      .onConflictDoUpdate({
+        target: [slideTime.visitId, slideTime.versionId, slideTime.slideKey],
+        set: { ms: sql`${slideTime.ms} + ${ms}`, updatedAt: new Date() },
+      })
+      .run();
+    if (part.slideCount === null) return;
+    tx.update(deckVersion)
+      .set({
+        slideCount: sql`max(coalesce(${deckVersion.slideCount}, 0), ${part.slideCount})`,
+      })
+      .where(eq(deckVersion.id, versionId))
+      .run();
+  });
 }
 
 function isTeamEmail(db: Pick<Db, "select">, email: string): boolean {
