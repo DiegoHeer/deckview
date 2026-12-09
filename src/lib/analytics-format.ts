@@ -24,7 +24,13 @@ export function formatSlideTime(ms: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-export type SlideTotal = { key: string; index: number | null; ms: number };
+export type SlideTotal = {
+  key: string;
+  index: number | null;
+  ms: number;
+  comments?: number;
+  threadId?: string | null;
+};
 
 // The slides to draw: whole-deck time ("") left out, and for a deck with a
 // known count, a "#<n>" row with no time for every index nobody saw.

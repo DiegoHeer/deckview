@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import {
   markSeen,
+  type SlideTime,
   slideTimes,
   versionSlideCount,
   versionsInScope,
@@ -15,7 +16,7 @@ import { requireUser } from "@/lib/session";
 export type SlideTimesView = {
   versions: { number: number; visits: number; current: boolean }[];
   version: number;
-  slides: { key: string; index: number | null; ms: number }[];
+  slides: SlideTime[];
   count: number | null;
 };
 

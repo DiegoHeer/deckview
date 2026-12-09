@@ -6,6 +6,7 @@ import type { VisitRow } from "@/db/analytics";
 import { formatDuration } from "@/lib/analytics-format";
 import { browserLabel } from "@/lib/browser-label";
 import { Cell, DetailRow, NameCell, Row, Table } from "./analytics-table";
+import { CommentMark } from "./comment-mark";
 import { SeenRing } from "./seen-ring";
 import { type Picture, SlideBars } from "./slide-bars";
 
@@ -44,6 +45,7 @@ export function VisitsTable({
                 />
                 <Cell mono>
                   <LocalTime date={v.at} />
+                  <CommentMark count={v.comments} />
                 </Cell>
                 <Cell>{v.seen && !v.team && <SeenRing seen={v.seen} />}</Cell>
                 <Cell mono>{formatDuration(v.totalMs)}</Cell>
