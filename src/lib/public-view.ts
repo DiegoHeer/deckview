@@ -96,12 +96,18 @@ function guestThread(
   opts: { comment?: string; visitor?: string },
 ): { versionNumber: number } | null {
   if (!opts.comment || comments?.mode !== "guest") return null;
-  if (!isVisitorId(opts.visitor)) return null;
+  // A verified guest is matched by email alone, so a new device needs no cookie.
+  const visitorId = isVisitorId(opts.visitor)
+    ? opts.visitor
+    : link.verifyEmail
+      ? ""
+      : null;
+  if (visitorId === null) return null;
   const actor: GuestActor = {
     kind: "guest",
     email: comments.email,
     verified: comments.verified,
-    visitorId: opts.visitor,
+    visitorId,
     linkId: link.id,
   };
   const thread = findThread(db, actor, deckId, opts.comment);

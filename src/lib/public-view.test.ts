@@ -214,7 +214,7 @@ describe("loadPublicView", () => {
       return page.kind === "view" ? page.data.openComment : "no view";
     }
 
-    function startThread(version: number, byGuest: boolean) {
+    function startThread(version: number, byGuest: boolean, verified = false) {
       const versionId = listVersions(db, deckId).find(
         (v) => v.number === version,
       )?.id;
@@ -223,7 +223,7 @@ describe("loadPublicView", () => {
         ? ({
             kind: "guest",
             email: "jan@x.com",
-            verified: false,
+            verified,
             visitorId: VISITOR,
             linkId,
           } as const)
@@ -250,6 +250,16 @@ describe("loadPublicView", () => {
     it("stays shut without the visitor cookie or for an unknown id", () => {
       expect(openComment(startThread(2, true), "")).toBeNull();
       expect(openComment("nope")).toBeNull();
+    });
+
+    it("opens a verified guest's thread on a new device, without the cookie", () => {
+      setLinkOptions(db, linkId, { verifyEmail: true });
+      expect(openComment(startThread(2, true, true), "")).toBeTruthy();
+    });
+
+    it("stays shut for a verified guest's thread when the writer was not verified", () => {
+      setLinkOptions(db, linkId, { verifyEmail: true });
+      expect(openComment(startThread(2, true, false), "")).toBeNull();
     });
 
     it("stays shut for an older version the link does not show", () => {
