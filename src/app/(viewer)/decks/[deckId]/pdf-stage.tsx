@@ -1,17 +1,12 @@
 "use client";
 
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
-import {
-  type CSSProperties,
-  type TouchEvent,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/logo";
-import { type Point, type TouchAction, touchAction } from "@/lib/pdf-nav";
+import type { TouchAction } from "@/lib/pdf-nav";
 import { loadPdf } from "@/lib/pdfjs";
 import { fitInto, pageRatio, type Size } from "@/lib/slide-fit";
+import { useStageTouch } from "./use-stage-touch";
 
 export function PdfStage({
   src,
@@ -28,7 +23,6 @@ export function PdfStage({
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const start = useRef<Point | null>(null);
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [failed, setFailed] = useState(false);
   const [shown, setShown] = useState<number | null>(null);
@@ -126,20 +120,7 @@ export function PdfStage({
     };
   }, [doc, index, size, ratio, dpr]);
 
-  const touchStart = (e: TouchEvent) => {
-    const t = e.touches.length === 1 ? e.touches[0] : null;
-    start.current = t && relative(stage.current, t);
-  };
-  const touchEnd = (e: TouchEvent) => {
-    const from = start.current;
-    start.current = null;
-    if (!from || e.changedTouches.length !== 1 || !stage.current) return;
-    const to = relative(stage.current, e.changedTouches[0]);
-    const action = touchAction(from, to, stage.current.clientWidth);
-    if (!action) return;
-    e.preventDefault();
-    onTouch(action);
-  };
+  const touch = useStageTouch(stage, onTouch);
 
   const count = doc?.numPages ?? 0;
   return (
@@ -150,8 +131,7 @@ export function PdfStage({
       data-pdf={src}
       data-slide-key={doc ? String(index) : undefined}
       data-drawn={shown ?? undefined}
-      onTouchStart={touchStart}
-      onTouchEnd={touchEnd}
+      {...touch}
     >
       <canvas
         ref={canvas}
@@ -171,7 +151,7 @@ export function PdfStage({
   );
 }
 
-function StageCover({
+export function StageCover({
   failed,
   slideBroken,
   loading,
@@ -294,12 +274,4 @@ function useDevicePixelRatio(): number {
     };
   }, []);
   return dpr;
-}
-
-function relative(
-  el: HTMLElement | null,
-  t: { clientX: number; clientY: number },
-): Point {
-  const box = el?.getBoundingClientRect();
-  return { x: t.clientX - (box?.left ?? 0), y: t.clientY - (box?.top ?? 0) };
 }

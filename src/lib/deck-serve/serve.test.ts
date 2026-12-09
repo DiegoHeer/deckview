@@ -151,6 +151,22 @@ describe("serveDeckFile", () => {
     expect(get(version.id, ["render", "deck.pdf"]).status).toBe(404);
   });
 
+  it("serves only the numbered slides of a photos version", async () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const zip = makeZip([{ name: "a.png", data: png }]);
+    const { version } = await upload("pics.zip", zip);
+    const res = get(version.id, ["slides", "0001.png"]);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/png");
+    expect(res.headers.get("content-security-policy")).toBe(SANDBOX);
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
+    expect(Buffer.from(await res.arrayBuffer())).toEqual(png);
+    expect(get(version.id, ["index.html"]).status).toBe(404);
+    expect(get(version.id, ["original.zip"]).status).toBe(404);
+    expect(get(version.id, ["slides", "..", "original.zip"]).status).toBe(404);
+    expect(get(version.id, ["slides", "1.png"]).status).toBe(404);
+  });
+
   it("serves the pdf of a restored pptx version", async () => {
     const { deck } = await upload("a.pptx", pptx);
     await upload("a.pptx", pptx, deck.id);
