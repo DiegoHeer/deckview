@@ -2,9 +2,11 @@ import type { Db } from "@/db/client";
 import {
   dueOutbox,
   markAttemptFailed,
+  markGivenUp,
   markSent,
   type OutboxRow,
 } from "@/db/outbox";
+import { CODE_MAIL_MAX_AGE_MS } from "@/lib/code-timing";
 import { LOGO_CID } from "@/lib/mail/templates/layout";
 import { LOGO_PNG_BASE64 } from "./logo";
 
@@ -37,6 +39,11 @@ export async function deliverDue(
   let sent = 0;
   let failed = 0;
   for (const row of dueOutbox(db, now, BATCH)) {
+    if (isStaleCode(row, now)) {
+      markGivenUp(db, row.id, "expired");
+      failed++;
+      continue;
+    }
     const error = await sendRow(transport, from, row);
     if (error) {
       markAttemptFailed(db, row.id, error);
@@ -55,6 +62,13 @@ export async function deliverDue(
     }
   }
   return { sent, failed };
+}
+
+function isStaleCode(row: OutboxRow, now: Date): boolean {
+  return (
+    row.kind === "link_code" &&
+    now.getTime() - row.createdAt.getTime() > CODE_MAIL_MAX_AGE_MS
+  );
 }
 
 async function sendRow(
