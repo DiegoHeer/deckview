@@ -17,6 +17,8 @@ export type RemoteEvent =
   | { type: "slide"; slide: SlideState }
   | { type: "ended" };
 export type Sink = (event: RemoteEvent) => void;
+// Who opened the room: checked again on every slide the screen reports.
+export type RoomGrant = { linkId: string } | { userId: string };
 export type NewRoom = { roomId: string; screenKey: string; pairCode: string };
 export type Claim = { roomId: string; phoneKey: string; deckId: string };
 
@@ -28,6 +30,7 @@ export const MAX_ROOMS_PER_IP = 5;
 
 type Room = {
   deckId: string;
+  grant: RoomGrant;
   ip: string;
   screenKey: string;
   createdAt: number;
@@ -51,6 +54,7 @@ function hub(): Hub {
 
 export function createRoom(
   deckId: string,
+  grant: RoomGrant,
   ip: string,
   now = Date.now(),
 ): NewRoom | null {
@@ -63,6 +67,7 @@ export function createRoom(
   const screenKey = randomId();
   hub().rooms.set(roomId, {
     deckId,
+    grant,
     ip,
     screenKey,
     createdAt: now,
@@ -162,8 +167,12 @@ export function attachPhone(
   return () => room.phones.delete(sink);
 }
 
-export function roomDeck(roomId: string, screenKey: string): string | null {
-  return screenRoom(roomId, screenKey)?.deckId ?? null;
+export function roomGrant(
+  roomId: string,
+  screenKey: string,
+): { deckId: string; grant: RoomGrant } | null {
+  const room = screenRoom(roomId, screenKey);
+  return room ? { deckId: room.deckId, grant: room.grant } : null;
 }
 
 export function reportSlide(

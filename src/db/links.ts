@@ -39,6 +39,10 @@ export function deckLink(db: Db, deckId: string): PublicLink | undefined {
     .get();
 }
 
+export function findLinkById(db: Db, id: string): PublicLink | undefined {
+  return db.select().from(publicLink).where(eq(publicLink.id, id)).get();
+}
+
 export function findLinkByName(db: Db, name: string): PublicLink | undefined {
   return db.select().from(publicLink).where(eq(publicLink.name, name)).get();
 }

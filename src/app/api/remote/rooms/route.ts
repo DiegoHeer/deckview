@@ -11,5 +11,5 @@ export async function POST(request: Request): Promise<Response> {
   if (!user) return unauthorized();
   const body = parseRoomBody(await readJson(request));
   if (!body || !deckAccess(getDb(), body.deckId, user.id)) return notFound();
-  return openRoom(body.deckId, request.headers);
+  return openRoom(body.deckId, { userId: user.id }, request.headers);
 }

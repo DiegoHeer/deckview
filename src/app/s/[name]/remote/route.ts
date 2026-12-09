@@ -23,5 +23,5 @@ export async function POST(
   if (isGated(link) && !gatePassed(gate, link, readAuthEnv().secret)) {
     return notFound();
   }
-  return openRoom(link.deckId, request.headers);
+  return openRoom(link.deckId, { linkId: link.id }, request.headers);
 }
