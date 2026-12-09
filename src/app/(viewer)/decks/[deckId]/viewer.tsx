@@ -24,11 +24,13 @@ import { PdfStage } from "./pdf-stage";
 import { RemoteControl } from "./remote-control";
 import { useFullscreen } from "./use-fullscreen";
 import { useRemote } from "./use-remote";
+import { useSlideTracking } from "./use-slide-tracking";
 import { useViewerKeys } from "./use-viewer-keys";
 import { VersionMenu } from "./version-menu";
 import { type SlideInfo, ViewerFooter } from "./viewer-footer";
 
-export function Viewer({ data }: { data: ViewerData }) {
+// track: the public link name; set only on /s/<name>, where visits count.
+export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const router = useRouter();
@@ -137,6 +139,7 @@ export function Viewer({ data }: { data: ViewerData }) {
   }, [onKey, fs.wake, fs.toggleIdle]);
 
   const classes = ["vroot", fs.on && "fs", fs.on && fs.idle && "idle"];
+  useSlideTracking(track, data.shown, shownSlide);
 
   return (
     <div ref={root} className={classes.filter(Boolean).join(" ")}>

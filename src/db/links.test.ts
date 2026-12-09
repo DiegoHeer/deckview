@@ -9,13 +9,12 @@ import {
   isLinkActive,
   isLinkNameTaken,
   LinkError,
-  recordVisit,
   renameLink,
   revokeLink,
   setLinkOptions,
   setLinkPassword,
 } from "./links";
-import { linkVisit, user } from "./schema";
+import { user } from "./schema";
 import { createTestDb } from "./test-db";
 
 let db: Db;
@@ -171,15 +170,5 @@ describe("setLinkPassword", () => {
 
   it("says not_found for an unknown link", () => {
     expect(codeOf(() => setLinkPassword(db, "nope", null))).toBe("not_found");
-  });
-});
-
-describe("recordVisit", () => {
-  it("stores the email and user agent", () => {
-    const link = createLink(db, deckId);
-    recordVisit(db, link.id, "guest@customer.com", "Firefox");
-    expect(db.select().from(linkVisit).all()).toMatchObject([
-      { linkId: link.id, email: "guest@customer.com", userAgent: "Firefox" },
-    ]);
   });
 });

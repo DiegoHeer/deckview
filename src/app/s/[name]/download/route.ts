@@ -2,10 +2,12 @@ import { cookies } from "next/headers";
 import { getDb } from "@/db/client";
 import { currentVersion } from "@/db/decks";
 import { findLinkByName, isLinkActive } from "@/db/links";
+import { findOpenVisit, recordDownload } from "@/db/visits";
 import { sendVersion } from "@/lib/deck-download";
 import { readAuthEnv } from "@/lib/env";
 import { GATE_COOKIE, gatePassed, isGated } from "@/lib/link-gate";
 import { clientIp, recordLinkMiss } from "@/lib/link-limit";
+import { VISIT_COOKIE } from "@/lib/visit-cookies";
 
 export const runtime = "nodejs";
 
@@ -24,13 +26,37 @@ export async function GET(
     return notFound();
   }
 
-  const gate = (await cookies()).get(GATE_COOKIE)?.value;
+  const jar = await cookies();
+  const gate = jar.get(GATE_COOKIE)?.value;
   if (isGated(link) && !gatePassed(gate, link, readAuthEnv().secret)) {
     return notFound();
   }
   const current = currentVersion(db, link.deckId)?.number;
   if (String(current) !== number && !link.allowOldVersions) return notFound();
+  countDownload(link.id, link.deckId, number, jar.get(VISIT_COOKIE)?.value);
   return sendVersion(db, link.deckId, number);
+}
+
+// Analytics must never stop the download itself.
+function countDownload(
+  linkId: string,
+  deckId: string,
+  number: string,
+  visitCookie: string | undefined,
+) {
+  try {
+    const db = getDb();
+    const visit = visitCookie && findOpenVisit(db, visitCookie, linkId);
+    const versionNumber = Number(number);
+    if (!Number.isInteger(versionNumber)) return;
+    recordDownload(db, {
+      visitId: visit ? visit.id : null,
+      deckId,
+      versionNumber,
+    });
+  } catch (e) {
+    console.error("Could not count the download:", e);
+  }
 }
 
 function notFound(): Response {

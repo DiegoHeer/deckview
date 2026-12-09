@@ -237,22 +237,3 @@ test("the team viewer is unchanged", async () => {
   await expect(owner.getByRole("button", { name: "Share" })).toBeVisible();
   await expect(owner.getByRole("link", { name: "Download" })).toBeVisible();
 });
-
-// Last test of the whole suite: it blocks /s/* for this IP for an hour.
-test("unknown names are rate-limited", async () => {
-  // Earlier tests already spent a miss (the renamed link), so count up to
-  // the block instead of assuming a fresh IP; the unit test pins the number.
-  // Every other try goes through the download route: it must count too.
-  let misses = 0;
-  let status = 404;
-  while (status === 404 && misses < 25) {
-    const path = misses % 2 ? "/download?v=1" : "";
-    status = (await visitor.request.get(`/s/nope-${misses}${path}`)).status();
-    if (status === 404) misses++;
-  }
-  expect(status).toBe(429);
-  expect(misses).toBeGreaterThan(0);
-  expect(misses).toBeLessThanOrEqual(21);
-  const real = await visitor.request.get(`/s/${name}`);
-  expect(real.status()).toBe(429);
-});

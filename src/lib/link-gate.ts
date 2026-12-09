@@ -9,11 +9,38 @@ export function isGated(link: GateLink): boolean {
   return link.requireEmail || link.passwordHash !== null;
 }
 
-// <linkId>.<base64url HMAC>: proof that this browser passed this link's
-// gates as they are now. A new password or a switched email gate changes
-// the HMAC, so the old cookie stops working. It holds no email and no expiry.
-export function signGate(link: GateLink, secret: string): string {
-  return `${link.id}.${sign(link, secret)}`;
+// <linkId>[.<base64url email>].<base64url HMAC>: proof that this browser
+// passed this link's gates as they are now. A new password or a switched
+// email gate changes the HMAC, so the old cookie stops working. The email is
+// signed too, so return visits can trust it. No expiry.
+export function signGate(
+  link: GateLink,
+  secret: string,
+  email: string | null,
+): string {
+  const mac = sign(link, secret, email);
+  if (email === null) return `${link.id}.${mac}`;
+  return `${link.id}.${Buffer.from(email).toString("base64url")}.${mac}`;
+}
+
+// null = the gate was not passed. Cookies from before the email was added
+// have two parts and give { email: null }.
+export function readGate(
+  cookie: string | undefined,
+  link: GateLink,
+  secret: string,
+): { email: string | null } | null {
+  const parts = cookie?.split(".") ?? [];
+  if (parts.length < 2 || parts.length > 3 || parts[0] !== link.id) {
+    return null;
+  }
+  const email =
+    parts.length === 3 ? Buffer.from(parts[1], "base64url").toString() : null;
+  const given = Buffer.from(parts[parts.length - 1]);
+  const expected = Buffer.from(sign(link, secret, email));
+  const valid =
+    given.length === expected.length && timingSafeEqual(given, expected);
+  return valid ? { email } : null;
 }
 
 export function gatePassed(
@@ -21,17 +48,13 @@ export function gatePassed(
   link: GateLink,
   secret: string,
 ): boolean {
-  if (!cookie) return false;
-  const dot = cookie.lastIndexOf(".");
-  if (cookie.slice(0, dot) !== link.id) return false;
-  const given = Buffer.from(cookie.slice(dot + 1));
-  const expected = Buffer.from(sign(link, secret));
-  return given.length === expected.length && timingSafeEqual(given, expected);
+  return readGate(cookie, link, secret) !== null;
 }
 
-function sign(link: GateLink, secret: string): string {
-  const email = link.requireEmail ? 1 : 0;
+function sign(link: GateLink, secret: string, email: string | null): string {
+  const emailGate = link.requireEmail ? 1 : 0;
+  const base = `gate:${link.id}:${emailGate}:${link.passwordHash ?? ""}`;
   return createHmac("sha256", secret)
-    .update(`gate:${link.id}:${email}:${link.passwordHash ?? ""}`)
+    .update(email === null ? base : `${base}:${email}`)
     .digest("base64url");
 }
