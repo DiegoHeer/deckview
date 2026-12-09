@@ -63,7 +63,7 @@ export default async function PublicLinkPage({
   // The viewer starts the visit itself (POST /s/<name>/visit).
   return (
     <ToastProvider>
-      <Viewer data={page.data} />
+      <Viewer data={page.data} track={name} />
     </ToastProvider>
   );
 }
