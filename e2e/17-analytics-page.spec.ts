@@ -94,10 +94,16 @@ test("the owner sees a gated visitor in People", async ({ browser }) => {
   await visitor.close({ runBeforeUnload: true });
   await visitor.context().close();
 
+  // The page marks itself seen after it opens; "new" must stay until reload.
+  const marked = owner.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/analytics"),
+  );
   await owner.goto(`/decks/${deckId}/analytics`);
   await expect(
     owner.getByRole("heading", { name: `${TITLE} · Analytics` }),
   ).toBeVisible();
+  await marked;
+  await owner.waitForLoadState("networkidle");
   const stat = (label: string) =>
     owner.locator("dl > div").filter({ hasText: label });
   await expect(stat("visits")).toContainText("1");
@@ -167,4 +173,41 @@ test("pdf bars show page pictures", async () => {
   await owner.getByRole("button", { name: /cfo@acme\.com/ }).click();
   const picture = firstBar().getByRole("img", { name: "Slide 1" });
   await expect(picture).toHaveAttribute("src", /^data:image\/png/);
+});
+
+test("the card shows new views until the owner opens analytics", async ({
+  browser,
+}) => {
+  const visitor = await visitAsCfo(browser);
+  await visitor.context().close();
+
+  await owner.goto("/");
+  const chip = card(TITLE).getByRole("link", {
+    name: "1 new view",
+    exact: true,
+  });
+  await expect(chip).toBeVisible();
+  await card(TITLE).hover();
+  await card(TITLE).getByRole("button", { name: "More" }).click();
+  await owner.getByRole("menuitem", { name: "Analytics" }).click();
+  await expect(
+    owner.getByRole("heading", { name: `${TITLE} · Analytics` }),
+  ).toBeVisible();
+  await owner.goBack();
+  await expect(card(TITLE)).toBeVisible();
+  await expect(chip).toHaveCount(0);
+});
+
+test("a view share sees no chip and no analytics item", async ({ browser }) => {
+  const visitor = await visitAsCfo(browser);
+  await visitor.context().close();
+
+  const viewer = await signedInPage(browser, VIEWER);
+  await viewer.goto("/");
+  await viewer.getByRole("tab", { name: /Shared with me/ }).click();
+  const shared = viewer.getByRole("article", { name: TITLE, exact: true });
+  await expect(shared).toBeVisible();
+  await expect(shared.getByText(/new view/)).toHaveCount(0);
+  await expect(shared.getByRole("button", { name: "More" })).toHaveCount(0);
+  await viewer.context().close();
 });

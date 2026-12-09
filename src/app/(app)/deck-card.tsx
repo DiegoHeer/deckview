@@ -7,6 +7,7 @@ import { LocalTime } from "@/components/local-time";
 import { ShareButton } from "@/components/share/share-button";
 import { useUpload } from "@/components/upload/upload-provider";
 import type { WorkspaceDeck } from "@/db/decks";
+import { canSeeAnalytics } from "@/lib/analytics-format";
 import { thumbnailUrl } from "@/lib/thumbnail/url";
 import { DeckMenu } from "./deck-menu";
 
@@ -71,6 +72,15 @@ export function DeckCard({ deck }: { deck: WorkspaceDeck }) {
           </button>
           <DeckMenu deck={deck} />
         </div>
+      )}
+      {canSeeAnalytics(deck.access) && deck.newViews > 0 && (
+        <Link
+          href={`/decks/${deck.id}/analytics`}
+          className="chip absolute top-2 left-2 z-[2] bg-ac text-white shadow-pop"
+        >
+          <span aria-hidden>●&nbsp;</span>
+          {deck.newViews} new {deck.newViews === 1 ? "view" : "views"}
+        </Link>
       )}
       <div className="relative box-content grid aspect-video place-items-center border-b border-bd bg-sf2 font-mono text-sm tracking-widest text-mu">
         {!showPicture ? (
