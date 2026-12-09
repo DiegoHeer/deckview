@@ -1,7 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { ADMIN, openAs } from "./helpers";
 
-// Runs before 11-public-viewer: its last test rate-limits /s/* for an hour.
 test.describe.configure({ mode: "serial" });
 
 const TITLE = "Pitch password";
