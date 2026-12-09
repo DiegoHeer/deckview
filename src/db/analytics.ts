@@ -1,0 +1,286 @@
+import { and, asc, eq, max } from "drizzle-orm";
+import type { Db } from "./client";
+import { analyticsSeen, deckVersion, linkVisit, slideTime } from "./schema";
+
+// Read side of public-link analytics. A deck has few visits, so each call
+// loads the deck's visits and slide rows once and works in memory.
+
+// person: a personKey; visitId: one visit; neither: all customer visits.
+export type Scope = { deckId: string; person?: string; visitId?: string };
+
+export type Seen = { slides: number; total: number | null; version: number };
+
+export type Person = {
+  key: string;
+  label: string;
+  email: string | null;
+  team: boolean;
+  visits: number;
+  totalMs: number;
+  firstSeen: Date;
+  lastSeen: Date;
+  seen: Seen;
+  isNew: boolean;
+};
+
+type Visit = {
+  id: string;
+  email: string | null;
+  visitorId: string | null;
+  team: boolean;
+  createdAt: Date;
+};
+
+type SlideRow = {
+  visitId: string;
+  version: number;
+  slideCount: number | null;
+  key: string;
+  index: number | null;
+  ms: number;
+};
+
+export const OLD_VISITORS = "Unknown visitor (older visits)";
+
+export function personKey(visit: {
+  email: string | null;
+  visitorId: string | null;
+}): string {
+  if (visit.email) return `e:${visit.email.toLowerCase()}`;
+  if (visit.visitorId) return `v:${visit.visitorId}`;
+  return "old";
+}
+
+export function deckSummary(
+  db: Db,
+  deckId: string,
+): {
+  visits: number;
+  people: number;
+  totalMs: number;
+  avgSeen: number | null;
+  lastVisitAt: Date | null;
+} {
+  const visits = deckVisits(db, deckId).filter((v) => !v.team);
+  const rows = rowsOf(deckRows(db, deckId), visits);
+  const shares = visits
+    .map((v) => seenOf(rowsOf(rows, [v]), 0))
+    .filter((seen) => seen.total !== null)
+    .map((seen) => seen.slides / (seen.total as number));
+  return {
+    visits: visits.length,
+    people: new Set(visits.map(personKey)).size,
+    totalMs: sumMs(rows),
+    avgSeen: shares.length ? sumOf(shares) / shares.length : null,
+    lastVisitAt: visits.at(-1)?.createdAt ?? null,
+  };
+}
+
+export function recentVisitTimes(
+  db: Db,
+  deckId: string,
+  since: Date,
+): { at: Date; team: boolean }[] {
+  return deckVisits(db, deckId)
+    .filter((v) => v.createdAt >= since)
+    .map((v) => ({ at: v.createdAt, team: v.team }));
+}
+
+export function listPeople(
+  db: Db,
+  deckId: string,
+  seenAt: Date | null,
+): Person[] {
+  const rows = deckRows(db, deckId);
+  const current = currentNumber(db, deckId);
+  const groups = new Map<string, Visit[]>();
+  for (const v of deckVisits(db, deckId)) {
+    const key = personKey(v);
+    groups.set(key, [...(groups.get(key) ?? []), v]);
+  }
+  let unknown = 0;
+  const people = [...groups].map(([key, visits]): Person => {
+    const customer = visits.filter((v) => !v.team);
+    const own = rowsOf(rows, visits);
+    return {
+      key,
+      label: key.startsWith("v:")
+        ? `Unknown visitor ${++unknown}`
+        : (visits[0].email ?? OLD_VISITORS),
+      email: visits[0].email,
+      team: customer.length === 0,
+      visits: visits.length,
+      totalMs: sumMs(own),
+      firstSeen: visits[0].createdAt,
+      lastSeen: visits[visits.length - 1].createdAt,
+      seen: seenOf(own, current),
+      isNew: customer.some((v) => !seenAt || v.createdAt > seenAt),
+    };
+  });
+  return people.sort(
+    (a, b) =>
+      Number(a.team) - Number(b.team) ||
+      b.lastSeen.getTime() - a.lastSeen.getTime(),
+  );
+}
+
+export function versionsInScope(
+  db: Db,
+  scope: Scope,
+): { number: number; visits: number; current: boolean }[] {
+  const rows = scopeRows(db, scope);
+  const current = currentNumber(db, scope.deckId);
+  const visitsBy = new Map<number, Set<string>>();
+  for (const row of rows) {
+    const set = visitsBy.get(row.version) ?? new Set();
+    set.add(row.visitId);
+    visitsBy.set(row.version, set);
+  }
+  return [...visitsBy]
+    .map(([number, visits]) => ({
+      number,
+      visits: visits.size,
+      current: number === current,
+    }))
+    .sort((a, b) => b.number - a.number);
+}
+
+export function slideTimes(
+  db: Db,
+  scope: Scope,
+  versionNumber: number,
+): { key: string; index: number | null; ms: number }[] {
+  const totals = new Map<
+    string,
+    { key: string; index: number | null; ms: number }
+  >();
+  for (const row of scopeRows(db, scope)) {
+    if (row.version !== versionNumber) continue;
+    const slide = totals.get(row.key) ?? {
+      key: row.key,
+      index: row.index,
+      ms: 0,
+    };
+    slide.ms += row.ms;
+    slide.index ??= row.index;
+    totals.set(row.key, slide);
+  }
+  return [...totals.values()].sort(
+    (a, b) =>
+      (a.index ?? Number.MAX_SAFE_INTEGER) -
+        (b.index ?? Number.MAX_SAFE_INTEGER) || a.key.localeCompare(b.key),
+  );
+}
+
+export function versionSlideCount(
+  db: Db,
+  deckId: string,
+  number: number,
+): number | null {
+  const row = db
+    .select({ count: deckVersion.slideCount })
+    .from(deckVersion)
+    .where(and(eq(deckVersion.deckId, deckId), eq(deckVersion.number, number)))
+    .get();
+  return row?.count ?? null;
+}
+
+export function getSeenAt(db: Db, userId: string, deckId: string): Date | null {
+  const row = db
+    .select({ seenAt: analyticsSeen.seenAt })
+    .from(analyticsSeen)
+    .where(
+      and(eq(analyticsSeen.userId, userId), eq(analyticsSeen.deckId, deckId)),
+    )
+    .get();
+  return row?.seenAt ?? null;
+}
+
+export function markSeen(
+  db: Db,
+  userId: string,
+  deckId: string,
+  now = new Date(),
+): void {
+  db.insert(analyticsSeen)
+    .values({ userId, deckId, seenAt: now })
+    .onConflictDoUpdate({
+      target: [analyticsSeen.userId, analyticsSeen.deckId],
+      set: { seenAt: now },
+    })
+    .run();
+}
+
+function deckVisits(db: Db, deckId: string): Visit[] {
+  return db
+    .select({
+      id: linkVisit.id,
+      email: linkVisit.email,
+      visitorId: linkVisit.visitorId,
+      team: linkVisit.team,
+      createdAt: linkVisit.createdAt,
+    })
+    .from(linkVisit)
+    .where(eq(linkVisit.deckId, deckId))
+    .orderBy(asc(linkVisit.createdAt))
+    .all();
+}
+
+function deckRows(db: Db, deckId: string): SlideRow[] {
+  return db
+    .select({
+      visitId: slideTime.visitId,
+      version: deckVersion.number,
+      slideCount: deckVersion.slideCount,
+      key: slideTime.slideKey,
+      index: slideTime.slideIndex,
+      ms: slideTime.ms,
+    })
+    .from(slideTime)
+    .innerJoin(deckVersion, eq(deckVersion.id, slideTime.versionId))
+    .where(eq(deckVersion.deckId, deckId))
+    .all();
+}
+
+function scopeRows(db: Db, scope: Scope): SlideRow[] {
+  const visits = deckVisits(db, scope.deckId).filter((v) =>
+    scope.visitId
+      ? v.id === scope.visitId
+      : scope.person
+        ? personKey(v) === scope.person
+        : !v.team,
+  );
+  return rowsOf(deckRows(db, scope.deckId), visits);
+}
+
+function currentNumber(db: Db, deckId: string): number {
+  const row = db
+    .select({ number: max(deckVersion.number) })
+    .from(deckVersion)
+    .where(eq(deckVersion.deckId, deckId))
+    .get();
+  return row?.number ?? 0;
+}
+
+// Slides seen in the newest version the rows touch; whole-deck time ("")
+// is no slide. No rows: the fallback version, nothing seen.
+function seenOf(rows: SlideRow[], fallbackVersion: number): Seen {
+  if (rows.length === 0)
+    return { slides: 0, total: null, version: fallbackVersion };
+  const version = Math.max(...rows.map((r) => r.version));
+  const inVersion = rows.filter((r) => r.version === version);
+  const keys = new Set(
+    inVersion.filter((r) => r.ms > 0 && r.key !== "").map((r) => r.key),
+  );
+  const total = inVersion[0].slideCount;
+  const slides = total === null ? keys.size : Math.min(keys.size, total);
+  return { slides, total, version };
+}
+
+function rowsOf(rows: SlideRow[], visits: { id: string }[]): SlideRow[] {
+  const ids = new Set(visits.map((v) => v.id));
+  return rows.filter((r) => ids.has(r.visitId));
+}
+
+const sumOf = (values: number[]) => values.reduce((sum, n) => sum + n, 0);
+const sumMs = (rows: SlideRow[]) => sumOf(rows.map((r) => r.ms));
