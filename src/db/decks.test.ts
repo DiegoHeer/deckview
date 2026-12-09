@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { markSeen } from "./analytics";
 import type { Db } from "./client";
 import {
   addVersion,
@@ -462,5 +463,60 @@ describe("orphaned decks", () => {
     expect(() => reassignDeck(db, "nope", "owner")).toThrow(
       withCode("not_found"),
     );
+  });
+});
+
+describe("listWorkspace newViews", () => {
+  const at = (minute: number) =>
+    new Date(Date.UTC(2026, 11, 1) + minute * 60_000);
+
+  function visitAt(deckId: string, minute: number, team = false) {
+    const linkId = createLink(db, deckId).id;
+    db.insert(linkVisit)
+      .values({ linkId, deckId, team, createdAt: at(minute) })
+      .run();
+  }
+
+  const mineNew = () => listWorkspace(db, "owner").mine[0].newViews;
+  const sharedNew = (userId: string) =>
+    listWorkspace(db, userId).sharedWithMe[0].newViews;
+
+  it("counts new customer views since the user last looked", () => {
+    const pitch = newDeck("owner");
+    visitAt(pitch.id, 0);
+    markSeen(db, "owner", pitch.id, at(1));
+    visitAt(pitch.id, 2);
+    expect(mineNew()).toBe(1);
+  });
+
+  it("counts all customer views when the user never looked", () => {
+    const pitch = newDeck("owner");
+    visitAt(pitch.id, 0);
+    visitAt(pitch.id, 1);
+    expect(mineNew()).toBe(2);
+  });
+
+  it("leaves team views out", () => {
+    const pitch = newDeck("owner");
+    visitAt(pitch.id, 0, true);
+    expect(mineNew()).toBe(0);
+  });
+
+  it("keeps the count per user", () => {
+    addUser("uploader");
+    const pitch = newDeck("owner");
+    share(pitch.id, "uploader", "upload");
+    visitAt(pitch.id, 0);
+    markSeen(db, "owner", pitch.id, at(1));
+    expect(mineNew()).toBe(0);
+    expect(sharedNew("uploader")).toBe(1);
+  });
+
+  it("gives view shares no count", () => {
+    addUser("viewer");
+    const pitch = newDeck("owner");
+    share(pitch.id, "viewer", "view");
+    visitAt(pitch.id, 0);
+    expect(sharedNew("viewer")).toBe(0);
   });
 });

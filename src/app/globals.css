@@ -28,6 +28,13 @@
   );
 }
 
+/* The phone remote is always dark: every light-dark() token takes its dark side. */
+/* .remote too: browsers without :has() still get dark tokens inside it. */
+:root:has(.remote),
+.remote {
+  color-scheme: dark;
+}
+
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
