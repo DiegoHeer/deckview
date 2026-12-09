@@ -193,6 +193,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
       draft={ui.draft}
       canAdd={ui.canPlace}
       onAdd={ui.startPlacing}
+      onDraftChange={ui.typeDraft}
       onCancelDraft={ui.cancel}
       onClose={ui.close}
       onSelect={ui.select}

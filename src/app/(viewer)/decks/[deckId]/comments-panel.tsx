@@ -33,6 +33,7 @@ export function CommentsPanel({
   paged,
   draft,
   canAdd,
+  onDraftChange,
   onAdd,
   onCancelDraft,
   onClose,
@@ -45,6 +46,7 @@ export function CommentsPanel({
   paged: boolean;
   draft: Draft | null;
   canAdd: boolean;
+  onDraftChange: (body: string) => void;
   onAdd: () => void;
   onCancelDraft: () => void;
   onClose: () => void;
@@ -127,7 +129,12 @@ export function CommentsPanel({
       )}
       {draft && (
         <div className="cdraft">
-          <CommentComposer onSubmit={post} onCancel={onCancelDraft} />
+          <CommentComposer
+            initial={draft.body}
+            onChange={onDraftChange}
+            onSubmit={post}
+            onCancel={onCancelDraft}
+          />
         </div>
       )}
       <div className="cbar">

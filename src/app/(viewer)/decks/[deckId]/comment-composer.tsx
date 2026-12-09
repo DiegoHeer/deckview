@@ -8,12 +8,14 @@ export function CommentComposer({
   placeholder = "Write a comment…",
   submitLabel = "Post",
   initial = "",
+  onChange,
   onSubmit,
   onCancel,
 }: {
   placeholder?: string;
   submitLabel?: string;
   initial?: string;
+  onChange?: (body: string) => void;
   onSubmit: (body: string) => Promise<boolean>;
   onCancel: () => void;
 }) {
@@ -51,7 +53,10 @@ export function CommentComposer({
         rows={3}
         placeholder={placeholder}
         aria-label={placeholder}
-        onChange={(e) => setBody(e.target.value)}
+        onChange={(e) => {
+          setBody(e.target.value);
+          onChange?.(e.target.value);
+        }}
         onKeyDown={onKeyDown}
       />
       <div className="ccomposer-acts">

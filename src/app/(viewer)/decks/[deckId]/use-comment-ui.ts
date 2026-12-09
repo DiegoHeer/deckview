@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ThreadView } from "@/db/comments";
-import { type Draft, draftAt, escapeStep } from "@/lib/comments/ui-rules";
+import {
+  type Draft,
+  draftAt,
+  escapeStep,
+  hasTypedText,
+} from "@/lib/comments/ui-rules";
 import { threadsOnSlide } from "@/lib/comments/view-state";
 import type { useComments } from "./use-comments";
 import type { SlideInfo } from "./viewer-footer";
@@ -40,8 +45,8 @@ export function useCommentUi({
   }, [setPlacing]);
 
   useEffect(() => {
-    if (!showing) cancel();
-  }, [showing, cancel]);
+    if (!showing) setPlacing(false);
+  }, [showing, setPlacing]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new slide drops the draft made on the old one
   useEffect(() => setDraft(null), [slideKey]);
   useOpenedThread(comments, openComment, paged && slide !== null, goToSlide);
@@ -67,9 +72,15 @@ export function useCommentUi({
 
   const startPlacing = useCallback(() => {
     if (!latest.current.canPlace) return;
+    if (hasTypedText(latest.current.draft)) return focusDraft();
     setDraft(null);
     setPlacing(true);
   }, [setPlacing]);
+
+  const typeDraft = useCallback(
+    (body: string) => setDraft((d) => d && { ...d, body }),
+    [],
+  );
 
   const place = (spot: Spot) => {
     if (!slide) return;
@@ -113,11 +124,16 @@ export function useCommentUi({
     cancel,
     close,
     place,
+    typeDraft,
     select,
     pick: setActive,
     escapeKey,
     toggleKey,
   };
+}
+
+function focusDraft() {
+  document.querySelector<HTMLTextAreaElement>(".cdraft textarea")?.focus();
 }
 
 // A ?comment= link opens the panel on its thread; paged decks also turn to its slide.

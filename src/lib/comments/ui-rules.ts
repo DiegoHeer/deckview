@@ -1,11 +1,25 @@
 type Slide = { key: string; index?: number };
 type Spot = { x: number; y: number };
 
-export type Draft = Spot & { slideKey: string; slideIndex: number | null };
+export type Draft = Spot & {
+  slideKey: string;
+  slideIndex: number | null;
+  body: string;
+};
 export type EscapeStep = "cancel" | "close" | "pass";
 
 export function draftAt(slide: Slide, spot: Spot): Draft {
-  return { ...spot, slideKey: slide.key, slideIndex: slide.index ?? null };
+  return {
+    ...spot,
+    slideKey: slide.key,
+    slideIndex: slide.index ?? null,
+    body: "",
+  };
+}
+
+// A draft with typed text is never replaced by a new place mode.
+export function hasTypedText(draft: Draft | null): boolean {
+  return draft !== null && draft.body.trim() !== "";
 }
 
 const CONTROLS = "button, textarea, input, [role=menu]";
