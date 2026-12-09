@@ -10,6 +10,7 @@ describe("isDeckMessage", () => {
       { type: "dv:key", key: "f" },
       { type: "dv:key", key: "Escape" },
       { type: "dv:key", key: "r" },
+      { type: "dv:key", key: "c" },
       { type: "dv:move" },
       { type: "dv:tap" },
     ]) {

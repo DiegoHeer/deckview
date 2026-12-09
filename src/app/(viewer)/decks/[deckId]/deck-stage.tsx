@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import { DECK_SANDBOX } from "@/lib/deck-serve/sandbox";
 
@@ -9,11 +9,13 @@ export function DeckStage({
   title,
   frameRef,
   slideKey,
+  overlay,
 }: {
   src: string;
   title: string;
   frameRef: RefObject<HTMLIFrameElement | null>;
   slideKey: string | null;
+  overlay?: ReactNode;
 }) {
   const [loaded, setLoaded] = useState(false);
   const [hydrated, setHydrated] = useState(false);
@@ -39,6 +41,7 @@ export function DeckStage({
           </div>
         </div>
       )}
+      {overlay}
     </div>
   );
 }

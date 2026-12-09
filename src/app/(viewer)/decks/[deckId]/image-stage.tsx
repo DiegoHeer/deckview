@@ -1,6 +1,12 @@
 "use client";
 
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { TouchAction } from "@/lib/pdf-nav";
 import { StageCover } from "./pdf-stage";
 import { useStageTouch } from "./use-stage-touch";
@@ -11,12 +17,14 @@ export function ImageStage({
   index,
   onLoad,
   onTouch,
+  overlay,
 }: {
   slides: string[];
   title: string;
   index: number;
   onLoad: (count: number) => void;
   onTouch: (action: TouchAction) => void;
+  overlay?: ReactNode;
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const touch = useStageTouch(stage, onTouch);
@@ -58,6 +66,7 @@ export function ImageStage({
         slideBroken={broken === index}
         loading={drawn === null}
       />
+      {overlay}
     </div>
   );
 }

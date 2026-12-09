@@ -110,6 +110,8 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
       else if (action === "fullscreen") fs.toggle();
       else if (action === "remote") {
         if (stage.src && remote.status === "off") remote.start();
+      } else if (action === "comments") {
+        // Task 4: toggle the comments panel.
       } else if (menuOpen) setMenuOpen(false);
       else fs.exit();
     },
@@ -247,6 +249,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
 const DECK_KEYS = {
   f: "fullscreen",
   r: "remote",
+  c: "comments",
   Escape: "escape",
 } as const satisfies Record<string, ViewerKeyAction>;
 

@@ -25,7 +25,7 @@ export type DeckMessage =
       // Speaker notes as plain text, from reveal.js.
       notes?: string;
     }
-  | { type: "dv:key"; key: "f" | "r" | "Escape" }
+  | { type: "dv:key"; key: "f" | "r" | "c" | "Escape" }
   | { type: "dv:move" }
   | { type: "dv:tap" };
 
@@ -50,7 +50,9 @@ export function isDeckMessage(data: unknown): data is DeckMessage {
         isNotes(m.notes)
       );
     case "dv:key":
-      return m.key === "f" || m.key === "r" || m.key === "Escape";
+      return (
+        m.key === "f" || m.key === "r" || m.key === "c" || m.key === "Escape"
+      );
     case "dv:move":
     case "dv:tap":
       return true;
