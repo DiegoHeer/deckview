@@ -11,3 +11,9 @@ const MESSAGES: Record<UserErrorCode, string> = {
 export function userErrorMessage(code: UserErrorCode): string {
   return MESSAGES[code];
 }
+
+export function inviteMessage(email: string, emailed: boolean): string {
+  return emailed
+    ? `Invite emailed to ${email}`
+    : `Invited ${email}. Send them the sign-in link.`;
+}

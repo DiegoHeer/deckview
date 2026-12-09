@@ -39,7 +39,7 @@ async function openShare(page: Page, title: string) {
   await page.goto("/");
   await card(page, title).getByRole("button", { name: "Share" }).click();
   const dialog = page.getByRole("dialog", { name: `Share “${title}”` });
-  await expect(dialog).toBeVisible();
+  await dialog.getByRole("tab", { name: "People" }).click();
   return dialog;
 }
 
