@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/icon";
 import type { NavDir, RemoteEvent, SlideState } from "@/lib/remote/hub";
+import { holdHintSeen, markHoldHintSeen } from "./hold-hint";
 import {
   canJump,
   formatElapsed,
@@ -26,7 +27,14 @@ export function PhoneRemote({
   const [slide, setSlide] = useState<SlideState | null>(null);
   const [link, setLink] = useState<Link>("connecting");
   const [ended, setEnded] = useState(false);
+  // Hidden until mounted, so the server render and the first client render match.
+  const [hintSeen, setHintSeen] = useState(true);
   useWakeLock(!ended);
+  useEffect(() => setHintSeen(holdHintSeen()), []);
+  const onJumped = useCallback(() => {
+    markHoldHintSeen();
+    setHintSeen(true);
+  }, []);
 
   useEffect(() => {
     if (ended) return;
@@ -107,9 +115,15 @@ export function PhoneRemote({
           {label?.progress != null && <Progress value={label.progress} />}
         </div>
       )}
+      {!hintSeen && (
+        <p className="flex flex-none items-center justify-center gap-1.5 px-4 pt-3 text-xs text-mu">
+          <Icon name="clock" size={14} />
+          Hold to jump to the start or end
+        </p>
+      )}
       <div className="grid h-[min(168px,28dvh)] min-h-14 flex-none grid-cols-[1fr_2fr] gap-2.5 px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom))] box-content">
-        <NavButton dir="prev" slide={slide} onNav={nav} />
-        <NavButton dir="next" slide={slide} onNav={nav} />
+        <NavButton dir="prev" slide={slide} onNav={nav} onJumped={onJumped} />
+        <NavButton dir="next" slide={slide} onNav={nav} onJumped={onJumped} />
       </div>
     </main>
   );
@@ -211,7 +225,7 @@ function NavButton({
   dir: "prev" | "next";
   slide: SlideState | null;
   onNav: (dir: NavDir) => void;
-  onJumped?: () => void;
+  onJumped: () => void;
 }) {
   const next = dir === "next";
   const hold = useHold({
@@ -219,7 +233,7 @@ function NavButton({
     onTap: () => onNav(dir),
     onJump: () => {
       onNav(next ? "end" : "start");
-      onJumped?.();
+      onJumped();
     },
   });
   const filling = hold.progress !== null;

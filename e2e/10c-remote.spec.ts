@@ -138,10 +138,17 @@ async function hold(name: "Back" | "Next") {
 }
 
 test("holding a phone button jumps to the start or end", async () => {
+  const hint = phone.getByText("Hold to jump to the start or end");
   await expect(count(phone)).toHaveText("2 / 3");
+  await expect(hint).toBeVisible();
   await hold("Back");
   await expect(screen.locator(".vcount")).toHaveText("1 / 3");
   await expect(count(phone)).toHaveText("1 / 3");
+  await expect(hint).toBeHidden();
+  await phone.reload();
+  await expect(phone.getByRole("button", { name: "Next" })).toBeVisible();
+  await expect(count(phone)).toHaveText("1 / 3");
+  await expect(hint).toBeHidden();
   await hold("Next");
   await expect(screen.locator(".vcount")).toHaveText("3 / 3");
   await phone.getByRole("button", { name: "Back" }).press("Enter");
