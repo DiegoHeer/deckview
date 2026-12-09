@@ -22,11 +22,13 @@ import type { ViewerData } from "./load";
 import { OldVersionBanner } from "./old-version-banner";
 import { PdfStage } from "./pdf-stage";
 import { useFullscreen } from "./use-fullscreen";
+import { useSlideTracking } from "./use-slide-tracking";
 import { useViewerKeys } from "./use-viewer-keys";
 import { VersionMenu } from "./version-menu";
 import { type SlideInfo, ViewerFooter } from "./viewer-footer";
 
-export function Viewer({ data }: { data: ViewerData }) {
+// track: the public link name; set only on /s/<name>, where visits count.
+export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const router = useRouter();
@@ -117,6 +119,7 @@ export function Viewer({ data }: { data: ViewerData }) {
       ? { key: String(page.index), ...page }
       : null
     : slide;
+  useSlideTracking(track, data.shown, shownSlide);
 
   return (
     <div ref={root} className={classes.filter(Boolean).join(" ")}>

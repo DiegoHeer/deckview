@@ -1,7 +1,7 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { generateLinkName } from "@/lib/link-name";
 import type { Db } from "./client";
-import { linkVisit, type PublicLink, publicLink } from "./schema";
+import { type PublicLink, publicLink } from "./schema";
 
 export type LinkOptions = {
   requireEmail: boolean;
@@ -97,15 +97,6 @@ export function setLinkPassword(
 
 export function revokeLink(db: Db, linkId: string, now = new Date()): void {
   updateLink(db, linkId, { revokedAt: now });
-}
-
-export function recordVisit(
-  db: Db,
-  linkId: string,
-  email: string | null,
-  userAgent: string | null,
-): void {
-  db.insert(linkVisit).values({ linkId, email, userAgent }).run();
 }
 
 function updateLink(

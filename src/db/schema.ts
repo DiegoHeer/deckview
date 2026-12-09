@@ -123,6 +123,8 @@ export const deckVersion = sqliteTable(
     }),
     // Mirrors the thumbnail file's mtime, so the deck list needs no disk reads.
     thumbStamp: integer(),
+    // Largest slide count a public viewer reported; null until the first visit.
+    slideCount: integer(),
   },
   (t) => [unique("deck_version_number_uq").on(t.deckId, t.number)],
 );
@@ -162,15 +164,73 @@ export const publicLink = sqliteTable("public_link", {
   passwordSetAt: timestamp(),
 });
 
-export const linkVisit = sqliteTable("link_visit", {
-  id: id(),
-  linkId: text()
-    .notNull()
-    .references(() => publicLink.id, { onDelete: "cascade" }),
-  email: text(),
-  userAgent: text(),
-  createdAt: createdAt(),
-});
+export const linkVisit = sqliteTable(
+  "link_visit",
+  {
+    id: id(),
+    linkId: text()
+      .notNull()
+      .references(() => publicLink.id, { onDelete: "cascade" }),
+    email: text(),
+    userAgent: text(),
+    createdAt: createdAt(),
+    deckId: text().references(() => deck.id, { onDelete: "cascade" }),
+    // The dv_vid browser cookie: tells unknown visitors apart.
+    visitorId: text(),
+    // Fixed at creation, so removing a user later does not rewrite history.
+    team: flag(),
+  },
+  (t) => [index("link_visit_deck_idx").on(t.deckId, t.createdAt)],
+);
+
+// Total time per slide, per visit and version.
+export const slideTime = sqliteTable(
+  "slide_time",
+  {
+    visitId: text()
+      .notNull()
+      .references(() => linkVisit.id, { onDelete: "cascade" }),
+    versionId: text()
+      .notNull()
+      .references(() => deckVersion.id, { onDelete: "cascade" }),
+    slideKey: text().notNull(),
+    slideIndex: integer(),
+    ms: integer().notNull().default(0),
+    updatedAt: updatedAt(),
+  },
+  (t) => [unique("slide_time_uq").on(t.visitId, t.versionId, t.slideKey)],
+);
+
+export const downloadEvent = sqliteTable(
+  "download_event",
+  {
+    id: id(),
+    visitId: text().references(() => linkVisit.id, { onDelete: "set null" }),
+    deckId: text()
+      .notNull()
+      .references(() => deck.id, { onDelete: "cascade" }),
+    versionId: text()
+      .notNull()
+      .references(() => deckVersion.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("download_event_deck_idx").on(t.deckId)],
+);
+
+// When a user last opened a deck's analytics page: drives the "new views" chip.
+export const analyticsSeen = sqliteTable(
+  "analytics_seen",
+  {
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    deckId: text()
+      .notNull()
+      .references(() => deck.id, { onDelete: "cascade" }),
+    seenAt: timestamp().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.deckId] })],
+);
 
 export const MAIL_KINDS = ["invite", "share", "link_opened"] as const;
 
@@ -204,3 +264,4 @@ export type User = typeof user.$inferSelect;
 export type Deck = typeof deck.$inferSelect;
 export type DeckVersion = typeof deckVersion.$inferSelect;
 export type PublicLink = typeof publicLink.$inferSelect;
+export type LinkVisit = typeof linkVisit.$inferSelect;

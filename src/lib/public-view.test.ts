@@ -96,7 +96,7 @@ describe("loadPublicView", () => {
       ownerName: "Olga",
       ask: { email: true, password: false },
     });
-    expect(load({ gate: signGate(row(), secret) }).kind).toBe("view");
+    expect(load({ gate: signGate(row(), secret, null) }).kind).toBe("view");
   });
 
   it("asks for only a password on a password-only link", () => {
@@ -105,7 +105,7 @@ describe("loadPublicView", () => {
       kind: "gate",
       ask: { email: false, password: true },
     });
-    const page = load({ gate: signGate(row(), secret) });
+    const page = load({ gate: signGate(row(), secret, null) });
     expect(page.kind === "view" && page.gated).toBe(true);
   });
 
@@ -117,7 +117,7 @@ describe("loadPublicView", () => {
 
   it("asks again after the password changes", () => {
     setLinkPassword(db, linkId, "scrypt$a$b");
-    const old = signGate(row(), secret);
+    const old = signGate(row(), secret, null);
     setLinkPassword(db, linkId, "scrypt$c$d");
     expect(load({ gate: old }).kind).toBe("gate");
   });
