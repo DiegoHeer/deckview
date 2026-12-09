@@ -6,6 +6,7 @@ import type { PublicLink } from "@/db/schema";
 import { findOpenVisit } from "@/db/visits";
 import { readGate } from "@/lib/link-gate";
 import { isVisitorId } from "@/lib/visit-cookies";
+import { REGATE_ERROR } from "./regate";
 import type { GuestActor } from "./rules";
 import {
   applyCommentChange,
@@ -32,7 +33,7 @@ export type GuestContext = Guest | { ok: false; reason: Refusal };
 export const GUEST_ERRORS: Record<Refusal, string> = {
   inactive: "This link is not active.",
   off: "Comments are off for this link.",
-  regate: "Enter your email again to comment.",
+  regate: REGATE_ERROR,
   no_cookie: "Comments need cookies.",
 };
 

@@ -7,6 +7,8 @@ import {
   loadGuestCommentsAction,
   regateAction,
 } from "@/app/s/[name]/comment-actions";
+import { useNotify } from "@/components/toast";
+import { isRegateRefusal } from "@/lib/comments/regate";
 import type {
   CommentChange,
   CommentsResult,
@@ -32,6 +34,7 @@ type Backend = {
 };
 
 export const LOAD_FAILED = "Could not load the comments.";
+const REGATE_FAILED = "Could not send you back to the email step. Try again.";
 
 function teamBackend(deckId: string): Backend {
   return {
@@ -69,23 +72,32 @@ function useBackend(access: CommentsAccess | null, deckId: string) {
   return useMemo(() => backendFor(access, deckId), [mode, link, deckId]);
 }
 
-// Only in regate mode: clears the gate cookie, then the page renders the gate again.
-function useRegate(access: CommentsAccess | null, refresh: () => void) {
-  const link = access?.mode === "regate" ? access.link : null;
+// Clears the gate cookie, then the page renders the gate again. Offered when
+// the page came in as regate or the server refused a guest call with it.
+function useRegate(access: CommentsAccess | null, refused: boolean) {
+  const router = useRouter();
+  const notify = useNotify();
+  const link = access && "link" in access ? access.link : null;
+  const needed = access?.mode === "regate" || (refused && link !== null);
   const run = useCallback(async () => {
     if (link === null) return;
-    await regateAction(link);
-    refresh();
-  }, [link, refresh]);
-  return link === null ? null : run;
+    try {
+      await regateAction(link);
+      router.refresh();
+    } catch {
+      notify(REGATE_FAILED, true);
+    }
+  }, [link, router, notify]);
+  return needed ? run : null;
 }
 
 export function useComments({ access, deckId, version, openComment }: Options) {
   const backend = useBackend(access, deckId);
-  const router = useRouter();
   const enabled = access !== null;
+  const serverText = access?.mode === "guest";
   const guestEmail = access?.mode === "guest" ? access.email : null;
-  const regate = useRegate(access, router.refresh);
+  const [refused, setRefused] = useState(false);
+  const regate = useRegate(access, refused);
   const [view, setView] = useState<CommentsView | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -98,6 +110,9 @@ export function useComments({ access, deckId, version, openComment }: Options) {
   const loadEpoch = useRef(0);
   const changeSeq = useRef(0);
   const shownVersion = useRef(version);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a fresh access, e.g. after a refresh, clears the refusal
+  useEffect(() => setRefused(false), [access]);
 
   useEffect(() => {
     if (shownVersion.current === version) return;
@@ -116,8 +131,9 @@ export function useComments({ access, deckId, version, openComment }: Options) {
       .load(version)
       .then((result) => {
         if (stale) return;
+        if (isRegateRefusal(result)) setRefused(true);
         if (result.ok) setView(result.view);
-        else setLoadError(result.error);
+        else setLoadError(serverText ? result.error : LOAD_FAILED);
       })
       .catch(() => {
         if (!stale) setLoadError(LOAD_FAILED);
@@ -126,7 +142,7 @@ export function useComments({ access, deckId, version, openComment }: Options) {
       stale = true;
       loadEpoch.current += 1;
     };
-  }, [backend, version, attempt]);
+  }, [backend, version, attempt, serverText]);
 
   const change = useCallback(
     async (c: CommentChange): Promise<ChangeOutcome> => {
@@ -136,6 +152,7 @@ export function useComments({ access, deckId, version, openComment }: Options) {
       setBusy(true);
       try {
         const result = await backend.change(version, c);
+        if (isRegateRefusal(result)) setRefused(true);
         if (result.ok && epoch === loadEpoch.current) {
           setView(result.view);
           setLoadError(null);
@@ -154,7 +171,7 @@ export function useComments({ access, deckId, version, openComment }: Options) {
 
   return {
     enabled,
-    canWrite: backend !== null,
+    canWrite: backend !== null && regate === null,
     guestEmail,
     regate,
     view,
