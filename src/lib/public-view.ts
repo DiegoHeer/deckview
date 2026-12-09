@@ -6,7 +6,7 @@ import {
 } from "@/app/(viewer)/decks/[deckId]/load";
 import type { Db } from "@/db/client";
 import { findThread } from "@/db/comments";
-import { getDeck, listVersions } from "@/db/decks";
+import { getDeck, listVersions, type ViewerVersion } from "@/db/decks";
 import { findLinkByName, isLinkActive } from "@/db/links";
 import type { PublicLink } from "@/db/schema";
 import { guestAccess } from "./comments/guest";
@@ -79,12 +79,29 @@ export function loadPublicView(
     }),
   );
   const openComment = thread ? (opts.comment ?? null) : null;
+  const versions = publicVersions(
+    data.versions,
+    data.shown,
+    link.allowOldVersions,
+  );
   return {
     kind: "view",
     linkId: link.id,
     gated,
-    data: { ...data, comments, openComment },
+    data: { ...data, versions, comments, openComment },
   };
+}
+
+// The client gets every field it is sent, menu or not: only the versions the
+// link opens, and never a team member's name or email.
+function publicVersions(
+  versions: ViewerVersion[],
+  shown: number,
+  allowOld: boolean,
+): ViewerVersion[] {
+  return versions
+    .filter((v) => allowOld || v.number === shown)
+    .map((v) => ({ ...v, uploaderName: null }));
 }
 
 // Only a thread this guest can see, on a version the link lets them open.

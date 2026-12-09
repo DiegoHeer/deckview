@@ -168,6 +168,27 @@ describe("loadPublicView", () => {
     expect(shown()).toBe(1);
   });
 
+  it("sends only the shown version when old versions are off", () => {
+    const page = load();
+    if (page.kind !== "view") throw new Error(page.kind);
+    expect(page.data.versions.map((v) => v.number)).toEqual([2]);
+  });
+
+  it("ignores a requested old version and still sends only the current one", () => {
+    const page = load({ requested: "1" });
+    if (page.kind !== "view") throw new Error(page.kind);
+    expect(page.data.versions.map((v) => v.number)).toEqual([2]);
+  });
+
+  it("sends every version, without uploader names, when old versions are on", () => {
+    setLinkOptions(db, linkId, { allowOldVersions: true });
+    const page = load({ requested: "1" });
+    if (page.kind !== "view") throw new Error(page.kind);
+    expect(page.data.shown).toBe(1);
+    expect(page.data.versions.map((v) => v.number)).toEqual([2, 1]);
+    expect(page.data.versions.map((v) => v.uploaderName)).toEqual([null, null]);
+  });
+
   it("has no comments unless the link asks for email and allows comments", () => {
     const comments = () => {
       const page = load({ gate: signGate(row(), secret, "jan@x.com") });
