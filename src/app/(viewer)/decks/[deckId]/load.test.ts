@@ -94,6 +94,7 @@ describe("loadViewer", () => {
       download: `/api/decks/${deckId}/versions/1/download`,
       versions: true,
       publicBy: null,
+      remote: "/api/remote/rooms",
     });
   });
 
