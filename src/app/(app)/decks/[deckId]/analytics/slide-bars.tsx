@@ -9,6 +9,8 @@ import {
 } from "@/lib/analytics-format";
 import { loadSlideTimes, type SlideTimesView } from "./actions";
 
+export type Picture = (version: number, index: number) => ReactNode;
+
 // Time per slide for one person or one visit, one version at a time.
 export function SlideBars({
   deckId,
@@ -17,7 +19,7 @@ export function SlideBars({
 }: {
   deckId: string;
   scope: { person?: string; visitId?: string };
-  picture?: (version: number, index: number) => ReactNode;
+  picture?: Picture;
 }) {
   const [view, setView] = useState<SlideTimesView | null>(null);
   const [version, setVersion] = useState<number | undefined>();
@@ -64,13 +66,7 @@ export function SlideBars({
   );
 }
 
-function Bars({
-  view,
-  picture,
-}: {
-  view: SlideTimesView;
-  picture?: (version: number, index: number) => ReactNode;
-}) {
+function Bars({ view, picture }: { view: SlideTimesView; picture?: Picture }) {
   if (view.slides.every((s) => s.key === "")) {
     const total = view.slides.reduce((sum, s) => sum + s.ms, 0);
     return (
@@ -90,9 +86,8 @@ function Bars({
           className="grid grid-cols-[90px_1fr_44px] items-center gap-2 text-xs"
         >
           <span className="truncate text-mu">
-            {s.index !== null && picture
-              ? picture(view.version, s.index)
-              : slideName(s)}
+            {(s.index !== null && picture?.(view.version, s.index)) ||
+              slideName(s)}
           </span>
           <span className="h-2.5 overflow-hidden rounded-full bg-sf2">
             <span

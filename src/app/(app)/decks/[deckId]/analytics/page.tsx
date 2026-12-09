@@ -2,18 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { deckStage } from "@/app/(viewer)/decks/[deckId]/load";
 import {
   deckSummary,
   getSeenAt,
   listPeople,
+  listVisits,
   markSeen,
   recentVisitTimes,
 } from "@/db/analytics";
 import { getDb } from "@/db/client";
-import { deckAccess, getDeck } from "@/db/decks";
+import { deckAccess, getDeck, listVersions } from "@/db/decks";
 import { canSeeAnalytics } from "@/lib/analytics-format";
+import { readAuthEnv } from "@/lib/env";
 import { requireUser } from "@/lib/session";
 import { AnalyticsView } from "./analytics-view";
+import type { PictureSource } from "./slide-picture";
 
 const CHART_DAYS = 14;
 
@@ -63,8 +67,26 @@ export default async function AnalyticsPage({
         summary={deckSummary(db, deck.id)}
         times={recentVisitTimes(db, deck.id, since)}
         people={listPeople(db, deck.id, seenAt)}
+        visits={listVisits(db, deck.id, seenAt)}
+        pictures={pictureSources(deck.id)}
         days={CHART_DAYS}
       />
     </main>
   );
+}
+
+// Signed picture sources per version number; a version with no PDF or
+// slide files (an old pptx, an HTML deck) gets none and shows numbers.
+function pictureSources(deckId: string): Record<number, PictureSource> {
+  const secret = readAuthEnv().secret;
+  const sources: Record<number, PictureSource> = {};
+  for (const version of listVersions(getDb(), deckId)) {
+    const stage = deckStage(version, secret);
+    if (stage.show === "images" && stage.slides?.length) {
+      sources[version.number] = { images: stage.slides };
+    } else if (stage.show === "pdf" && stage.src) {
+      sources[version.number] = { pdf: stage.src };
+    }
+  }
+  return sources;
 }
