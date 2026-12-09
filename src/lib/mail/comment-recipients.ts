@@ -51,6 +51,9 @@ function liveGuestUrl(db: Db, note: Comment, appUrl: string, now: number) {
     .where(eq(publicLink.id, note.linkId))
     .get();
   if (!link || !isLinkActive(link, now)) return null;
+  // The guest page shows a thread only on a link that verifies emails for comments.
+  if (!link.allowComments || !link.requireEmail || !link.verifyEmail)
+    return null;
   return `${appUrl}/s/${link.name}?comment=${threadIdOf(note)}`;
 }
 

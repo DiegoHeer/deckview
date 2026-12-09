@@ -8,7 +8,7 @@ import {
   type Spot,
 } from "@/db/comments";
 import { createDeck, deckAccess } from "@/db/decks";
-import { createLink, revokeLink } from "@/db/links";
+import { createLink, revokeLink, setLinkOptions } from "@/db/links";
 import { comment, user } from "@/db/schema";
 import { removeShare, setShare } from "@/db/shares";
 import { createTestDb } from "@/db/test-db";
@@ -66,6 +66,11 @@ beforeEach(() => {
   setShare(db, deckId, "sam", "view");
   setShare(db, deckId, "kim", "view");
   linkId = createLink(db, deckId, () => "brave-otter").id;
+  setLinkOptions(db, linkId, {
+    requireEmail: true,
+    verifyEmail: true,
+    allowComments: true,
+  });
 });
 
 describe("commentRecipients", () => {
@@ -179,6 +184,16 @@ describe("commentRecipients", () => {
     revokeLink(db, linkId);
     expect(recipientsOf(note.id)).toEqual([]);
   });
+
+  it.each([{ allowComments: false }, { verifyEmail: false }])(
+    "drops a guest whose link has %o",
+    (options) => {
+      const start = thread(guest("jan@x.com", true));
+      const note = reply(team("owner"), start.id);
+      setLinkOptions(db, linkId, options);
+      expect(recipientsOf(note.id)).toEqual([]);
+    },
+  );
 
   it("drops a guest whose link is gone", () => {
     const start = thread(guest("jan@x.com", true));
