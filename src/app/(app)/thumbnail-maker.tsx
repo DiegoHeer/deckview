@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { WorkspaceDeck } from "@/db/decks";
+import type { Show } from "@/lib/formats/registry";
+import { captureImageThumbnail } from "@/lib/thumbnail/capture-image";
 import { capturePdfThumbnail } from "@/lib/thumbnail/capture-pdf";
 import { captureSiteThumbnail } from "@/lib/thumbnail/capture-site";
 import {
@@ -72,14 +74,21 @@ async function makeThumbnail(
   }
 }
 
+const CAPTURE: Record<
+  Show,
+  (src: string, signal: AbortSignal) => Promise<Blob>
+> = {
+  site: captureSiteThumbnail,
+  pdf: capturePdfThumbnail,
+  images: captureImageThumbnail,
+};
+
 async function captureAndUpload(
   deckId: string,
   source: ThumbnailSource,
   signal: AbortSignal,
 ): Promise<boolean> {
-  const capture =
-    source.show === "pdf" ? capturePdfThumbnail : captureSiteThumbnail;
-  const blob = await capture(source.src, signal);
+  const blob = await CAPTURE[source.show](source.src, signal);
   const response = await fetch(thumbnailUrl(deckId, source.version), {
     method: "POST",
     body: blob,

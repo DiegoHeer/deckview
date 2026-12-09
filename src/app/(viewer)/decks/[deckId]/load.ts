@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
@@ -37,8 +37,9 @@ export type ViewerLinks = {
   publicBy: string | null;
 };
 
-// src is null for a pptx version from before slides were made.
-type Stage = { show: Show; src: string | null };
+// src is null for a pptx version from before slides were made. For photos,
+// src is the first of the slides, so the thumbnail is made from picture 1.
+export type Stage = { show: Show; src: string | null; slides?: string[] };
 
 export function loadViewer(
   db: Db,
@@ -98,9 +99,21 @@ export function deckStage(
   now?: number,
 ): Stage {
   const show = FORMATS[version.kind].show;
+  const base = `/d/${signDeckToken(version.id, secret, now)}/`;
+  if (show === "images") {
+    const slides = slideFiles(version.filePath).map(
+      (f) => `${base}slides/${f}`,
+    );
+    return { show, src: slides[0] ?? null, slides };
+  }
   if (show === "pdf" && !hasPdf(version.filePath)) return { show, src: null };
   const file = show === "site" ? "index.html" : "deck.pdf";
-  return { show, src: `/d/${signDeckToken(version.id, secret, now)}/${file}` };
+  return { show, src: `${base}${file}` };
+}
+
+function slideFiles(filePath: string): string[] {
+  const dir = join(dataDir(), dirname(filePath), "slides");
+  return existsSync(dir) ? readdirSync(dir).sort() : [];
 }
 
 function hasPdf(filePath: string): boolean {

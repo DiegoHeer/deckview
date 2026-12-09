@@ -16,11 +16,13 @@ import {
   canAddVersion,
   type DeckKind,
   kindFromName,
+  originalFileName,
 } from "@/lib/formats/registry";
 import { refusedTypeCode, UploadError, uploadErrorMessage } from "./errors";
 import { MAX_UPLOAD_BYTES } from "./limits";
 import { type ConvertPptx, convertPptx } from "./pptx";
 import { titleFromName } from "./title";
+import { zipKind } from "./zip";
 
 type UploadInput = {
   userId: string;
@@ -36,9 +38,10 @@ export async function storeUpload(
   options: UploadOptions = {},
 ): Promise<{ deck: Deck; version: DeckVersion }> {
   const { userId, file, deckId } = input;
-  const kind = kindFromName(file.name);
-  if (!kind) throw new UploadError(refusedTypeCode(file.name));
-  if (file.bytes.length > MAX_UPLOAD_BYTES) throw new UploadError("too_large");
+  const named = nameKind(file);
+  // Access first: a stranger gets "not found", never a remark about the zip.
+  if (deckId) reachableDeck(db, deckId, userId);
+  const kind = named === "zip" ? await zipKind(file.bytes) : named;
   if (deckId) checkTarget(db, deckId, userId, kind);
 
   const staging = join(stagingDir(), randomUUID());
@@ -66,6 +69,14 @@ export async function storeUpload(
   }
 }
 
+// A .zip is a website or a set of pictures; zipKind tells them apart.
+function nameKind(file: UploadInput["file"]): DeckKind {
+  const kind = kindFromName(file.name);
+  if (!kind) throw new UploadError(refusedTypeCode(file.name));
+  if (file.bytes.length > MAX_UPLOAD_BYTES) throw new UploadError("too_large");
+  return kind;
+}
+
 export function removeDeckFiles(deckId: string): void {
   try {
     rmSync(join(dataDir(), "decks", deckId), { recursive: true, force: true });
@@ -78,17 +89,22 @@ export function clearStaging(): void {
   rmSync(stagingDir(), { recursive: true, force: true });
 }
 
+function reachableDeck(db: Db, deckId: string, userId: string): Deck {
+  const access = deckAccess(db, deckId, userId);
+  const deck = getDeck(db, deckId);
+  if (!deck || (access !== "owner" && access !== "upload")) {
+    throw new UploadError("not_found");
+  }
+  return deck;
+}
+
 function checkTarget(
   db: Db,
   deckId: string,
   userId: string,
   kind: DeckKind,
 ): Deck {
-  const access = deckAccess(db, deckId, userId);
-  const deck = getDeck(db, deckId);
-  if (!deck || (access !== "owner" && access !== "upload")) {
-    throw new UploadError("not_found");
-  }
+  const deck = reachableDeck(db, deckId, userId);
   if (!canAddVersion(deck.kind, kind)) {
     throw new UploadError(
       "wrong_kind",
@@ -105,7 +121,7 @@ async function buildVersion(
   ctx: PrepareContext,
 ): Promise<void> {
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, `original.${kind}`), bytes);
+  writeFileSync(join(dir, originalFileName(kind)), bytes);
   await PREPARE[kind](dir, bytes, ctx);
 }
 
