@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMMENT_COLOURS, colourFor, personKey } from "./colours";
+import { COMMENT_COLOURS, colourFor, personKey, writerColour } from "./colours";
 
 const note = {
   id: "n1",
@@ -38,5 +38,16 @@ describe("personKey", () => {
   it("keys a former member's note by its thread", () => {
     expect(personKey(note)).toBe("n:n1");
     expect(personKey({ ...note, id: "r1", parentId: "n1" })).toBe("n:n1");
+  });
+});
+
+describe("writerColour", () => {
+  it("gives a writer the colour their posted notes get", () => {
+    const team = { ...note, authorUserId: "sam" };
+    const guest = { ...note, authorEmail: "Sam@X.com" };
+    expect(writerColour({ userId: "sam" })).toBe(colourFor(personKey(team)));
+    expect(writerColour({ email: "sam@x.com" })).toBe(
+      colourFor(personKey(guest)),
+    );
   });
 });

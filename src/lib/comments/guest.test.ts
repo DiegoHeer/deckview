@@ -13,6 +13,7 @@ import { comment, user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
 import { startVisit } from "@/db/visits";
 import { signGate } from "@/lib/link-gate";
+import { writerColour } from "./colours";
 import {
   changeGuestComment,
   type GuestCookies,
@@ -201,6 +202,7 @@ describe("guestAccess", () => {
       link: "kve-pitch",
       email: "jan@x.com",
       verified: false,
+      colour: writerColour({ email: "jan@x.com" }),
     });
     expect(guestAccess({ ...link(), verifyEmail: true }, g)).toMatchObject({
       verified: true,

@@ -65,11 +65,15 @@ export function colourStyle(thread: Pick<ThreadView, "colour">): CSSProperties {
   return { "--pc": thread.colour } as CSSProperties;
 }
 
+const writerStyle = (colour: string | null): CSSProperties =>
+  colour ? colourStyle({ colour }) : {};
+
 export function PinLayer({
   threads,
   active,
   placing,
   draft,
+  colour,
   onPick,
   onPlace,
 }: {
@@ -77,6 +81,8 @@ export function PinLayer({
   active: string | null;
   placing: boolean;
   draft: Mark | null;
+  // The writer's colour for the draft and the box being drawn; the accent when unknown.
+  colour: string | null;
   onPick: (id: string) => void;
   onPlace: (mark: Mark) => void;
 }) {
@@ -108,11 +114,11 @@ export function PinLayer({
           onPick={onPick}
         />
       ))}
-      {draft && <DraftMark mark={draft} />}
+      {draft && <DraftMark mark={draft} colour={colour} />}
       {gesture.preview && (
         <span
           className="carea preview"
-          style={areaStyle(gesture.preview)}
+          style={{ ...areaStyle(gesture.preview), ...writerStyle(colour) }}
           aria-hidden="true"
         />
       )}
@@ -216,18 +222,26 @@ function CommentMark({
   );
 }
 
-function DraftMark({ mark }: { mark: Mark }) {
+function DraftMark({ mark, colour }: { mark: Mark; colour: string | null }) {
   const pin = mark.y < LOW_EDGE ? "pin on draft low" : "pin on draft";
   const plus = <span>+</span>;
   if (!isArea(mark)) {
     return (
-      <span className={pin} style={pointStyle(mark)} aria-hidden="true">
+      <span
+        className={pin}
+        style={{ ...pointStyle(mark), ...writerStyle(colour) }}
+        aria-hidden="true"
+      >
         {plus}
       </span>
     );
   }
   return (
-    <span className="carea on draft" style={areaStyle(mark)} aria-hidden="true">
+    <span
+      className="carea on draft"
+      style={{ ...areaStyle(mark), ...writerStyle(colour) }}
+      aria-hidden="true"
+    >
       <span className={pin}>{plus}</span>
     </span>
   );

@@ -15,6 +15,7 @@ import {
 } from "@/db/links";
 import { user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
+import { writerColour } from "@/lib/comments/colours";
 import type { ConvertPptx } from "@/lib/upload/pptx";
 import { storeUpload } from "@/lib/upload/store";
 import { signGate } from "./link-gate";
@@ -182,6 +183,7 @@ describe("loadPublicView", () => {
       link: "kve-pitch",
       email: "jan@x.com",
       verified: false,
+      colour: writerColour({ email: "jan@x.com" }),
     });
   });
 

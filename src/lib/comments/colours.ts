@@ -33,3 +33,17 @@ function fnv1a(text: string): number {
 export function colourFor(key: string): string {
   return COMMENT_COLOURS[fnv1a(key) % COMMENT_COLOURS.length];
 }
+
+// The colour a writer's next note will get, for the draft they are drawing.
+export function writerColour(
+  writer: { userId: string } | { email: string },
+): string {
+  return colourFor(
+    personKey({
+      id: "",
+      parentId: null,
+      authorUserId: "userId" in writer ? writer.userId : null,
+      authorEmail: "email" in writer ? writer.email : null,
+    }),
+  );
+}

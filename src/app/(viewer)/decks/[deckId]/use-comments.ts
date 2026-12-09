@@ -96,6 +96,7 @@ export function useComments({ access, deckId, version, openComment }: Options) {
   const enabled = access !== null;
   const serverText = access?.mode === "guest";
   const guestEmail = access?.mode === "guest" ? access.email : null;
+  const colour = access && "colour" in access ? access.colour : null;
   const [refused, setRefused] = useState(false);
   const regate = useRegate(access, refused);
   const [view, setView] = useState<CommentsView | null>(null);
@@ -171,6 +172,7 @@ export function useComments({ access, deckId, version, openComment }: Options) {
     enabled,
     canWrite: backend !== null && regate === null,
     guestEmail,
+    colour,
     regate,
     view,
     loadError,
