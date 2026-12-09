@@ -11,10 +11,11 @@ import {
   setLinkOptionsAction,
 } from "@/app/(app)/link-actions";
 import { Icon } from "@/components/icon";
-import { copyText } from "@/components/share/copy-text";
+import { CopyLabel } from "@/components/share/copy-label";
 import { EmailOption } from "@/components/share/email-option";
 import { Switch } from "@/components/share/option-switch";
 import { PasswordOption } from "@/components/share/password-option";
+import { useCopy } from "@/components/share/use-copy";
 import { useNotify } from "@/components/toast";
 import type { ActionResult } from "@/lib/action-result";
 import { deckErrorMessage } from "@/lib/deck-messages";
@@ -208,14 +209,7 @@ function ExpiryDate({
 }
 
 function LinkAddress({ link }: { link: PublicLinkInfo }) {
-  const notify = useNotify();
-
-  const copy = () =>
-    copyText(
-      link.url,
-      { copied: "Link copied", prompt: "Copy this link:" },
-      notify,
-    );
+  const { copied, copy } = useCopy("Copy this link:");
 
   return (
     <div className="flex items-center gap-3">
@@ -241,10 +235,12 @@ function LinkAddress({ link }: { link: PublicLinkInfo }) {
             type="button"
             className="flex items-center gap-1.5 border-l border-bd bg-sf2 px-3 text-[13px] font-medium"
             data-tip="Copy the link to paste anywhere"
-            onClick={copy}
+            onClick={() => copy(link.url)}
           >
-            <Icon name="copy" size={14} />
-            Copy
+            <CopyLabel copied={copied}>
+              <Icon name="copy" size={14} />
+              Copy
+            </CopyLabel>
           </button>
         </div>
         <small className="text-[13px] text-mu">
