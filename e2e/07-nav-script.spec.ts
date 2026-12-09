@@ -279,7 +279,7 @@ test("dv:nav start and end drive reveal.js through slide()", async ({
   page,
 }) => {
   const reveal = `window.Reveal = { calls: [], next() {}, prev() {}, on() {},
-    slide(h) { this.calls.push("slide:" + h); },
+    slide(h, v) { this.calls.push("slide:" + h + ":" + v); },
     getHorizontalSlides() { return [1, 2, 3, 4]; } };`;
   const frame = await openDeck(page, "<p>deck</p>", reveal);
   await navigate(page, "end");
@@ -288,7 +288,7 @@ test("dv:nav start and end drive reveal.js through slide()", async ({
     .poll(() =>
       frame.evaluate(() => (window as unknown as TestWindow).Reveal.calls),
     )
-    .toEqual(["slide:3", "slide:0"]);
+    .toEqual(["slide:3:Infinity", "slide:0:0"]);
   expect(await deckLogOf(frame)).toEqual([]);
 });
 
@@ -299,6 +299,15 @@ test("dv:nav start falls back to Home when reveal.js has no slide()", async ({
   const frame = await openDeck(page, "<p>deck</p>", reveal);
   await navigate(page, "start");
   await expect.poll(() => deckLogOf(frame)).toEqual(["Home:36"]);
+});
+
+test("dv:nav end falls back to End when reveal.js has no getHorizontalSlides()", async ({
+  page,
+}) => {
+  const reveal = `window.Reveal = { next() {}, prev() {}, on() {}, slide() {} };`;
+  const frame = await openDeck(page, "<p>deck</p>", reveal);
+  await navigate(page, "end");
+  await expect.poll(() => deckLogOf(frame)).toEqual(["End:35"]);
 });
 
 test("dv:slide carries reveal.js notes as plain text", async ({ page }) => {

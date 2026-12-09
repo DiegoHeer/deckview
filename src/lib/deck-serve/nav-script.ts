@@ -26,8 +26,12 @@ export const NAV_SCRIPT = `(() => {
   const prev = () => (reveal() ? reveal().prev() : press("ArrowLeft"));
   const jump = (toEnd) => {
     const r = reveal();
-    if (!r || typeof r.slide !== "function") return press(toEnd ? "End" : "Home");
-    r.slide(toEnd ? r.getHorizontalSlides().length - 1 : 0);
+    const canSlide =
+      r && typeof r.slide === "function" && typeof r.getHorizontalSlides === "function";
+    if (!canSlide) return press(toEnd ? "End" : "Home");
+    // reveal.js clamps the vertical index, so Infinity lands on the last slide of the column.
+    if (toEnd) r.slide(r.getHorizontalSlides().length - 1, Infinity);
+    else r.slide(0, 0);
   };
   const MOVES = { next, prev, start: () => jump(false), end: () => jump(true) };
 
@@ -75,7 +79,7 @@ export const NAV_SCRIPT = `(() => {
   window.addEventListener("message", (event) => {
     if (event.source !== parent) return;
     const data = event.data;
-    if (data && data.type === "dv:nav" && Object.hasOwn(MOVES, data.dir)) {
+    if (data && data.type === "dv:nav" && Object.prototype.hasOwnProperty.call(MOVES, data.dir)) {
       MOVES[data.dir]();
       recheckSoon();
     }
