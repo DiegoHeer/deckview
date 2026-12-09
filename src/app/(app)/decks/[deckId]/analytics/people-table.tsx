@@ -26,11 +26,14 @@ export function PeopleTable({
         const isOpen = open === p.key;
         return (
           <Fragment key={p.key}>
-            <Row open={isOpen} team={p.team}>
+            <Row
+              open={isOpen}
+              team={p.team}
+              onToggle={() => setOpen(isOpen ? null : p.key)}
+            >
               <NameCell
                 label={p.label}
                 open={isOpen}
-                onToggle={() => setOpen(isOpen ? null : p.key)}
                 isNew={p.isNew}
                 team={p.team}
                 downloaded={p.downloaded}
@@ -42,15 +45,13 @@ export function PeopleTable({
                 <LocalTime date={p.lastSeen} />
               </Cell>
             </Row>
-            {isOpen && (
-              <DetailRow columns={HEADERS.length}>
-                <SlideBars
-                  deckId={deckId}
-                  scope={{ person: p.key }}
-                  picture={picture}
-                />
-              </DetailRow>
-            )}
+            <DetailRow open={isOpen} columns={HEADERS.length}>
+              <SlideBars
+                deckId={deckId}
+                scope={{ person: p.key }}
+                picture={picture}
+              />
+            </DetailRow>
           </Fragment>
         );
       })}

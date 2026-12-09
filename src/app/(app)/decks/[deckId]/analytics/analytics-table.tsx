@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Icon } from "@/components/icon";
 
 const CELL = "border-b border-bd p-2";
@@ -28,17 +28,23 @@ export function Table({
   );
 }
 
+// The whole row opens on a click; the name button inside gives keyboard access.
 export function Row({
   open,
   team,
+  onToggle,
   children,
 }: {
   open: boolean;
   team: boolean;
+  onToggle: () => void;
   children: ReactNode;
 }) {
   return (
-    <tr className={`${open ? "bg-sf2" : ""} ${team ? "text-mu" : ""}`}>
+    <tr
+      onClick={onToggle}
+      className={`cursor-pointer transition-colors hover:bg-sf2 ${open ? "bg-sf2" : ""} ${team ? "text-mu" : ""}`}
+    >
       {children}
     </tr>
   );
@@ -54,18 +60,16 @@ export function Cell({
   return <td className={`${CELL} ${mono ? "font-mono" : ""}`}>{children}</td>;
 }
 
-// The first cell: opens the row and carries the chips.
+// The first cell: carries the chips. Its button's click bubbles up to the row.
 export function NameCell({
   label,
   open,
-  onToggle,
   isNew,
   team,
   downloaded,
 }: {
   label: string;
   open: boolean;
-  onToggle: () => void;
   isNew: boolean;
   team: boolean;
   downloaded: boolean;
@@ -76,9 +80,13 @@ export function NameCell({
         type="button"
         className="flex items-center gap-1.5 text-left"
         aria-expanded={open}
-        onClick={onToggle}
       >
-        <span aria-hidden>{open ? "▾" : "▸"}</span>
+        <span
+          aria-hidden
+          className={`inline-block transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
+        >
+          ▸
+        </span>
         {label}
         {isNew && <span className="chip bg-ac text-white">new</span>}
         {team && <span className="chip bg-warns text-warn">team</span>}
@@ -93,17 +101,32 @@ export function NameCell({
   );
 }
 
+// Mounts its content on the first open, then keeps it so the row can slide shut.
 export function DetailRow({
+  open,
   columns,
   children,
 }: {
+  open: boolean;
   columns: number;
   children: ReactNode;
 }) {
+  const [opened, setOpened] = useState(open);
+  if (open && !opened) setOpened(true);
   return (
     <tr>
-      <td colSpan={columns} className="border-b border-bd p-3">
-        {children}
+      <td
+        colSpan={columns}
+        className={`p-0 ${open ? "border-b border-bd" : ""}`}
+      >
+        <div
+          inert={!open}
+          className={`grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+        >
+          <div className="overflow-hidden">
+            {opened && <div className="p-3">{children}</div>}
+          </div>
+        </div>
       </td>
     </tr>
   );

@@ -175,6 +175,21 @@ test("pdf bars show page pictures", async () => {
   await expect(picture).toHaveAttribute("src", /^data:image\/png/);
 });
 
+test("a click anywhere on a row opens and closes it", async () => {
+  await openTab("People");
+  const name = owner.getByRole("button", { name: /cfo@acme\.com/ });
+  const lastCell = owner
+    .getByRole("row")
+    .filter({ has: name })
+    .getByRole("cell")
+    .last();
+  await lastCell.click();
+  await expect(name).toHaveAttribute("aria-expanded", "true");
+  await expect(firstBar()).toContainText(/\d:\d\d/);
+  await lastCell.click();
+  await expect(name).toHaveAttribute("aria-expanded", "false");
+});
+
 test("the card shows new views until the owner opens analytics", async ({
   browser,
 }) => {
