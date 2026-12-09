@@ -108,6 +108,30 @@ describe("commentRecipients", () => {
     ]);
   });
 
+  it("mails a person once when they wrote several notes in the thread", () => {
+    const start = thread(team("sam"));
+    reply(team("sam"), start.id);
+    const note = reply(team("kim"), start.id);
+    const url = `${APP}/decks/${deckId}?comment=${start.id}`;
+    expect(recipientsOf(note.id)).toEqual([
+      { to: "sam@team.com", url },
+      { to: "owner@team.com", url },
+    ]);
+  });
+
+  it("mails a member and a verified guest with the same email once", () => {
+    const start = thread(guest("SAM@team.com", true));
+    reply(team("sam"), start.id);
+    const note = reply(team("kim"), start.id);
+    expect(recipientsOf(note.id)).toEqual([
+      { to: "sam@team.com", url: `${APP}/s/brave-otter?comment=${start.id}` },
+      {
+        to: "owner@team.com",
+        url: `${APP}/decks/${deckId}?comment=${start.id}`,
+      },
+    ]);
+  });
+
   it("names a member without a display name by their email", () => {
     expect(commentRecipients(db, thread(team("kim")).id, APP)?.who).toBe(
       "kim@team.com",

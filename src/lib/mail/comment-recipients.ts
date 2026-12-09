@@ -54,6 +54,7 @@ function liveGuestUrl(db: Db, note: Comment, appUrl: string, now: number) {
   return `${appUrl}/s/${link.name}?comment=${threadIdOf(note)}`;
 }
 
+// Null when the note is missing or deleted, or its writer is a former member.
 export function commentRecipients(
   db: Db,
   noteId: string,
