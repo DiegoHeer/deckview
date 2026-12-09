@@ -32,6 +32,7 @@ describe("spotFromGesture", () => {
   it("clamps an area that ends past the slide edge", () => {
     const spot = spotFromGesture(rect, at(800, 50), at(1200, 150));
     expect(spot.x + (spot.w ?? 0)).toBe(1);
+    expect(spot.w).toBe(0.2);
   });
 
   it("keeps at most 4 decimals", () => {
@@ -46,6 +47,32 @@ describe("spotFromGesture", () => {
     expect(spotFromGesture(moved, at(200, 70), at(203, 70))).toEqual({
       x: 0.1,
       y: 0.1,
+      w: null,
+      h: null,
+    });
+  });
+
+  it("turns a straight drag along one axis into a pin", () => {
+    expect(spotFromGesture(rect, at(100, 50), at(100, 300))).toEqual({
+      x: 0.1,
+      y: 0.1,
+      w: null,
+      h: null,
+    });
+  });
+
+  it("makes 5 px a pin and 6 px an area", () => {
+    expect(spotFromGesture(rect, at(100, 50), at(103, 54)).w).toBeNull();
+    expect(
+      spotFromGesture(rect, at(100, 50), at(104.5, 54.5)).w,
+    ).not.toBeNull();
+  });
+
+  it("gives a pin at 0, 0 for a box with no size", () => {
+    const flat = { left: 0, top: 0, width: 0, height: 0 };
+    expect(spotFromGesture(flat, at(10, 10), at(90, 90))).toEqual({
+      x: 0,
+      y: 0,
       w: null,
       h: null,
     });
