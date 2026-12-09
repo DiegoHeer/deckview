@@ -139,9 +139,8 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
       else if (action === "remote") {
         if (stage.src && remote.status === "off") remote.start();
       } else if (action === "comments") ui.toggleKey();
-      else if (ui.escapeKey()) return;
       else if (menuOpen) setMenuOpen(false);
-      else fs.exit();
+      else if (!ui.escapeKey()) fs.exit();
     },
     [
       nav,
