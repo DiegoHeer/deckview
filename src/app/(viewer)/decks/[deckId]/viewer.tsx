@@ -36,11 +36,14 @@ export function Viewer({ data }: { data: ViewerData }) {
   const [page, setPage] = useState({ index: 0, count: 0 });
   const { download, versions, publicBy } = data.links;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new version starts unknown
-  useEffect(() => {
+  // A new version starts unknown. Reset while rendering, not in an effect: a stage
+  // that knows its count at once (pictures) reports it in its own effect, which runs first.
+  const [shownVersion, setShownVersion] = useState(data.shown);
+  if (shownVersion !== data.shown) {
+    setShownVersion(data.shown);
     setSlide(null);
     setPage({ index: 0, count: 0 });
-  }, [data.shown]);
+  }
 
   // Deck links expire after 12 h; fetch fresh ones before that for an open tab.
   useEffect(() => {
