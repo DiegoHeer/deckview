@@ -37,7 +37,7 @@ export function GateForm({ name, title, prompt, ask }: Props) {
         const result = await (ask.verify ? sendCode() : enter());
         if (result.ok) return setError(null);
         setError(result.error);
-        setPassword("");
+        if (!ask.verify) setPassword("");
         // The owner may have changed the gates: show the fields asked now.
         router.refresh();
       } catch {
@@ -138,6 +138,7 @@ function CodeStep({
       if (result.ok) return router.refresh();
       setError(result.error);
       setCode("");
+      router.refresh();
     });
   };
 

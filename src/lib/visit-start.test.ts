@@ -113,6 +113,20 @@ describe("beginVisit", () => {
     ]);
   });
 
+  it("starts a new verified visit when verify is turned on for the same email", () => {
+    const first = begin({ gate: gated("jan@acme.com"), visitor: BROWSER });
+    if (!first.ok) return fail();
+    setLinkOptions(db, linkId, { requireEmail: true, verifyEmail: true });
+    const cookies = {
+      gate: signGate(link(), S, "jan@acme.com"),
+      visitor: BROWSER,
+      visit: first.visitId,
+    };
+    const again = begin(cookies);
+    expect(again).toMatchObject({ created: true });
+    expect(visits().map((v) => v.emailVerified)).toEqual([false, true]);
+  });
+
   it("starts a new visit when the visit cookie is from another link", () => {
     const other = createLink(db, deckId);
     const first = beginVisit(db, S, other.name, { visitor: BROWSER }, null);

@@ -39,9 +39,11 @@ export function beginVisit(
       : crypto.randomUUID();
   const base = { ok: true as const, visitorId, linkName: link.name };
   const email = gate?.email ?? null;
+  const emailVerified = link.verifyEmail && email !== null;
   const open = cookies.visit && findOpenVisit(db, cookies.visit, link.id, now);
-  // Someone else passed the gate in this browser: that is a new person.
-  if (open && open.email === email) {
+  // Someone else passed the gate in this browser, or the verify gate changed:
+  // that is a new visit.
+  if (open && open.email === email && open.emailVerified === emailVerified) {
     return { ...base, visitId: open.id, created: false, notify: null };
   }
 
@@ -51,7 +53,7 @@ export function beginVisit(
       linkId: link.id,
       deckId: link.deckId,
       email,
-      emailVerified: link.verifyEmail && email !== null,
+      emailVerified,
       visitorId,
       userAgent,
     },

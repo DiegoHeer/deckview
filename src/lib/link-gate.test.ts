@@ -128,4 +128,9 @@ describe("isGated", () => {
       true,
     );
   });
+
+  it("is on when only verifyEmail is on", () => {
+    const only = { ...link, requireEmail: false, verifyEmail: true };
+    expect(isGated(only)).toBe(true);
+  });
 });

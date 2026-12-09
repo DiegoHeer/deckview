@@ -9,7 +9,7 @@ export type GateLink = Pick<
 >;
 
 export function isGated(link: GateLink): boolean {
-  return link.requireEmail || link.passwordHash !== null;
+  return link.requireEmail || link.verifyEmail || link.passwordHash !== null;
 }
 
 // <linkId>[.<base64url email>].<base64url HMAC>: proof that this browser
