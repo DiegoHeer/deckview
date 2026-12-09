@@ -236,7 +236,7 @@ export function slideTimes(
     totals.set(row.key, slide);
   }
   if (reportsNoSlides(totals)) return [...totals.values()];
-  const bySlide = commentCounts(db, scope.deckId).bySlide;
+  const bySlide = commentCounts(db, scope.deckId, scope).bySlide;
   for (const [mapKey, found] of bySlide) {
     const [number, ...rest] = mapKey.split(":");
     if (Number(number) !== versionNumber) continue;
@@ -265,9 +265,11 @@ function blankSlide(key: string, index: number | null): SlideTime {
 
 // Live guest notes only (team notes have a user author). Slides count
 // threads, people and visits count every note. Resolved threads count.
+// `slideScope` narrows the slide counts to one person's or one visit's threads.
 export function commentCounts(
   db: Db,
   deckId: string,
+  slideScope: { person?: string; visitId?: string } = {},
 ): {
   byPerson: Map<string, number>;
   byVisit: Map<string, number>;
@@ -311,13 +313,23 @@ export function commentCounts(
     const person = personKey({ email: n.email, visitorId: null });
     byPerson.set(person, (byPerson.get(person) ?? 0) + 1);
     if (n.visitId) byVisit.set(n.visitId, (byVisit.get(n.visitId) ?? 0) + 1);
-    if (n.parentId !== null) continue;
+    if (n.parentId !== null || !inSlideScope(n, person, slideScope)) continue;
     const key = `${n.version}:${n.slideKey}`;
     const slide = bySlide.get(key);
     if (slide) slide.count += 1;
     else bySlide.set(key, { count: 1, threadId: n.id, index: n.slideIndex });
   }
   return { byPerson, byVisit, bySlide };
+}
+
+function inSlideScope(
+  note: { visitId: string | null },
+  person: string,
+  scope: { person?: string; visitId?: string },
+): boolean {
+  if (scope.visitId) return note.visitId === scope.visitId;
+  if (scope.person) return person === scope.person;
+  return true;
 }
 
 export function versionSlideCount(

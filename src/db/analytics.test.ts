@@ -448,7 +448,7 @@ describe("comment counts", () => {
       { key: "0", index: 0, ms: 1000, comments: 0, threadId: null },
       { key: "3", index: 3, ms: 0, comments: 1, threadId: id },
     ]);
-    expect(slideTimes(db, { deckId, visitId: "none" }, 1)).toHaveLength(1);
+    expect(slideTimes(db, { deckId, visitId: "none" }, 1)).toEqual([]);
   });
 
   it("matches a note email to a visit email in any case", () => {
@@ -482,6 +482,26 @@ describe("comment counts", () => {
     note({ slideKey: "2", visitId: v });
     expect(slideTimes(db, { deckId }, 1)).toEqual([
       { key: "", index: null, ms: 5000, comments: 0, threadId: null },
+    ]);
+  });
+
+  it("counts only the person's threads on a person-scoped slide list", () => {
+    const own = note({ email: "jan@acme.com", slideKey: "1" });
+    note({ email: "eva@acme.com", slideKey: "1" });
+    note({ email: "eva@acme.com", slideKey: "2" });
+    const rows = slideTimes(db, { deckId, person: "e:jan@acme.com" }, 1);
+    expect(rows).toEqual([
+      { key: "1", index: 1, ms: 0, comments: 1, threadId: own },
+    ]);
+  });
+
+  it("counts only the visit's threads on a visit-scoped slide list", () => {
+    const v = visit({ email: "jan@acme.com" });
+    const own = note({ visitId: v, slideKey: "1" });
+    note({ slideKey: "1" });
+    const rows = slideTimes(db, { deckId, visitId: v }, 1);
+    expect(rows).toEqual([
+      { key: "1", index: 1, ms: 0, comments: 1, threadId: own },
     ]);
   });
 });
