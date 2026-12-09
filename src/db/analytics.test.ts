@@ -518,4 +518,15 @@ describe("comment counts", () => {
       versionsInScope(db, { deckId, person: "e:nobody@acme.com" }),
     ).toEqual([]);
   });
+
+  it("points a slide at its first open thread, else its first thread", () => {
+    const resolved = note({ resolved: true, minute: 1 });
+    const open = note({ minute: 2 });
+    expect(commentCounts(db, deckId).bySlide.get("1:0")?.threadId).toBe(open);
+    note({ slideKey: "5", resolved: true, minute: 1 });
+    const only = note({ slideKey: "6", resolved: true, minute: 1 });
+    note({ slideKey: "6", resolved: true, minute: 2 });
+    expect(commentCounts(db, deckId).bySlide.get("1:6")?.threadId).toBe(only);
+    expect(resolved).not.toBe(open);
+  });
 });

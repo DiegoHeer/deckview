@@ -269,7 +269,7 @@ function blankSlide(key: string, index: number | null): SlideTime {
 
 // Live guest notes only (team notes have a user author). Slides count
 // threads, people and visits count every note. Resolved threads count.
-// `slideScope` narrows the slide counts to one person's or one visit's threads.
+// A slide's threadId is its first open thread, else its first. `slideScope` narrows the slide counts to one person's or one visit's threads.
 export function commentCounts(
   db: Db,
   deckId: string,
@@ -289,6 +289,7 @@ export function commentCounts(
       parentId: comment.parentId,
       email: comment.authorEmail,
       visitId: comment.visitId,
+      resolved: comment.resolvedAt,
       slideKey: comment.slideKey,
       slideIndex: comment.slideIndex,
       version: deckVersion.number,
@@ -313,6 +314,7 @@ export function commentCounts(
     string,
     { count: number; threadId: string; index: number | null }
   >();
+  const firstIsResolved = new Map<string, boolean>();
   for (const n of notes) {
     const person = personKey({ email: n.email, visitorId: null });
     byPerson.set(person, (byPerson.get(person) ?? 0) + 1);
@@ -320,8 +322,16 @@ export function commentCounts(
     if (n.parentId !== null || !inSlideScope(n, person, slideScope)) continue;
     const key = `${n.version}:${n.slideKey}`;
     const slide = bySlide.get(key);
-    if (slide) slide.count += 1;
-    else bySlide.set(key, { count: 1, threadId: n.id, index: n.slideIndex });
+    if (!slide) {
+      bySlide.set(key, { count: 1, threadId: n.id, index: n.slideIndex });
+      firstIsResolved.set(key, n.resolved !== null);
+      continue;
+    }
+    slide.count += 1;
+    if (firstIsResolved.get(key) && n.resolved === null) {
+      slide.threadId = n.id;
+      firstIsResolved.set(key, false);
+    }
   }
   return { byPerson, byVisit, bySlide };
 }
