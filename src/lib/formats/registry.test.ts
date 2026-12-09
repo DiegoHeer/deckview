@@ -4,6 +4,7 @@ import {
   canAddVersion,
   isOldPowerPoint,
   kindFromName,
+  originalFileName,
   sameGroup,
   typesText,
 } from "./registry";
@@ -22,6 +23,7 @@ describe("kindFromName", () => {
     expect(kindFromName("a.txt")).toBeNull();
     expect(kindFromName("html")).toBeNull();
     expect(kindFromName("a.html.exe")).toBeNull();
+    expect(kindFromName("a.png")).toBeNull();
   });
 });
 
@@ -50,13 +52,34 @@ describe("canAddVersion", () => {
     expect(canAddVersion("pdf", "pptx")).toBe(true);
     expect(canAddVersion("html", "pdf")).toBe(false);
   });
+
+  it("puts photos with the slides", () => {
+    expect(canAddVersion("pptx", "photos")).toBe(true);
+    expect(canAddVersion("photos", "pdf")).toBe(true);
+    expect(canAddVersion("html", "photos")).toBe(false);
+  });
 });
 
 describe("typesText", () => {
   it("names the types for copy", () => {
     expect(typesText()).toBe(".html, .zip, .pptx or .pdf");
     expect(typesText(sameGroup("zip"))).toBe(".html or .zip");
-    expect(typesText(sameGroup("pdf"))).toBe(".pptx or .pdf");
-    expect(ACCEPT).toBe(".html,.htm,.zip,.pptx,.pdf");
+    expect(typesText(sameGroup("pdf"))).toBe(".pptx, .pdf or .zip");
+    expect(typesText(sameGroup("photos"))).toBe(".pptx, .pdf or .zip");
+  });
+});
+
+describe("ACCEPT", () => {
+  it("names every ending once, pictures included", () => {
+    expect(ACCEPT).toBe(
+      ".html,.htm,.zip,.pptx,.pdf,.jpg,.jpeg,.png,.webp,.gif",
+    );
+  });
+});
+
+describe("originalFileName", () => {
+  it("uses the first ending of the kind", () => {
+    expect(originalFileName("photos")).toBe("original.zip");
+    expect(originalFileName("pdf")).toBe("original.pdf");
   });
 });
