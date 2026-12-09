@@ -94,8 +94,12 @@ export function useCommentUi({
     if (!latest.current.enabled || latest.current.fullscreen) return;
     const step = toggleStep(latest.current);
     if (step === "focus-draft") focusDraft();
-    else setOpen(step === "open");
-  }, [setOpen]);
+    else if (step === "open") setOpen(true);
+    else {
+      cancel();
+      close();
+    }
+  }, [setOpen, cancel, close]);
 
   const pins =
     showing && comments.view

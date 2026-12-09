@@ -136,8 +136,13 @@ test("an html deck takes a comment on its layer, and shows no pins with the pane
   await expect(pins()).toHaveCount(0);
 
   await openPanel();
+  await layer().click();
+  await expect(page.locator(".cdraft")).toBeVisible();
+  await page.locator(".cdraft textarea").blur();
   await page.locator("body").press("c");
   await expect(panel()).toBeHidden();
+  await openPanel();
+  await expect(page.locator(".cdraft")).toBeHidden();
 });
 
 test("a click drops a pin and a drag draws an area, both in one gesture", async () => {
