@@ -94,10 +94,16 @@ test("the owner sees a gated visitor in People", async ({ browser }) => {
   await visitor.close({ runBeforeUnload: true });
   await visitor.context().close();
 
+  // The page marks itself seen after it opens; "new" must stay until reload.
+  const marked = owner.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/analytics"),
+  );
   await owner.goto(`/decks/${deckId}/analytics`);
   await expect(
     owner.getByRole("heading", { name: `${TITLE} · Analytics` }),
   ).toBeVisible();
+  await marked;
+  await owner.waitForLoadState("networkidle");
   const stat = (label: string) =>
     owner.locator("dl > div").filter({ hasText: label });
   await expect(stat("visits")).toContainText("1");
