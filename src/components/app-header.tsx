@@ -13,7 +13,7 @@ export function AppHeader({
   logoutUrl?: string;
 }) {
   return (
-    <header className="flex items-center gap-3 border-b border-bd px-[max(16px,3vw)] py-2.5">
+    <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-bd bg-bg px-[max(16px,3vw)] py-2.5">
       <Link
         href="/"
         className="inline-flex flex-none items-center gap-2 text-[17px] font-semibold tracking-tight"

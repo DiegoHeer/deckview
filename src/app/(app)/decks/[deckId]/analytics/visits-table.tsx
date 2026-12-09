@@ -30,11 +30,14 @@ export function VisitsTable({
           const isOpen = open === v.id;
           return (
             <Fragment key={v.id}>
-              <Row open={isOpen} team={v.team}>
+              <Row
+                open={isOpen}
+                team={v.team}
+                onToggle={() => setOpen(isOpen ? null : v.id)}
+              >
                 <NameCell
                   label={v.label}
                   open={isOpen}
-                  onToggle={() => setOpen(isOpen ? null : v.id)}
                   isNew={v.isNew}
                   team={v.team}
                   downloaded={v.downloaded}
@@ -46,11 +49,9 @@ export function VisitsTable({
                 <Cell mono>{formatDuration(v.totalMs)}</Cell>
                 <Cell mono>{v.version === null ? "" : `v${v.version}`}</Cell>
               </Row>
-              {isOpen && (
-                <DetailRow columns={HEADERS.length}>
-                  <VisitDetail deckId={deckId} visit={v} picture={picture} />
-                </DetailRow>
-              )}
+              <DetailRow open={isOpen} columns={HEADERS.length}>
+                <VisitDetail deckId={deckId} visit={v} picture={picture} />
+              </DetailRow>
             </Fragment>
           );
         })}

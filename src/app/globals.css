@@ -541,7 +541,11 @@
     cursor: pointer;
   }
   .pin > span {
-    transform: rotate(45deg);
+    transform: rotate(var(--upright, 45deg));
+  }
+  .pin.low {
+    --upright: -135deg;
+    transform: translate(-50%, calc(-50% + 18.4px)) rotate(135deg);
   }
   .pin.guest {
     background: #b45309;

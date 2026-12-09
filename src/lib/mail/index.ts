@@ -36,7 +36,7 @@ export function queueLinkOpened(
       deckTitle: found.deckTitle,
       linkName: found.label || found.name,
       viewerEmail: input.viewerEmail,
-      deckUrl: `${appUrl()}/decks/${found.deckId}`,
+      analyticsUrl: `${appUrl()}/decks/${found.deckId}/analytics`,
       appUrl: appUrl(),
     });
     return enqueueEmail(
