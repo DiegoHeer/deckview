@@ -268,8 +268,10 @@ jobs:
 
   # Opens or updates the one release PR, or makes the tag and GitHub Release once it is merged.
   # Uses a PAT: a PR opened with GITHUB_TOKEN starts no CI, and verify is required to merge.
+  # Runs after publish-merge, so a release is only made once its commit has an image.
   release-please:
     if: github.event_name == 'push'
+    needs: publish-merge
     runs-on: ubuntu-latest
     # The PAT does the writing; GITHUB_TOKEN is not used.
     permissions:
@@ -279,15 +281,17 @@ jobs:
       version: ${{ steps.release.outputs.version }}
       major: ${{ steps.release.outputs.major }}
       minor: ${{ steps.release.outputs.minor }}
+      sha: ${{ steps.release.outputs.sha }}
     steps:
       - uses: googleapis/release-please-action@v5
         id: release
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
 
-  # A release re-tags the image publish-merge just pushed for this commit: no rebuild.
+  # A release re-tags the image already built for the release commit: no rebuild. That can be an
+  # older commit than this run's; if its image is missing, this fails instead of tagging another.
   publish-release:
-    needs: [publish-merge, release-please]
+    needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -308,8 +312,9 @@ jobs:
             -t "$image:$MAJOR.$MINOR" \
             -t "$image:$MAJOR" \
             -t "$image:latest" \
-            "$image:sha-$GITHUB_SHA"
+            "$image:sha-$RELEASE_SHA"
         env:
+          RELEASE_SHA: ${{ needs.release-please.outputs.sha }}
           VERSION: ${{ needs.release-please.outputs.version }}
           MAJOR: ${{ needs.release-please.outputs.major }}
           MINOR: ${{ needs.release-please.outputs.minor }}

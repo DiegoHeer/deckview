@@ -165,13 +165,14 @@ that passed `verify`, so it does not test again.
 - `publish` and `publish-merge`: each arch pushes its image by digest; `publish-merge` then tags
   both as one image: `ghcr.io/diegoheer/deckview:sha-<sha>` and `:edge`. It refuses to tag
   unless both digests are there.
-- `release-please`: opens or updates the one release PR, or makes the tag `vX.Y.Z` and the
-  GitHub Release when that PR is merged. It uses the PAT `RELEASE_PLEASE_TOKEN`: a PR opened
-  with `GITHUB_TOKEN` starts no CI, so `verify` would never pass on it. The PAT is
-  fine-grained, for this repo only: Contents, Pull requests and Issues read/write. When it
-  expires, this job fails on every push to `main`.
-- `publish-release`: only on a release. Tags that commit's image `:X.Y.Z`, `:X.Y`, `:X` and
-  `:latest`.
+- `release-please` (after `publish-merge`, so no release without an image): opens or updates
+  the one release PR, or makes the tag `vX.Y.Z` and the GitHub Release when that PR is
+  merged. It uses the PAT `RELEASE_PLEASE_TOKEN`: a PR opened with `GITHUB_TOKEN` starts no
+  CI, so `verify` would never pass on it. The PAT is fine-grained, for this repo only:
+  Contents, Pull requests and Issues read/write. When it expires, this job fails on every
+  push to `main`.
+- `publish-release`: only on a release. Tags the release commit's image `:X.Y.Z`, `:X.Y`,
+  `:X` and `:latest`.
 
 The commit types pick the version: `fix:`/`perf:` → patch, `feat:` → minor, `!` or
 `BREAKING CHANGE:` → major. `chore:`, `ci:`, `docs:` and `test:` alone make no release. Never
