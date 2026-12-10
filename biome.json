@@ -15,7 +15,8 @@
       "!build",
       "!test-results",
       "!playwright-report",
-      "!drizzle"
+      "!drizzle",
+      "!CHANGELOG.md"
     ]
   },
   "formatter": {
