@@ -1,7 +1,8 @@
 # Example DeckView setup. Copy this file, fill in the values, then run `docker compose up -d`.
-# Put the two secrets in a `.env` file next to this file:
-#   AUTH_SECRET=<output of `openssl rand -hex 32`>
-#   OIDC_CLIENT_SECRET=<the client secret from your OIDC provider>
+# Put the secrets in a `.env` file next to this file, in single quotes:
+#   AUTH_SECRET='<output of `openssl rand -hex 32`>'
+#   OIDC_CLIENT_SECRET='<the client secret from your OIDC provider>'
+#   SMTP_PASSWORD='<only when you turn on email>'
 # See the README for every setting.
 
 services:
@@ -23,7 +24,7 @@ services:
       # SMTP_HOST: smtp.example.com
       # SMTP_PORT: 587
       # SMTP_USER: deckview@example.com
-      # SMTP_PASSWORD: ${SMTP_PASSWORD}
+      # SMTP_PASSWORD: ${SMTP_PASSWORD:?set SMTP_PASSWORD in .env}
       # SMTP_FROM: DeckView <deckview@example.com>
     healthcheck:
       test:

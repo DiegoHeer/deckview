@@ -19,7 +19,7 @@ Docker Compose: copy [`docker-compose.yml`](docker-compose.yml) into a new folde
 `APP_URL`, `OIDC_ISSUER` and `OIDC_CLIENT_ID` in it. Then:
 
 ```bash
-printf 'AUTH_SECRET=%s\nOIDC_CLIENT_SECRET=%s\n' "$(openssl rand -hex 32)" 'your-client-secret' > .env
+printf "AUTH_SECRET='%s'\nOIDC_CLIENT_SECRET='%s'\n" "$(openssl rand -hex 32)" 'your-client-secret' > .env
 mkdir -p data && sudo chown 1000:1000 data
 docker compose up -d
 ```
