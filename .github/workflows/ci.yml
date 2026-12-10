@@ -265,3 +265,22 @@ jobs:
             -t "ghcr.io/diegoheer/deckview:sha-$GITHUB_SHA" \
             -t ghcr.io/diegoheer/deckview:latest \
             "${refs[@]}"
+
+  # Opens or updates the one release PR, or makes the tag and GitHub Release once it is merged.
+  # Uses a PAT: a PR opened with GITHUB_TOKEN starts no CI, and verify is required to merge.
+  release-please:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # The PAT does the writing; GITHUB_TOKEN is not used.
+    permissions:
+      contents: read
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      version: ${{ steps.release.outputs.version }}
+      major: ${{ steps.release.outputs.major }}
+      minor: ${{ steps.release.outputs.minor }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
