@@ -128,6 +128,9 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
     helper. Enqueue functions never throw.
 25. Photo decks are served only as `slides/NNNN.<ext>` from `/d/<token>/`; the ending comes
     from the bytes, never from the upload name.
+26. Each image arch builds natively (CI runs arm64 on `ubuntu-24.04-arm`). The standalone trace
+    keeps only the build machine's `better-sqlite3` prebuild, so never build the app stage with
+    `FROM --platform=$BUILDPLATFORM`: an arm64 image would ship the x64 `.node` file.
 
 ## Conventions
 
