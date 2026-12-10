@@ -26,6 +26,8 @@ docker run -p 3000:3000 -v ./data:/data \
   ghcr.io/diegoheer/deckview:latest
 ```
 
+The image runs on amd64 and arm64 (for example a Raspberry Pi 4 or 5 with a 64-bit OS).
+
 Keep `AUTH_SECRET` the same across restarts, or everyone is signed out. The host `./data`
 folder must be owned by uid 1000, the user the app runs as. It holds the SQLite database
 (`app.db`) and the uploaded decks.
