@@ -28,6 +28,13 @@ docker run -p 3000:3000 -v ./data:/data \
 
 The image runs on amd64 and arm64 (for example a Raspberry Pi 4 or 5 with a 64-bit OS).
 
+Image tags:
+
+- `:latest`: the newest release.
+- `:1`, `:1.0`, `:1.0.0`: pin a major, minor or exact release. `:1` gets new features but no
+  breaking changes; `:1.0` gets fixes only.
+- `:edge`: the newest build of `main`, which may not be released yet.
+
 Keep `AUTH_SECRET` the same across restarts, or everyone is signed out. The host `./data`
 folder must be owned by uid 1000, the user the app runs as. It holds the SQLite database
 (`app.db`) and the uploaded decks.

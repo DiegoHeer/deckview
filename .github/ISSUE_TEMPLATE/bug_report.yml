@@ -11,8 +11,8 @@ body:
     id: version
     attributes:
       label: DeckView version or image tag
-      description: With `:latest`, also give the date you pulled the image.
-      placeholder: ":latest, sha-1a2b3c4"
+      description: With `:latest` or `:edge`, also give the date you pulled the image.
+      placeholder: "1.0.0, :edge, sha-1a2b3c4"
     validations:
       required: true
   - type: dropdown

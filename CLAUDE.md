@@ -159,10 +159,27 @@ On a PR, these jobs run:
 Playwright installs Chromium without `--with-deps`: the apt step is slow and flaky. It installs
 the libraries only when Chromium fails to start.
 
-On a push to `main`, only `publish` and `publish-merge` run. `main` only takes up-to-date PRs
-that passed `verify`, so it does not test again. Each arch pushes its image by digest;
-`publish-merge` then tags both as one image: `ghcr.io/diegoheer/deckview:sha-<sha>` and
-`:latest`. It refuses to tag unless both digests are there.
+On a push to `main`, only the publish and release jobs run. `main` only takes up-to-date PRs
+that passed `verify`, so it does not test again.
+
+- `publish` and `publish-merge`: each arch pushes its image by digest; `publish-merge` then tags
+  both as one image: `ghcr.io/diegoheer/deckview:sha-<sha>` and `:edge`. It refuses to tag
+  unless both digests are there.
+- `release-please`: opens or updates the one release PR, or makes the tag `vX.Y.Z` and the
+  GitHub Release when that PR is merged. It uses the PAT `RELEASE_PLEASE_TOKEN`: a PR opened
+  with `GITHUB_TOKEN` starts no CI, so `verify` would never pass on it. The PAT is
+  fine-grained, for this repo only: Contents, Pull requests and Issues read/write. When it
+  expires, this job fails on every push to `main`.
+- `publish-release`: only on a release. Tags that commit's image `:X.Y.Z`, `:X.Y`, `:X` and
+  `:latest`.
+
+The commit types pick the version: `fix:`/`perf:` → patch, `feat:` → minor, `!` or
+`BREAKING CHANGE:` → major. `chore:`, `ci:`, `docs:` and `test:` alone make no release. Never
+edit `CHANGELOG.md` or `.release-please-manifest.json` by hand.
+
+release-please reads history by date and stops at the last release. A branch with commits
+older than that release, merged after it, drops out of the next changelog. After a release,
+update open PR branches with "Update with rebase", not a merge.
 
 ## Design docs
 
