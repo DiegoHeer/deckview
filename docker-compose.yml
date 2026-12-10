@@ -1,0 +1,37 @@
+# Example DeckView setup. Copy this file, fill in the values, then run `docker compose up -d`.
+# Put the two secrets in a `.env` file next to this file:
+#   AUTH_SECRET=<output of `openssl rand -hex 32`>
+#   OIDC_CLIENT_SECRET=<the client secret from your OIDC provider>
+# See the README for every setting.
+
+services:
+  deckview:
+    image: ghcr.io/diegoheer/deckview:1
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      # Must be owned by uid 1000: `sudo chown -R 1000:1000 ./data`
+      - ./data:/data
+    environment:
+      APP_URL: https://deck.example.com
+      AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in .env}
+      OIDC_ISSUER: https://auth.example.com
+      OIDC_CLIENT_ID: deckview
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?set OIDC_CLIENT_SECRET in .env}
+      # Optional email (invites, shares, comments). Leave out to send no email.
+      # SMTP_HOST: smtp.example.com
+      # SMTP_PORT: 587
+      # SMTP_USER: deckview@example.com
+      # SMTP_PASSWORD: ${SMTP_PASSWORD}
+      # SMTP_FROM: DeckView <deckview@example.com>
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
