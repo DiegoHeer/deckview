@@ -156,8 +156,9 @@ On a PR, these jobs run:
 Playwright installs Chromium without `--with-deps`: the apt step is slow and flaky. It installs
 the libraries only when Chromium fails to start.
 
-On a push to `main`, only `publish` runs. `main` only takes up-to-date PRs that passed `verify`,
-so it does not test again. It pushes `ghcr.io/diegoheer/deckview:sha-<sha>` and `:latest`.
+On a push to `main`, only `publish` and `publish-merge` run. `main` only takes up-to-date PRs that passed `verify`,
+so it does not test again. Each arch pushes its image by digest; `publish-merge` then tags both
+as one image: `ghcr.io/diegoheer/deckview:sha-<sha>` and `:latest`.
 
 ## Design docs
 
