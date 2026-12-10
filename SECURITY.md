@@ -12,8 +12,8 @@ Say what you found, how to reproduce it, and which version you run.
 
 ## Supported versions
 
-Only the latest release gets security fixes. Until the first release is out, that is the
-`ghcr.io/diegoheer/deckview:latest` image, built from `main`.
+Only the latest release gets security fixes: the `ghcr.io/diegoheer/deckview:latest` image.
+Fixes land first in `:edge`, the newest build of `main`.
 
 ## Scope
 
