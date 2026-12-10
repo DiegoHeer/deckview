@@ -141,12 +141,15 @@ On a PR, these jobs run:
 
 - `checks`: `pnpm lint`, `pnpm typecheck`, migrations match the schema (`pnpm db:generate`
   changes nothing), `pnpm test`
-- `image`: `docker build`, reading the GitHub Actions cache; hands the image to the next two
-  jobs as an artifact. Only `publish` writes the cache: the repo cache is capped at 10 GB
-- `smoke` (after `image`): with no env vars, `/api/health` answers and `/` answers 503; `/data`
-  is writable, `app.db` has the tables, a marker row survives `docker restart`
-- `e2e` (after `image`): the mock OIDC provider and a configured container (host network),
-  then `pnpm e2e`; uploads land in `/data/decks`; `docker stop` takes less than 5 s
+- `image`: `docker build` for amd64 and arm64, each on its own native runner
+  (`ubuntu-24.04-arm` for arm64), reading the GitHub Actions cache of its arch; hands each
+  image to the next jobs as an artifact (`image-<arch>`). Only `publish` writes the cache: the
+  repo cache is capped at 10 GB
+- `smoke` (after `image`, both arches): with no env vars, `/api/health` answers and `/`
+  answers 503; `office2pdf` runs; `/data` is writable, `app.db` has the tables, a marker row
+  survives `docker restart`
+- `e2e` (after `image`, amd64 only): the mock OIDC provider and a configured container (host
+  network), then `pnpm e2e`; uploads land in `/data/decks`; `docker stop` takes less than 5 s
 - `verify`: passes only when the three jobs above pass. It is the only required check on
   `main`; keep the name when you change the jobs
 
