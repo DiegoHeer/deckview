@@ -71,6 +71,10 @@ jobs:
           - { arch: arm64, runner: ubuntu-24.04-arm }
     runs-on: ${{ matrix.runner }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: e2e/fixtures/smoke.pptx
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v8
         with:
           name: image-${{ matrix.arch }}
@@ -80,8 +84,11 @@ jobs:
         run: |
           docker run -d -p 3000:3000 --name sut deckview:ci
           timeout 30 sh -c 'until curl -fsS localhost:3000/api/health; do sleep 1; done'
-      - name: office2pdf runs
-        run: docker exec sut office2pdf --version
+      - name: office2pdf converts a .pptx
+        run: |
+          docker cp e2e/fixtures/smoke.pptx sut:/tmp/smoke.pptx
+          docker exec sut office2pdf /tmp/smoke.pptx -o /tmp/smoke.pdf --font-path /usr/share/fonts/truetype/crosextra
+          [ "$(docker exec sut head -c 5 /tmp/smoke.pdf)" = "%PDF-" ]
       - name: Pages answer 503 until sign-in is configured
         run: '[ "$(curl -s -o /dev/null -w "%{http_code}" localhost:3000/)" = 503 ]'
       - name: /data is writable
@@ -186,6 +193,7 @@ jobs:
     if: github.event_name == 'push'
     strategy:
       fail-fast: false
+      # publish-merge expects one digest per arch: change its count when you change this list.
       matrix:
         include:
           - { arch: amd64, runner: ubuntu-latest }
@@ -210,6 +218,8 @@ jobs:
           outputs: type=image,name=ghcr.io/diegoheer/deckview,push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,scope=${{ matrix.arch }},mode=max
+      # A run that fails before publish-merge leaves its pushed digests untagged in GHCR: rare, and
+      # harmless, so nothing cleans them up.
       - name: Keep the digest
         run: |
           mkdir -p "$RUNNER_TEMP/digests"
@@ -248,6 +258,7 @@ jobs:
         run: |
           refs=()
           for digest in *; do refs+=("ghcr.io/diegoheer/deckview@sha256:$digest"); done
+          # One digest per arch in the publish matrix.
           [ "${#refs[@]}" -eq 2 ] || { echo "expected 2 digests, got ${#refs[@]}" >&2; exit 1; }
           docker buildx imagetools create \
             --annotation "index:org.opencontainers.image.source=https://github.com/DiegoHeer/deckview" \

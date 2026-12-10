@@ -149,8 +149,8 @@ On a PR, these jobs run:
   image to the next jobs as an artifact (`image-<arch>`). Only `publish` writes the cache: the
   repo cache is capped at 10 GB
 - `smoke` (after `image`, both arches): with no env vars, `/api/health` answers and `/`
-  answers 503; `office2pdf` runs; `/data` is writable, `app.db` has the tables, a marker row
-  survives `docker restart`
+  answers 503; `office2pdf` turns `e2e/fixtures/smoke.pptx` into a PDF; `/data` is writable,
+  `app.db` has the tables, a marker row survives `docker restart`
 - `e2e` (after `image`, amd64 only): the mock OIDC provider and a configured container (host
   network), then `pnpm e2e`; uploads land in `/data/decks`; `docker stop` takes less than 5 s
 - `verify`: passes only when the three jobs above pass. It is the only required check on
