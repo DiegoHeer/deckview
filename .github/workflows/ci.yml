@@ -34,6 +34,25 @@ jobs:
           test -z "$(git status --porcelain drizzle/)"
       - run: pnpm test
 
+  docs:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: docs/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: docs/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
   image:
     if: github.event_name == 'pull_request'
     strategy:
@@ -179,12 +198,12 @@ jobs:
   # The one required check on main: it fails unless every PR job passed.
   verify:
     if: always() && github.event_name == 'pull_request'
-    needs: [checks, smoke, e2e]
+    needs: [checks, docs, smoke, e2e]
     runs-on: ubuntu-latest
     steps:
-      - run: '[ "$RESULTS" = "success success success" ]'
+      - run: '[ "$RESULTS" = "success success success success" ]'
         env:
-          RESULTS: ${{ needs.checks.result }} ${{ needs.smoke.result }} ${{ needs.e2e.result }}
+          RESULTS: ${{ needs.checks.result }} ${{ needs.docs.result }} ${{ needs.smoke.result }} ${{ needs.e2e.result }}
 
   # main only takes up-to-date PRs that passed verify, so a push to main only builds and publishes.
   # Each arch pushes by digest; publish-merge tags both, so a cancelled run never moves :edge

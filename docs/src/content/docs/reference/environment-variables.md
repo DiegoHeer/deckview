@@ -1,0 +1,21 @@
+---
+title: Environment variables
+---
+
+| Var                                     | Required | Notes                                                                                    |
+| --------------------------------------- | -------- | ---------------------------------------------------------------------------------------- |
+| `APP_URL`                               | yes      | Public base URL, used for the OIDC redirect and short links                              |
+| `AUTH_SECRET`                           | yes      | At least 32 characters; signs sessions, cookies and deck tokens                          |
+| `OIDC_ISSUER`                           | yes      | Discovery at `/.well-known/openid-configuration`                                         |
+| `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | yes      |                                                                                          |
+| `OIDC_SCOPES`                           | no       | Default `openid email profile`                                                           |
+| `OIDC_LOGOUT_URL`                       | no       | Where to send the browser after logout (Authelia: `https://auth.<domain>/logout`)        |
+| `OIDC_PROVIDER_NAME`                    | no       | Sign-in button label, default "SSO"                                                      |
+| `DATA_DIR`                              | no       | Default `/data`                                                                          |
+| `PORT`                                  | no       | Default `3000`                                                                           |
+| `OFFICE2PDF_BIN`                        | no       | PowerPoint converter, default `office2pdf` (found on `PATH`)                             |
+| `OFFICE2PDF_FONTS`                      | no       | Font folder for the converter, default `/usr/share/fonts/truetype/crosextra`             |
+| `SMTP_HOST`                             | no       | SMTP server; email is on only when this is set (see [Email](../self-hosting/email.md))       |
+| `SMTP_PORT`                             | no       | Default `587` (STARTTLS); `465` means implicit TLS                                       |
+| `SMTP_USER` / `SMTP_PASSWORD`           | no       | SMTP login; a user needs a password                                                      |
+| `SMTP_FROM`                             | no       | Sender, e.g. `DeckView <deckview@example.com>`; required with `SMTP_HOST`                |
