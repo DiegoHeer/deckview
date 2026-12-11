@@ -30,7 +30,7 @@ tags and the first sign-in: see the full
 
 ## Docs
 
-The full guide is in `docs/`:
+Read the docs at **https://diegoheer.github.io/deckview/**. The source is in `docs/`:
 
 - [Quickstart](docs/src/content/docs/getting-started/quickstart.md): compose, Docker, image tags, first sign-in
 - [Connect an OIDC provider](docs/src/content/docs/sign-in/oidc.md): redirect URI, scopes, email claim
