@@ -1,15 +1,28 @@
 import type { Db } from "@/db/client";
-import { insertOutbox, type OutboxMessage } from "@/db/outbox";
+import { insertOutbox, type MailKind, type OutboxMessage } from "@/db/outbox";
 import { mailEnabled } from "./config";
+import { isMailAllowed, type MailGate, readMailSettings } from "./settings";
+
+// gate: the admin switch that decides this email; by default its own kind.
+export type QueuedEmail = OutboxMessage & { gate?: MailGate };
+
+// Guests need the code to open the link, so no switch may stop it.
+function defaultGate(kind: MailKind): MailGate {
+  return kind === "link_code" ? "always" : kind;
+}
 
 // Never throws: an email must never fail the action that caused it.
 export function enqueueEmail(
   db: Db,
-  message: OutboxMessage,
+  { gate, ...message }: QueuedEmail,
   now = new Date(),
 ): boolean {
   if (!mailEnabled()) return false;
   try {
+    const settings = readMailSettings(db);
+    if (!isMailAllowed(settings, gate ?? defaultGate(message.kind))) {
+      return false;
+    }
     insertOutbox(db, message, now);
     return true;
   } catch (e) {
