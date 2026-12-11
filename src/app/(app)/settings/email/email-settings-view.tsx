@@ -54,11 +54,15 @@ export function EmailSettingsView({
   const say = useNotify();
   const [settings, setSettings] = useState(saved);
   const smtpOff = smtpHost === null;
+  // One save at a time, so a failed save can safely flip its switch back.
+  const [saving, setSaving] = useState(false);
   const groupsOff = smtpOff || !settings.enabled;
 
   async function change(key: MailSettingKey, on: boolean) {
+    setSaving(true);
     setSettings((s) => ({ ...s, [key]: on }));
     const result = await setMailSwitchAction(key, on).catch(() => null);
+    setSaving(false);
     if (result?.ok) return say(result.message);
     setSettings((s) => ({ ...s, [key]: !on }));
     say(result?.error ?? "Could not save. Try again.", true);
@@ -77,7 +81,7 @@ export function EmailSettingsView({
               label="Send email"
               hint={smtpHost ? `via ${smtpHost}` : "SMTP is not set"}
               on={!smtpOff && settings.enabled}
-              disabled={smtpOff}
+              disabled={smtpOff || saving}
               onChange={(on) => change("enabled", on)}
             />
           </div>
@@ -101,7 +105,7 @@ export function EmailSettingsView({
                 label={row.label}
                 hint={row.hint}
                 on={settings[row.key]}
-                disabled={groupsOff}
+                disabled={groupsOff || saving}
                 onChange={(on) => change(row.key, on)}
               />
             ))}
