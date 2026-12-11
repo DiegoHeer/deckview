@@ -3,9 +3,16 @@ import { defineConfig } from "astro/config";
 import rehypeRelativeMarkdownLinks from "astro-rehype-relative-markdown-links";
 import starlightLinksValidator from "starlight-links-validator";
 
+// Served from GitHub Pages at https://diegoheer.github.io/deckview/.
+const base = "/deckview";
+
 // Pages link to each other as relative .md files, so the links also work on GitHub.
 export default defineConfig({
-  markdown: { rehypePlugins: [[rehypeRelativeMarkdownLinks, { collectionBase: false }]] },
+  site: "https://diegoheer.github.io",
+  base,
+  markdown: {
+    rehypePlugins: [[rehypeRelativeMarkdownLinks, { collectionBase: false, base }]],
+  },
   integrations: [
     starlight({
       title: "DeckView",

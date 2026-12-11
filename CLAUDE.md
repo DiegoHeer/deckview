@@ -46,7 +46,7 @@ drizzle/              generated SQL migrations; commit them, never edit them
 e2e/                  Playwright smoke tests, run against a running server
 docs/                 Starlight docs site, a standalone pnpm project; pages in
                       docs/src/content/docs/, sidebar groups in docs/astro.config.mjs
-.github/workflows/    ci.yml: verify + publish
+.github/workflows/    ci.yml: verify + publish; docs-pages.yml: deploy docs/ to GitHub Pages
 ```
 
 ## Commands
@@ -62,7 +62,7 @@ pnpm test       # vitest run
 pnpm e2e        # playwright test against BASE_URL (default http://localhost:3000)
 pnpm db:generate  # write a new migration in drizzle/ after a schema change
 pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does this at start)
-cd docs && pnpm dev    # docs site at http://localhost:4321
+cd docs && pnpm dev    # docs site at http://localhost:4321/deckview/
 cd docs && pnpm build  # build the docs; fails on a broken internal link
 ```
 
@@ -174,6 +174,11 @@ the libraries only when Chromium fails to start.
 
 On a push to `main`, only the publish and release jobs run. `main` only takes up-to-date PRs
 that passed `verify`, so it does not test again.
+
+`docs-pages.yml` is a separate workflow: on a push to `main` that changes `docs/` (or by hand),
+it builds `docs/` with full git history (for "Last updated") and deploys it to GitHub Pages,
+https://diegoheer.github.io/deckview/. The site's `base` is `/deckview`, set once in
+`docs/astro.config.mjs`.
 
 - `publish` and `publish-merge`: each arch pushes its image by digest; `publish-merge` then tags
   both as one image: `ghcr.io/diegoheer/deckview:sha-<sha>` and `:edge`. It refuses to tag
