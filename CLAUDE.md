@@ -46,7 +46,7 @@ drizzle/              generated SQL migrations; commit them, never edit them
 e2e/                  Playwright smoke tests, run against a running server
 docs/                 Starlight docs site, a standalone pnpm project; pages in
                       docs/src/content/docs/, sidebar groups in docs/astro.config.mjs
-.github/workflows/    ci.yml: verify + publish
+.github/workflows/    ci.yml: verify + publish; docs-pages.yml: deploy docs/ to GitHub Pages
 ```
 
 ## Commands
@@ -62,7 +62,7 @@ pnpm test       # vitest run
 pnpm e2e        # playwright test against BASE_URL (default http://localhost:3000)
 pnpm db:generate  # write a new migration in drizzle/ after a schema change
 pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does this at start)
-cd docs && pnpm dev    # docs site at http://localhost:4321
+cd docs && pnpm dev    # docs site at http://localhost:4321/deckview/
 cd docs && pnpm build  # build the docs; fails on a broken internal link
 ```
 
@@ -186,6 +186,11 @@ that passed `verify`, so it does not test again.
   push to `main`.
 - `publish-release`: only on a release. Tags the release commit's image `:X.Y.Z`, `:X.Y`,
   `:X` and `:latest`.
+
+`docs-pages.yml` is a separate workflow: on a push to `main` that changes `docs/` (or by hand),
+it builds `docs/` with full git history (for "Last updated") and deploys it to GitHub Pages,
+https://diegoheer.github.io/deckview/. A manual run on another branch only builds. The site's
+`base` is `/deckview`, set once in `docs/astro.config.mjs`.
 
 The commit types pick the version: `fix:`/`perf:` → patch, `feat:` → minor, `!` or
 `BREAKING CHANGE:` → major. `chore:`, `ci:`, `docs:` and `test:` alone make no release. Never
