@@ -330,6 +330,13 @@ export const emailOutbox = sqliteTable(
   ],
 );
 
+// App-wide settings an admin changes in the app. A missing row means the default.
+export const appSetting = sqliteTable("app_setting", {
+  key: text().primaryKey(),
+  value: text().notNull(),
+  updatedAt: updatedAt(),
+});
+
 export type User = typeof user.$inferSelect;
 export type Deck = typeof deck.$inferSelect;
 export type DeckVersion = typeof deckVersion.$inferSelect;
