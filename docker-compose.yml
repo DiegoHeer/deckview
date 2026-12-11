@@ -3,7 +3,7 @@
 #   AUTH_SECRET='<output of `openssl rand -hex 32`>'
 #   OIDC_CLIENT_SECRET='<the client secret from your OIDC provider>'
 #   SMTP_PASSWORD='<only when you turn on email>'
-# See the README for every setting.
+# Every setting: https://github.com/DiegoHeer/deckview/blob/main/docs/src/content/docs/reference/environment-variables.md
 
 services:
   deckview:
