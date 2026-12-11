@@ -136,7 +136,13 @@ export function emailShare(
       invited,
       appUrl: appUrl(),
     });
-    return enqueueEmail(db, { kind: "share", to: to.email, ...email });
+    // For someone not signed in yet this email is their invite.
+    return enqueueEmail(db, {
+      kind: "share",
+      gate: invited ? "invite" : "share",
+      to: to.email,
+      ...email,
+    });
   });
 }
 

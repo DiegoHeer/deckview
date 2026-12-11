@@ -4,6 +4,7 @@ import { createDeck } from "@/db/decks";
 import { emailOutbox, user } from "@/db/schema";
 import { listShares, setShare } from "@/db/shares";
 import { createTestDb } from "@/db/test-db";
+import { setMailSetting } from "./mail/settings";
 import { type ShareActor, shareChange, shareView } from "./share-change";
 
 let db: Db;
@@ -285,6 +286,38 @@ describe("shareChange emails", () => {
 
   it("keeps today's messages and sends nothing while SMTP is off", () => {
     vi.stubEnv("SMTP_HOST", "");
+    expect(shareWithBea()).toEqual({ ok: true, message: "Shared with Bea" });
+    expect(outbox()).toHaveLength(0);
+  });
+
+  const inviteNew = () =>
+    shareChange(db, admin, deckId, {
+      kind: "invite",
+      email: "new@example.com",
+      access: "view",
+    });
+
+  it("does not email an invited person when Invites is off", () => {
+    setMailSetting(db, "invite", false);
+    expect(inviteNew()).toEqual({
+      ok: true,
+      message: "Shared with new@example.com",
+    });
+    expect(outbox()).toHaveLength(0);
+  });
+
+  it("emails an invited person when only Shared decks is off", () => {
+    setMailSetting(db, "share", false);
+    expect(inviteNew()).toEqual({
+      ok: true,
+      message: "Shared with new@example.com and emailed",
+    });
+    expect(outbox()).toHaveLength(1);
+    expect(outbox()[0].kind).toBe("share");
+  });
+
+  it("does not email an active user when Shared decks is off", () => {
+    setMailSetting(db, "share", false);
     expect(shareWithBea()).toEqual({ ok: true, message: "Shared with Bea" });
     expect(outbox()).toHaveLength(0);
   });
