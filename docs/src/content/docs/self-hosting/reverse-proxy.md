@@ -90,4 +90,5 @@ DeckView reads the last address in `X-Forwarded-For`. That is the visitor only w
 proxy sits in front. With a CDN or a second proxy in front (for example Cloudflare, then
 Caddy), DeckView sees the CDN's address. Then many visitors share one address for the
 public-link guard: after more than 20 wrong link names in an hour from one address, every
-public link answers `429` ("Too many tries") to that address.
+public link answers `429` ("Too many tries") to that address. See
+[Limits](../reference/limits.md).
