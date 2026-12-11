@@ -93,10 +93,10 @@ test("search filters the cards by title", async ({ page }) => {
 test("search from another page goes to the workspace on Enter", async ({
   page,
 }) => {
-  await page.goto("/users");
+  await page.goto("/settings/users");
   const search = page.getByRole("searchbox", { name: "Search decks" });
   await search.fill("hiring");
-  await expect(page).toHaveURL(/\/users$/);
+  await expect(page).toHaveURL(/\/settings\/users$/);
   await search.press("Enter");
   await expect(page).toHaveURL(/\/\?q=hiring$/);
   await expect(cards(page)).toHaveCount(1);
@@ -109,7 +109,7 @@ test("cards show the time in the browser's time zone", async ({ page }) => {
 });
 
 test("a file dropped off the workspace is not opened", async ({ page }) => {
-  await page.goto("/users");
+  await page.goto("/settings/users");
   const dropFile = () =>
     page.evaluate(() => {
       const dataTransfer = new DataTransfer();
@@ -124,7 +124,7 @@ test("a file dropped off the workspace is not opened", async ({ page }) => {
     });
   // The listener is attached after hydration; poll instead of racing it.
   await expect.poll(dropFile).toBe(true);
-  await expect(page).toHaveURL(/\/users$/);
+  await expect(page).toHaveURL(/\/settings\/users$/);
 });
 
 test("Name sorts the cards A to Z", async ({ page }) => {

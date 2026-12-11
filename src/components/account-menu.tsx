@@ -51,13 +51,13 @@ export function AccountMenu({
           </div>
           {user.role === "admin" && (
             <Link
-              href="/users"
+              href="/settings"
               role="menuitem"
               className="menu-item"
               onClick={() => setOpen(false)}
             >
-              <Icon name="users" />
-              Users
+              <Icon name="settings" />
+              Settings
             </Link>
           )}
           <button

@@ -7,6 +7,12 @@ const nextConfig: NextConfig = {
   // With a proxy, Next keeps only the first 10 MB of a body unless raised.
   // Must stay above the 25 MB upload limit plus the multipart overhead.
   experimental: { proxyClientMaxBodySize: "26mb" },
+  // Old bookmarks: the Users page moved into Settings.
+  async redirects() {
+    return [
+      { source: "/users", destination: "/settings/users", permanent: false },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {
