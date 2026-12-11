@@ -32,6 +32,8 @@ describe("isPublicPath", () => {
   it.each([
     "/",
     "/users",
+    "/settings",
+    "/settings/users",
     "/onboarding/invite",
     "/s",
     "/sign-in-x",

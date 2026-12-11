@@ -82,13 +82,13 @@ test("tabs and menus work by keyboard", async () => {
   await page.getByRole("button", { name: "Account" }).focus();
   await page.keyboard.press("Enter");
   const menu = page.getByRole("menu");
-  const users = menu.getByRole("menuitem", { name: "Users" });
+  const settings = menu.getByRole("menuitem", { name: "Settings" });
   const signOut = menu.getByRole("menuitem", { name: "Sign out" });
-  await expect(users).toBeFocused();
+  await expect(settings).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(signOut).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(users).toBeFocused();
+  await expect(settings).toBeFocused();
   await page.keyboard.press("End");
   await expect(signOut).toBeFocused();
   await page.keyboard.press("Tab");
@@ -96,7 +96,7 @@ test("tabs and menus work by keyboard", async () => {
 });
 
 test("pages have one main heading and a main landmark", async ({ browser }) => {
-  await page.goto("/users");
+  await page.goto("/settings/users");
   await expect(
     page.getByRole("heading", { level: 1, name: "Users" }),
   ).toBeVisible();
@@ -123,7 +123,7 @@ test("an unknown page shows the not-found page", async () => {
 
 test("an empty workspace offers Upload deck", async ({ browser }) => {
   const email = "empty-polish@example.com";
-  await page.goto("/users");
+  await page.goto("/settings/users");
   await page.getByLabel("Email to invite").fill(email);
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText(
@@ -154,7 +154,7 @@ test.describe("on a 360 px phone", () => {
     );
 
   test("pages and the share dialog fit the width", async ({ page: phone }) => {
-    await signIn(phone, ADMIN, "/sign-in?next=%2Fusers");
+    await signIn(phone, ADMIN, "/sign-in?next=%2Fsettings%2Fusers");
     await phone.getByLabel("Email to invite").fill(LONG);
     await phone.getByRole("button", { name: "Invite", exact: true }).click();
     await expect(phone.getByRole("status")).toHaveText(

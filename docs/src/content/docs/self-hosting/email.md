@@ -9,7 +9,18 @@ process in the same container, started next to the server. A failed send is trie
 the app: it logs `Email is off …` at start and sends nothing. The SMTP vars are listed in
 [Environment variables](../reference/environment-variables.md).
 
-Invites (Users page and onboarding) send the new person a sign-in link. Sharing a deck emails
+## Choose which emails go out
+
+Admins open **Settings → Email** from the account menu. "Send email" turns all notification
+email on or off. Under it, each kind has its own switch: Invites, Shared decks, Comments and
+Link opened. The switches are for the whole team and start on. A share that also invites
+someone counts as an invite. Link codes (the sign-in code for guests on links with "verify
+email") always go out, even with "Send email" off. Emails already queued still go out after a
+switch is turned off. Without SMTP the page shows why the switches do nothing.
+
+## What each email does
+
+Invites (Settings → Users and onboarding) send the new person a sign-in link. Sharing a deck emails
 the person: a link to the deck, or a sign-in link when the share also invites them. Changing
 the access of an existing share sends nothing. "Copy sign-in link" stays, as a fallback when
 an email bounces.

@@ -19,7 +19,8 @@ import { requireAdmin } from "@/lib/session";
 import { removeDeckFiles } from "@/lib/upload/store";
 import { inviteMessage, userErrorMessage } from "@/lib/user-messages";
 
-const ORPHAN_PATHS = ["/users", "/"];
+const USERS_PATH = "/settings/users";
+const ORPHAN_PATHS = [USERS_PATH, "/"];
 
 async function asAdmin(
   change: (admin: SessionUser) => string,
@@ -27,7 +28,7 @@ async function asAdmin(
   const admin = await requireAdmin();
   try {
     const message = change(admin);
-    revalidatePath("/users");
+    revalidatePath(USERS_PATH);
     return { ok: true, message };
   } catch (e) {
     if (e instanceof UserError) {

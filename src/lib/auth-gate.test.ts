@@ -76,6 +76,7 @@ describe("safeNextPath", () => {
   it.each([
     ["/users", "/users"],
     ["/users?tab=invited", "/users?tab=invited"],
+    ["/settings/users", "/settings/users"],
     ["/decks/abc?comment=x y", "/decks/abc?comment=x y"],
   ])("keeps the same-site path %s", (input, expected) => {
     expect(safeNextPath(input)).toBe(expected);
