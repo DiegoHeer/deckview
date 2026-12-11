@@ -37,6 +37,7 @@ Read the docs at **https://diegoheer.github.io/deckview/**. The source is in `do
 - [Upload decks](docs/src/content/docs/use/upload.md): file types, limits, where versions are stored
 - [Viewer](docs/src/content/docs/use/viewer.md): keys, versions, sandbox, phone remote
 - [Send email (SMTP)](docs/src/content/docs/self-hosting/email.md): optional email and what it sends
+- [Reverse proxy](docs/src/content/docs/self-hosting/reverse-proxy.md): Caddy, Traefik and nginx examples
 - [Environment variables](docs/src/content/docs/reference/environment-variables.md): every setting
 - [Local development](docs/src/content/docs/contributing/local-development.md): run the app and the docs locally
 
