@@ -175,11 +175,6 @@ the libraries only when Chromium fails to start.
 On a push to `main`, only the publish and release jobs run. `main` only takes up-to-date PRs
 that passed `verify`, so it does not test again.
 
-`docs-pages.yml` is a separate workflow: on a push to `main` that changes `docs/` (or by hand),
-it builds `docs/` with full git history (for "Last updated") and deploys it to GitHub Pages,
-https://diegoheer.github.io/deckview/. The site's `base` is `/deckview`, set once in
-`docs/astro.config.mjs`.
-
 - `publish` and `publish-merge`: each arch pushes its image by digest; `publish-merge` then tags
   both as one image: `ghcr.io/diegoheer/deckview:sha-<sha>` and `:edge`. It refuses to tag
   unless both digests are there.
@@ -191,6 +186,11 @@ https://diegoheer.github.io/deckview/. The site's `base` is `/deckview`, set onc
   push to `main`.
 - `publish-release`: only on a release. Tags the release commit's image `:X.Y.Z`, `:X.Y`,
   `:X` and `:latest`.
+
+`docs-pages.yml` is a separate workflow: on a push to `main` that changes `docs/` (or by hand),
+it builds `docs/` with full git history (for "Last updated") and deploys it to GitHub Pages,
+https://diegoheer.github.io/deckview/. A manual run on another branch only builds. The site's
+`base` is `/deckview`, set once in `docs/astro.config.mjs`.
 
 The commit types pick the version: `fix:`/`perf:` → patch, `feat:` → minor, `!` or
 `BREAKING CHANGE:` → major. `chore:`, `ci:`, `docs:` and `test:` alone make no release. Never

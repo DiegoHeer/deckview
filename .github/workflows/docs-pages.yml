@@ -39,7 +39,9 @@ jobs:
         with:
           path: docs/dist
 
+  # The github-pages environment only accepts main; a manual run on another branch only builds.
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
