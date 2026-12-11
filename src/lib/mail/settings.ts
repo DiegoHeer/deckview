@@ -42,6 +42,16 @@ export function setMailSetting(db: Db, key: MailSettingKey, on: boolean): void {
   writeSetting(db, storedKey(key), String(on));
 }
 
+// Server Action input comes from the browser, so check it before it is stored.
+export function parseMailSwitch(
+  key: unknown,
+  on: unknown,
+): { key: MailSettingKey; on: boolean } | null {
+  const known = KEYS.find((k) => k === key);
+  if (!known || typeof on !== "boolean") return null;
+  return { key: known, on };
+}
+
 export function isMailAllowed(settings: MailSettings, gate: MailGate): boolean {
   if (gate === "always") return true;
   return settings.enabled && settings[gate];

@@ -6,6 +6,7 @@ import {
   isMailAllowed,
   MAIL_SWITCHES,
   type MailSettings,
+  parseMailSwitch,
   readMailSettings,
   setMailSetting,
 } from "./settings";
@@ -56,6 +57,24 @@ describe("readMailSettings", () => {
     });
     expect(readMailSettings(db)).toEqual(allOn);
     expect(error).toHaveBeenCalled();
+  });
+});
+
+describe("parseMailSwitch", () => {
+  it.each(["enabled", ...MAIL_SWITCHES])("accepts %s", (key) => {
+    expect(parseMailSwitch(key, true)).toEqual({ key, on: true });
+    expect(parseMailSwitch(key, false)).toEqual({ key, on: false });
+  });
+
+  it.each(["link_code", "mail.invite", "", 3, null, "toString"])(
+    "refuses the key %s",
+    (key) => {
+      expect(parseMailSwitch(key, true)).toBeNull();
+    },
+  );
+
+  it.each(["true", 1, null, undefined])("refuses the value %s", (on) => {
+    expect(parseMailSwitch("invite", on)).toBeNull();
   });
 });
 

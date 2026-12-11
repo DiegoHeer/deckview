@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const PAGES = [{ href: "/settings/users", label: "Users" }] as const;
+const PAGES = [
+  { href: "/settings/users", label: "Users" },
+  { href: "/settings/email", label: "Email" },
+] as const;
 
 export function SettingsNav() {
   const path = usePathname();
