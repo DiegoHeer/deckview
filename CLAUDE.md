@@ -3,8 +3,9 @@
 Self-hosted app to show and share HTML and PowerPoint decks from a short link. Built for a
 small team that signs in with SSO.
 
-[README.md](README.md) is the user-facing guide: quickstart and the full env-var table. This
-file holds only what isn't obvious from the code.
+[README.md](README.md) is the short intro and quickstart. The user guide, with the full
+env-var table, is the Starlight site in `docs/`. This file holds only what isn't obvious from
+the code.
 
 ## Stack
 
@@ -43,6 +44,8 @@ src/mailer/           mail worker + launcher (bundled by esbuild into dist/, cop
                       server.js in the image)
 drizzle/              generated SQL migrations; commit them, never edit them
 e2e/                  Playwright smoke tests, run against a running server
+docs/                 Starlight docs site, a standalone pnpm project; pages in
+                      docs/src/content/docs/, sidebar groups in docs/astro.config.mjs
 .github/workflows/    ci.yml: verify + publish
 ```
 
@@ -59,6 +62,8 @@ pnpm test       # vitest run
 pnpm e2e        # playwright test against BASE_URL (default http://localhost:3000)
 pnpm db:generate  # write a new migration in drizzle/ after a schema change
 pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does this at start)
+cd docs && pnpm dev    # docs site at http://localhost:4321
+cd docs && pnpm build  # build the docs; fails on a broken internal link
 ```
 
 ## Testing
@@ -66,7 +71,8 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
 - Unit tests sit next to the code as `*.test.ts` (Vitest, node environment).
 - Database tests use `createTestDb()`: an in-memory SQLite with the real migrations.
 - `e2e/` has no `webServer`: it only runs against a server that is already up, via `BASE_URL`.
-  That server needs the mock OIDC provider (README "Local development") and a fresh database.
+  That server needs the mock OIDC provider
+  (`docs/src/content/docs/contributing/local-development.md`) and a fresh database.
 - e2e files run in name order (`01-`, `02-`), one worker, no retries: they share one database
   and build on each other.
 - Tests define behaviour. When a test fails, fix the code, not the test.
@@ -131,6 +137,11 @@ pnpm db:migrate   # apply migrations to $DATA_DIR/app.db (the server also does t
 26. Each image arch builds natively (CI runs arm64 on `ubuntu-24.04-arm`). The standalone trace
     keeps only the build machine's `better-sqlite3` prebuild, so never build the app stage with
     `FROM --platform=$BUILDPLATFORM`: an arm64 image would ship the x64 `.node` file.
+27. `docs/` is standalone: it has its own `package.json`, lockfile and `pnpm-workspace.yaml`
+    (that file stops pnpm from using the root workspace). Never add `docs/` to the root
+    workspace. The root `tsconfig.json`, `.dockerignore` and `biome.json` skip it. Docs pages
+    link to each other as relative `.md` files (`../reference/environment-variables.md`), so
+    the links also work on GitHub; a rehype plugin turns them into site links.
 
 ## Conventions
 
@@ -144,6 +155,8 @@ On a PR, these jobs run:
 
 - `checks`: `pnpm lint`, `pnpm typecheck`, migrations match the schema (`pnpm db:generate`
   changes nothing), `pnpm test`
+- `docs`: installs and builds the docs site in `docs/`; the build fails on a broken internal
+  link
 - `image`: `docker build` for amd64 and arm64, each on its own native runner
   (`ubuntu-24.04-arm` for arm64), reading the GitHub Actions cache of its arch; hands each
   image to the next jobs as an artifact (`image-<arch>`). Only `publish` writes the cache: the
@@ -153,8 +166,8 @@ On a PR, these jobs run:
   `app.db` has the tables, a marker row survives `docker restart`
 - `e2e` (after `image`, amd64 only): the mock OIDC provider and a configured container (host
   network), then `pnpm e2e`; uploads land in `/data/decks`; `docker stop` takes less than 5 s
-- `verify`: passes only when the three jobs above pass. It is the only required check on
-  `main`; keep the name when you change the jobs
+- `verify`: passes only when `checks`, `docs`, `smoke` and `e2e` pass. It is the only
+  required check on `main`; keep the name when you change the jobs
 
 Playwright installs Chromium without `--with-deps`: the apt step is slow and flaky. It installs
 the libraries only when Chromium fails to start.
