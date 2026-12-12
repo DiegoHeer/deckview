@@ -74,7 +74,6 @@ describe("makeConvertPptx", () => {
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "deckview-pptx-"));
-    vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   afterEach(() => {

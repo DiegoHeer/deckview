@@ -18,11 +18,14 @@ import {
   kindFromName,
   originalFileName,
 } from "@/lib/formats/registry";
+import { logger } from "@/lib/log";
 import { refusedTypeCode, UploadError, uploadErrorMessage } from "./errors";
 import { MAX_UPLOAD_BYTES } from "./limits";
 import { type ConvertPptx, convertPptx } from "./pptx";
 import { titleFromName } from "./title";
 import { zipKind } from "./zip";
+
+const log = logger("upload");
 
 type UploadInput = {
   userId: string;
@@ -81,7 +84,7 @@ export function removeDeckFiles(deckId: string): void {
   try {
     rmSync(join(dataDir(), "decks", deckId), { recursive: true, force: true });
   } catch (error) {
-    console.error(`Could not remove the files of deck ${deckId}`, error);
+    log.error({ err: error, deckId }, "Could not remove the files of a deck");
   }
 }
 

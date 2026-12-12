@@ -1,8 +1,11 @@
 import { getDb } from "@/db/client";
+import { logger } from "@/lib/log";
 import { getSessionUser } from "@/lib/session";
 import { UploadError, type UploadErrorCode } from "./errors";
 import { MAX_UPLOAD_BYTES } from "./limits";
 import { storeUpload } from "./store";
+
+const log = logger("upload");
 
 // Room for the multipart boundaries and headers around the file.
 const FORM_OVERHEAD = 1_048_576;
@@ -36,7 +39,7 @@ export async function handleUpload(
     );
   } catch (error) {
     if (error instanceof UploadError) return errorResponse(error);
-    console.error("Upload failed", error);
+    log.error({ err: error }, "Upload failed");
     return errorResponse(new UploadError("server_error"));
   }
 }

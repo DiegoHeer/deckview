@@ -7,8 +7,11 @@ import {
   unzipSync,
   zipSync,
 } from "fflate";
+import { logger } from "@/lib/log";
 import { UploadError } from "./errors";
 import { ZIP_LIMITS } from "./limits";
+
+const log = logger("upload");
 
 const THEME = /^ppt\/theme\/theme\d+\.xml$/;
 const EXTRA_SCHEMES = /<a:extraClrSchemeLst>[\s\S]*?<\/a:extraClrSchemeLst>/g;
@@ -57,10 +60,12 @@ export function makeConvertPptx(options: {
           };
           execFile(bin, args, settings, (error, _stdout, stderr) => {
             if (!error && hasContent(outputPdf)) return done();
-            console.error(
-              "office2pdf failed:",
-              error?.message ?? "no pdf written",
-              String(stderr).slice(-500),
+            log.error(
+              {
+                err: error ?? new Error("no pdf written"),
+                stderr: String(stderr).slice(-500),
+              },
+              "office2pdf failed",
             );
             fail(
               new UploadError(
