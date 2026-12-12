@@ -3,6 +3,7 @@ import { type Db, getDb } from "@/db/client";
 import { hasRecentOutbox } from "@/db/outbox";
 import { deck, publicLink, user } from "@/db/schema";
 import { readAuthEnv } from "@/lib/env";
+import { logger } from "@/lib/log";
 import { commentRecipients } from "./comment-recipients";
 import { mailEnabled } from "./config";
 import { enqueueEmail } from "./queue";
@@ -12,6 +13,8 @@ import { linkCodeEmail } from "./templates/link-code";
 import { ALERT_GAP_MS, linkOpenedEmail } from "./templates/link-opened";
 import { shareEmail } from "./templates/share";
 
+const log = logger("mail");
+
 type LinkOpened = { linkId: string; viewerEmail: string | null };
 
 // For link analytics: call it when a device opens a public link for the first
@@ -20,7 +23,10 @@ export function notifyLinkOpened(input: LinkOpened): void {
   try {
     queueLinkOpened(getDb(), input);
   } catch (e) {
-    console.error("Could not queue the link-opened email:", e);
+    log.error(
+      { err: e, linkId: input.linkId },
+      "Could not queue the link-opened email",
+    );
   }
 }
 
@@ -61,7 +67,7 @@ export function notifyComment(noteId: string): void {
     if (!mailEnabled()) return;
     queueComment(getDb(), noteId);
   } catch (e) {
-    console.error("Could not queue the comment email:", e);
+    log.error({ err: e, noteId }, "Could not queue the comment email");
   }
 }
 
@@ -179,7 +185,7 @@ function neverThrow(label: string, queue: () => boolean): boolean {
   try {
     return queue();
   } catch (e) {
-    console.error(`Could not queue the ${label} email:`, e);
+    log.error({ err: e, kind: label }, "Could not queue an email");
     return false;
   }
 }

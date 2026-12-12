@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "@/db/client";
 import { writeSetting } from "@/db/settings";
 import { createTestDb } from "@/db/test-db";
+import { logger } from "@/lib/log";
 import {
   isMailAllowed,
   MAIL_SWITCHES,
@@ -51,7 +52,7 @@ describe("readMailSettings", () => {
   });
 
   it("reads all on when the read fails", () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = vi.spyOn(logger("mail"), "error");
     vi.spyOn(db, "select").mockImplementation(() => {
       throw new Error("no table");
     });

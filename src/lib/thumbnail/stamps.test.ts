@@ -11,6 +11,7 @@ import {
 } from "@/db/decks";
 import { deckVersion, user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
+import { logger } from "@/lib/log";
 import { findThumbnail, saveThumbnail } from "./files";
 import { fillThumbStamps } from "./stamps";
 
@@ -107,7 +108,7 @@ describe("fillThumbStamps", () => {
   });
 
   it("skips a folder that cannot be read, others still stamped", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(logger("thumbnail"), "warn");
     const broken = newDeck("Broken");
     const fine = newDeck("Fine");
     savePicture(broken.filePath);

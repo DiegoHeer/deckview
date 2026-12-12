@@ -1,5 +1,8 @@
 import type { Db } from "@/db/client";
 import { readSettings, writeSetting } from "@/db/settings";
+import { logger } from "@/lib/log";
+
+const log = logger("mail");
 
 export const MAIL_SWITCHES = [
   "invite",
@@ -33,7 +36,7 @@ export function readMailSettings(db: Db): MailSettings {
     }
     return settings;
   } catch (e) {
-    console.error("Could not read the email settings:", e);
+    log.error({ err: e }, "Could not read the email settings");
     return allOn();
   }
 }

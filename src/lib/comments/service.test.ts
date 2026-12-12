@@ -4,6 +4,7 @@ import { addVersion, createDeck, deckAccess } from "@/db/decks";
 import { createLink } from "@/db/links";
 import { user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
+import { logger } from "@/lib/log";
 import { notifyComment } from "@/lib/mail";
 import type { CommentActor, GuestActor } from "./rules";
 import {
@@ -255,7 +256,7 @@ describe("applyCommentChange", () => {
   it("catches a database error", () => {
     const actor = me();
     db.$client.close();
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(logger("comments"), "error");
     const result = applyCommentChange(db, actor, deckId, 1, {
       kind: "thread",
       version: 1,

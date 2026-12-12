@@ -7,7 +7,10 @@ import { sendVersion } from "@/lib/deck-download";
 import { readAuthEnv } from "@/lib/env";
 import { GATE_COOKIE, gatePassed, isGated } from "@/lib/link-gate";
 import { clientIp, recordLinkMiss } from "@/lib/link-limit";
+import { logger } from "@/lib/log";
 import { VISIT_COOKIE } from "@/lib/visit-cookies";
+
+const log = logger("share");
 
 export const runtime = "nodejs";
 
@@ -55,7 +58,7 @@ function countDownload(
       versionNumber,
     });
   } catch (e) {
-    console.error("Could not count the download:", e);
+    log.error({ err: e, deckId }, "Could not count the download");
   }
 }
 

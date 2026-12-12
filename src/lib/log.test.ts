@@ -1,6 +1,6 @@
 import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
-import { createLogger, type LogOptions, readLogOptions } from "./log";
+import { createLogger, type LogOptions, logger, readLogOptions } from "./log";
 
 function capture(options: LogOptions) {
   const lines: string[] = [];
@@ -155,5 +155,12 @@ describe("createLogger", () => {
     log.error("Oops");
     // biome-ignore lint/suspicious/noControlCharactersInRegex: matching the escape code is the point
     expect(lines.join("")).not.toMatch(/\x1b\[/);
+  });
+});
+
+describe("logger", () => {
+  it("gives the same logger for the same module", () => {
+    expect(logger("mail")).toBe(logger("mail"));
+    expect(logger("mail")).not.toBe(logger("upload"));
   });
 });

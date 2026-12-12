@@ -50,7 +50,6 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "launcher-"));
   log = join(dir, "children.log");
   vi.stubEnv("LAUNCH_LOG", log);
-  vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 afterEach(() => {

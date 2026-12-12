@@ -55,7 +55,6 @@ beforeEach(() => {
   render.calls = 0;
   render.failOn = 0;
   db = createTestDb();
-  vi.spyOn(console, "error").mockImplementation(() => {});
   vi.stubEnv("SMTP_HOST", "mail.example.com");
   vi.stubEnv("SMTP_FROM", "dv@example.com");
   vi.stubEnv("APP_URL", "http://localhost:3917");
