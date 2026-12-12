@@ -3,6 +3,7 @@ import type { Db } from "@/db/client";
 import type { OutboxMessage } from "@/db/outbox";
 import { emailOutbox } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
+import { logger } from "@/lib/log";
 import { enqueueEmail } from "./queue";
 import { MAIL_SWITCHES, setMailSetting } from "./settings";
 
@@ -18,7 +19,7 @@ let db: Db;
 
 beforeEach(() => {
   db = createTestDb();
-  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(logger("mail"), "error");
 });
 
 afterEach(() => {
@@ -57,7 +58,7 @@ describe("enqueueEmail", () => {
     smtpOn();
     db.$client.close();
     expect(enqueueEmail(db, message)).toBe(false);
-    expect(console.error).toHaveBeenCalled();
+    expect(logger("mail").error).toHaveBeenCalled();
   });
 });
 

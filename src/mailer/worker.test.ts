@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { type Db, openDb } from "@/db/client";
 import { dueOutbox, insertOutbox, type OutboxMessage } from "@/db/outbox";
 import { emailOutbox } from "@/db/schema";
@@ -40,7 +40,6 @@ function rowFor(to: string) {
 
 beforeEach(() => {
   db = createTestDb();
-  vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 describe("deliverDue", () => {

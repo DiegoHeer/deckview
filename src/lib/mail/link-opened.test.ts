@@ -5,6 +5,7 @@ import { createDeck, deleteDeck } from "@/db/decks";
 import { createLink } from "@/db/links";
 import { deck, emailOutbox, publicLink, user } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
+import { logger } from "@/lib/log";
 import { queueLinkOpened } from "./index";
 
 const MIN = 60_000;
@@ -21,7 +22,7 @@ function rows() {
 
 beforeEach(() => {
   db = createTestDb();
-  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(logger("mail"), "error");
   vi.stubEnv("SMTP_HOST", "mail.example.com");
   vi.stubEnv("SMTP_FROM", "dv@example.com");
   vi.stubEnv("APP_URL", "http://localhost:3917");
@@ -120,12 +121,12 @@ describe("queueLinkOpened", () => {
   it("returns false without throwing when APP_URL is unset", () => {
     vi.stubEnv("APP_URL", "");
     expect(queueLinkOpened(db, { linkId, viewerEmail: null }, now)).toBe(false);
-    expect(console.error).toHaveBeenCalled();
+    expect(logger("mail").error).toHaveBeenCalled();
   });
 
   it("returns false without throwing when the database fails", () => {
     db.$client.close();
     expect(queueLinkOpened(db, { linkId, viewerEmail: null }, now)).toBe(false);
-    expect(console.error).toHaveBeenCalled();
+    expect(logger("mail").error).toHaveBeenCalled();
   });
 });

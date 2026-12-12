@@ -7,8 +7,11 @@ import {
   type OutboxRow,
 } from "@/db/outbox";
 import { CODE_MAIL_MAX_AGE_MS } from "@/lib/code-timing";
+import { logger } from "@/lib/log";
 import { LOGO_CID } from "@/lib/mail/templates/layout";
 import { LOGO_PNG_BASE64 } from "./logo";
+
+const log = logger("mailer");
 
 type Attachment = {
   filename: string;
@@ -47,8 +50,14 @@ export async function deliverDue(
     const error = await sendRow(transport, from, row);
     if (error) {
       markAttemptFailed(db, row.id, error);
-      console.error(
-        `Mail ${row.id} (${row.kind}) failed, attempt ${row.attempts + 1}: ${error}`,
+      log.error(
+        {
+          mailId: row.id,
+          kind: row.kind,
+          attempt: row.attempts + 1,
+          reason: error,
+        },
+        "Mail failed",
       );
       failed++;
       continue;
@@ -58,7 +67,10 @@ export async function deliverDue(
       markSent(db, row.id);
     } catch (e) {
       // Delivered, so never count it as a failed attempt.
-      console.error(`Mail ${row.id} was sent but not marked sent:`, e);
+      log.error(
+        { err: e, mailId: row.id },
+        "Mail was sent but not marked sent",
+      );
     }
   }
   return { sent, failed };

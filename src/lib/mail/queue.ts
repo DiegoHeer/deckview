@@ -1,7 +1,10 @@
 import type { Db } from "@/db/client";
 import { insertOutbox, type MailKind, type OutboxMessage } from "@/db/outbox";
+import { logger } from "@/lib/log";
 import { mailEnabled } from "./config";
 import { isMailAllowed, type MailGate, readMailSettings } from "./settings";
+
+const log = logger("mail");
 
 // gate: the admin switch that decides this email; by default its own kind.
 export type QueuedEmail = OutboxMessage & { gate?: MailGate };
@@ -26,7 +29,7 @@ export function enqueueEmail(
     insertOutbox(db, message, now);
     return true;
   } catch (e) {
-    console.error(`Could not queue the ${message.kind} email:`, e);
+    log.error({ err: e, kind: message.kind }, "Could not queue an email");
     return false;
   }
 }

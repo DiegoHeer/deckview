@@ -1,5 +1,8 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { constants } from "node:os";
+import { logger } from "@/lib/log";
+
+const log = logger("launcher");
 
 export type LaunchOptions = {
   serverPath: string;
@@ -29,8 +32,9 @@ export function launch(opts: LaunchOptions): Launched {
     mailer = start(path);
     mailer.on("exit", (code, signal) => {
       if (stopping) return;
-      console.error(
-        `Mail worker exited (${signal ?? code}), restarting in ${restartDelayMs} ms`,
+      log.error(
+        { exit: signal ?? code, restartInMs: restartDelayMs },
+        "Mail worker exited, restarting",
       );
       restartTimer = setTimeout(() => startMailer(path), restartDelayMs);
     });
