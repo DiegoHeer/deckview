@@ -13,8 +13,8 @@ export type LogOptions = { level: string; format: LogFormat };
 const DEFAULTS: LogOptions = { level: "info", format: "pretty" };
 
 // Self-hosters paste logs into public issues.
-const SECRET_KEYS = ["password", "secret", "token", "cookie", "authorization"];
-const REDACT = SECRET_KEYS.flatMap((key) => [key, `*.${key}`]);
+const SECRET_KEY = /password|secret|token|cookie|authorization|^pass$/i;
+const REDACTED = "[redacted]";
 
 export function readLogOptions(
   env: EnvVars = process.env,
@@ -43,10 +43,21 @@ export function createLogger(
     level: options.level,
     base: undefined,
     timestamp: pino.stdTimeFunctions.isoTime,
-    formatters: { level: (label: string) => ({ level: label }) },
-    redact: { paths: REDACT, censor: "[redacted]" },
+    formatters: {
+      level: (label: string) => ({ level: label }),
+      log: hideSecrets,
+    },
   };
-  return pino(settings, destination(options.format, out));
+  return withSafeChildren(pino(settings, destination(options.format, out)));
+}
+
+// pino skips formatters.bindings for children; children inherit this from the root.
+function withSafeChildren(root: Logger): Logger {
+  const child = root.child;
+  root.child = function (this: Logger, bindings, options) {
+    return child.call(this, hideSecrets(bindings), options);
+  } as Logger["child"];
+  return root;
 }
 
 function destination(format: LogFormat, out?: NodeJS.WritableStream) {
@@ -60,6 +71,31 @@ function destination(format: LogFormat, out?: NodeJS.WritableStream) {
     ignore: "module",
     messageFormat: "{if module}[{module}] {end}{msg}",
   });
+}
+
+// Copies plain objects and arrays only, so errors and dates reach pino as they are.
+export function hideSecrets<T extends object>(fields: T): T {
+  const seen = new WeakSet<object>();
+  const walk = (value: unknown): unknown => {
+    if (!isPlain(value)) return value;
+    if (seen.has(value)) return "[Circular]";
+    seen.add(value);
+    if (Array.isArray(value)) return value.map(walk);
+    return Object.fromEntries(
+      Object.entries(value).map(([key, inner]) => [
+        key,
+        SECRET_KEY.test(key) ? REDACTED : walk(inner),
+      ]),
+    );
+  };
+  return walk(fields) as T;
+}
+
+function isPlain(value: unknown): value is object {
+  if (Array.isArray(value)) return true;
+  if (value === null || typeof value !== "object") return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
 }
 
 const options = readLogOptions();

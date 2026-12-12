@@ -89,20 +89,55 @@ describe("createLogger", () => {
     expect(logged.stack).toContain("caused by: Error: disk full");
   });
 
-  it("hides secrets at the top level and one level down", () => {
+  it("hides secrets at any depth, in any case, by part of the key", () => {
     const { log, lines } = json();
     log.info({
       password: "p",
-      token: "t",
-      headers: { cookie: "c", authorization: "a" },
-      smtp: { secret: "s" },
+      auth: { clientSecret: "s", pass: "p" },
+      req: { headers: { Cookie: "c", Authorization: "a" } },
+      list: [{ deckToken: "t" }],
+      deckId: "d1",
     });
     expect(parsed(lines)[0]).toMatchObject({
       password: "[redacted]",
-      token: "[redacted]",
-      headers: { cookie: "[redacted]", authorization: "[redacted]" },
-      smtp: { secret: "[redacted]" },
+      auth: { clientSecret: "[redacted]", pass: "[redacted]" },
+      req: { headers: { Cookie: "[redacted]", Authorization: "[redacted]" } },
+      list: [{ deckToken: "[redacted]" }],
+      deckId: "d1",
     });
+  });
+
+  it("hides secrets in the fields of a child logger", () => {
+    const { log, lines } = json();
+    log
+      .child({ module: "mailer" })
+      .child({ smtp: { password: "p" } })
+      .info("ok");
+    expect(parsed(lines)[0]).toMatchObject({
+      module: "mailer",
+      smtp: { password: "[redacted]" },
+    });
+  });
+
+  it("leaves the object it was given unchanged", () => {
+    const { log } = json();
+    const fields = { auth: { clientSecret: "s" } };
+    log.info(fields);
+    expect(fields.auth.clientSecret).toBe("s");
+  });
+
+  it("keeps keys that only look like a secret word", () => {
+    const { log, lines } = json();
+    log.info({ passed: 3, bypass: true });
+    expect(parsed(lines)[0]).toMatchObject({ passed: 3, bypass: true });
+  });
+
+  it("logs an object that points to itself", () => {
+    const { log, lines } = json();
+    const loop: Record<string, unknown> = { password: "p" };
+    loop.self = loop;
+    log.info({ loop });
+    expect(parsed(lines)[0].loop.password).toBe("[redacted]");
   });
 
   it("writes readable lines with the module in front", () => {
