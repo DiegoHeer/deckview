@@ -61,6 +61,19 @@ function missingAnchors(text) {
   return attrValues(text, /\bhref="#([^"]+)"/g).filter((id) => !ids.has(id));
 }
 
+function meta(text, key) {
+  const tag = (text.match(/<meta\b[^>]*>/g) ?? []).find((t) =>
+    new RegExp(`\\b(property|name)="${key}"`).test(t),
+  );
+  return tag ? decode(tag.match(/\bcontent="([^"]*)"/)?.[1] ?? "") : undefined;
+}
+
+// A PNG stores its width and height as two big-endian 32-bit numbers at bytes 16-23.
+function pngSize(path) {
+  const bytes = readFileSync(dist + path);
+  return `${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
+}
+
 function inOrder(text, phrases) {
   const places = phrases.map((phrase) => text.indexOf(phrase));
   return places.every((place, i) => place >= 0 && (i === 0 || place > places[i - 1]));
@@ -85,6 +98,19 @@ const checks = [
         "Sign in with your own SSO",
       ]),
   ],
+  [
+    "og tags",
+    () =>
+      ["og:title", "og:description", "og:url", "og:image"].every((key) => meta(html, key)) &&
+      meta(html, "twitter:card") === "summary_large_image",
+  ],
+  [
+    "og urls absolute",
+    () =>
+      meta(html, "og:url") === "https://diegoheer.github.io/deckview/" &&
+      meta(html, "og:image") === "https://diegoheer.github.io/deckview/og.png",
+  ],
+  ["og image exists", () => exists("og.png") && pngSize("og.png") === "1200x630"],
 ];
 
 let failed = 0;
