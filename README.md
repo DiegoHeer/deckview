@@ -38,6 +38,7 @@ Read the docs at **https://diegoheer.github.io/deckview/**. The source is in `do
 - [Viewer](docs/src/content/docs/use/viewer.md): keys, versions, sandbox, phone remote
 - [Send email (SMTP)](docs/src/content/docs/self-hosting/email.md): optional email and what it sends
 - [Reverse proxy](docs/src/content/docs/self-hosting/reverse-proxy.md): Caddy, Traefik and nginx examples
+- [Back up and upgrade](docs/src/content/docs/self-hosting/backup-and-upgrade.md): what to back up, restore, upgrade
 - [Environment variables](docs/src/content/docs/reference/environment-variables.md): every setting
 - [Limits](docs/src/content/docs/reference/limits.md): what DeckView does not do
 - [Local development](docs/src/content/docs/contributing/local-development.md): run the app and the docs locally
