@@ -1,8 +1,11 @@
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { logger } from "@/lib/log";
 import { resolveDeckFile } from "./resolve";
+
+afterEach(() => vi.restoreAllMocks());
 
 let root: string;
 let site: string;
@@ -53,5 +56,22 @@ describe("resolveDeckFile", () => {
   it("rejects a symlink that points outside", () => {
     symlinkSync(join(root, "secret.txt"), join(site, "leak"));
     expect(resolveDeckFile(site, ["leak"])).toBeNull();
+  });
+
+  it("answers a missing file without a log", () => {
+    const spy = vi.spyOn(logger("deck-serve"), "warn");
+    expect(resolveDeckFile(site, ["nope.css"])).toBeNull();
+    expect(resolveDeckFile(site, ["index.html", "x"])).toBeNull();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("logs a file it cannot read", () => {
+    symlinkSync("loop", join(site, "loop"));
+    const spy = vi.spyOn(logger("deck-serve"), "warn");
+    expect(resolveDeckFile(site, ["loop"])).toBeNull();
+    expect(spy).toHaveBeenCalledWith(
+      { err: expect.objectContaining({ code: "ELOOP" }) },
+      "Could not read a deck file",
+    );
   });
 });

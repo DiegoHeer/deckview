@@ -37,8 +37,8 @@ export function sanitizePptx(bytes: Uint8Array): Uint8Array {
       if (THEME.test(name)) entries[name] = stripExtraSchemes(entries[name]);
     }
     return zipSync(entries, { level: 0 });
-  } catch {
-    throw new UploadError("pptx_broken");
+  } catch (error) {
+    throw new UploadError("pptx_broken", { cause: error });
   }
 }
 
@@ -70,6 +70,7 @@ export function makeConvertPptx(options: {
             fail(
               new UploadError(
                 cannotStart(error) ? "server_error" : "pptx_broken",
+                { cause: error ?? undefined },
               ),
             );
           });

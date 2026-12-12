@@ -137,6 +137,13 @@ describe("extractZip", () => {
     const junk = Buffer.from("this is not a zip file at all, sorry");
     expect(await codeOf(extractZip(junk, dest))).toBe("zip_broken");
   });
+
+  it("keeps the reason a zip is broken", async () => {
+    const junk = Buffer.from("this is not a zip file at all, sorry");
+    await expect(extractZip(junk, dest)).rejects.toMatchObject({
+      cause: expect.any(Error),
+    });
+  });
 });
 
 describe("zipKind", () => {

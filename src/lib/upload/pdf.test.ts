@@ -29,6 +29,7 @@ describe("checkPdf", () => {
     const bytes = new Uint8Array(Buffer.from("not a pdf"));
     await expect(checkPdf(bytes)).rejects.toMatchObject({
       code: "pdf_broken",
+      cause: expect.any(Error),
     });
   });
 

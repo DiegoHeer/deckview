@@ -10,6 +10,7 @@ import {
   firstUserFields,
   isUserTableEmpty,
 } from "./auth-gate";
+import { authLogger } from "./auth-log";
 import { type AuthEnv, readAuthEnv } from "./env";
 
 export const OIDC_PROVIDER_ID = "oidc";
@@ -25,6 +26,7 @@ export function createAuth(db: Db, env: AuthEnv) {
   return betterAuth({
     baseURL: env.appUrl,
     secret: env.secret,
+    logger: authLogger,
     database: drizzleAdapter(db, {
       provider: "sqlite",
       schema: { user, session, account, verification },

@@ -94,8 +94,13 @@ export class UploadError extends Error {
   readonly code: UploadErrorCode;
   readonly status: number;
 
-  constructor(code: UploadErrorCode, message = uploadErrorMessage(code)) {
-    super(message);
+  constructor(
+    code: UploadErrorCode,
+    options: { message?: string; cause?: unknown } = {},
+  ) {
+    super(options.message ?? uploadErrorMessage(code), {
+      cause: options.cause,
+    });
     this.name = "UploadError";
     this.code = code;
     this.status = uploadErrorStatus(code);
