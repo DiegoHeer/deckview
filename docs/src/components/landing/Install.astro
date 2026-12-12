@@ -46,6 +46,10 @@ const bullets = [
         <button type="button" data-copy>Copy</button>
       </div>
       <pre class="mono" data-copy-source set:html={lines.join("\n")} />
+      <p class="note">
+        Before the last line, set the three values in docker-compose.yml and put your real client
+        secret in .env.
+      </p>
       <a class="more" href={sitePath("getting-started/quickstart/")}>Full steps in the Quickstart</a>
     </div>
   </div>
@@ -131,9 +135,14 @@ const bullets = [
   pre :global(.value) {
     color: var(--ok);
   }
+  .note {
+    margin: 14px 0 0;
+    font-size: 14px;
+    color: var(--mu);
+  }
   .more {
     display: inline-block;
-    margin-top: 14px;
+    margin-top: 8px;
     font-size: 15px;
   }
 </style>
