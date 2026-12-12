@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/check-landing.mjs",
+    "build": "astro build && node scripts/check-landing.mjs && node scripts/check-docs.mjs",
     "preview": "astro preview"
   },
   "packageManager": "pnpm@12.26.0",
