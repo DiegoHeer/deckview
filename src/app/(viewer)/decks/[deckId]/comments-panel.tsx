@@ -3,56 +3,39 @@
 import { useEffect } from "react";
 import { Icon } from "@/components/icon";
 import { TabList, useTabs } from "@/components/tabs";
-import { useNotify } from "@/components/toast";
 import type { ThreadView } from "@/db/comments";
-import type { CommentChange } from "@/lib/comments/service";
-import type { Draft } from "@/lib/comments/ui-rules";
 import {
   groupBySlide,
   type SlideGroup,
   threadsOnSlide,
   visibleThreads,
 } from "@/lib/comments/view-state";
-import { CommentComposer } from "./comment-composer";
-import {
-  CommentThread,
-  type RunChange,
-  threadElementId,
-} from "./comment-thread";
+import { CommentThread, threadElementId } from "./comment-thread";
 import type { useComments } from "./use-comments";
+import { useRunChange } from "./use-run-change";
 import type { SlideInfo } from "./viewer-footer";
 
 type Comments = ReturnType<typeof useComments>;
 
-const SAVE_FAILED = "Could not save the comment. Try again.";
 const PLACE_HINT = "Click a spot or drag an area to comment.";
 
 export function CommentsPanel({
   comments,
-  version,
   slide,
   paged,
-  draft,
   placing,
-  onDraftChange,
-  onCancelDraft,
   onClose,
   onSelect,
   onOlderVersion,
 }: {
   comments: Comments;
-  version: number;
   slide: SlideInfo | null;
   paged: boolean;
-  draft: Draft | null;
   placing: boolean;
-  onDraftChange: (body: string) => void;
-  onCancelDraft: () => void;
   onClose: () => void;
   onSelect: (thread: ThreadView) => void;
   onOlderVersion: (version: number) => void;
 }) {
-  const notify = useNotify();
   const tabs = useTabs(comments.tab);
   const { view, tab, showResolved, active } = comments;
   const shown = view ? visibleThreads(view.threads, showResolved) : [];
@@ -67,24 +50,7 @@ export function CommentsPanel({
     listed.some((t) => t.id === active),
   );
 
-  const run: RunChange = async (change) => {
-    const result = await comments.change(change);
-    if (!result.ok) notify(result.error ?? SAVE_FAILED, true);
-    return result.ok;
-  };
-  const post = async (body: string) => {
-    if (!draft) return false;
-    const { x, y, w, h, slideKey, slideIndex } = draft;
-    const change: CommentChange = {
-      kind: "thread",
-      version,
-      spot: { slideKey, slideIndex, x, y, w, h },
-      body,
-    };
-    const saved = await run(change);
-    if (saved) onCancelDraft();
-    return saved;
-  };
+  const run = useRunChange(comments);
 
   const renderThread = (thread: ThreadView) => (
     <CommentThread
@@ -123,19 +89,6 @@ export function CommentsPanel({
         </button>
       </div>
       {placing && here.length > 0 && <p className="chint">{PLACE_HINT}</p>}
-      {draft && (
-        <div className="cdraft">
-          {comments.guestEmail && (
-            <p className="cas">Commenting as {comments.guestEmail}</p>
-          )}
-          <CommentComposer
-            initial={draft.body}
-            onChange={onDraftChange}
-            onSubmit={post}
-            onCancel={onCancelDraft}
-          />
-        </div>
-      )}
       <div className="cbar">
         <TabList label="Comments">
           <button

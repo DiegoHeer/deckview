@@ -11,13 +11,12 @@ import {
 } from "react";
 import type { ThreadView } from "@/db/comments";
 import { type Mark, type Point, spotFromGesture } from "@/lib/comments/gesture";
+import { PIN_LOW_EDGE } from "@/lib/comments/popover-place";
 
 type Area = Mark & { w: number; h: number };
 
 const PIN_TARGET = ".pin, .carea, .pins.placing";
 const SLIDE_CENTRE: Mark = { x: 0.5, y: 0.5, w: null, h: null };
-// A pin is drawn above its spot; near the top edge it would leave the slide, so it hangs below.
-const LOW_EDGE = 0.2;
 
 // Touches on a comment, or anywhere while placing, belong to the pin layer, not the slide.
 export function isPinTouch(target: EventTarget | null): boolean {
@@ -221,7 +220,7 @@ function CommentMark({
 }
 
 function DraftMark({ mark, colour }: { mark: Mark; colour: string | null }) {
-  const pin = mark.y < LOW_EDGE ? "pin on draft low" : "pin on draft";
+  const pin = mark.y < PIN_LOW_EDGE ? "pin on draft low" : "pin on draft";
   const plus = <span>+</span>;
   if (!isArea(mark)) {
     return (
@@ -260,7 +259,7 @@ export function pinClass(
   active: string | null,
 ) {
   const classes = ["pin"];
-  if (thread.y < LOW_EDGE) classes.push("low");
+  if (thread.y < PIN_LOW_EDGE) classes.push("low");
   if (thread.resolved) classes.push("resolved");
   if (thread.id === active) classes.push("on");
   return classes.join(" ");

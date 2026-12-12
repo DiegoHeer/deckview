@@ -52,8 +52,9 @@ async function guestComments(browser: Browser) {
   const panel = panelOn(guest);
   await expect(panel).toBeVisible();
   await guest.locator(".pins.placing").click();
-  await panel.getByPlaceholder("Write a comment…").fill(QUESTION);
-  await panel.getByRole("button", { name: "Post", exact: true }).click();
+  const box = guest.getByRole("dialog", { name: "New comment" });
+  await box.getByPlaceholder("Write a comment…").fill(QUESTION);
+  await box.getByRole("button", { name: "Post", exact: true }).click();
   await expect(panel.getByText(QUESTION)).toBeVisible();
   await guest.waitForTimeout(1200);
   await guest.close({ runBeforeUnload: true });

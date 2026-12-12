@@ -19,6 +19,7 @@ import type { TouchAction } from "@/lib/pdf-nav";
 import { pageIndex } from "@/lib/slide-ends";
 import type { ViewerKeyAction } from "@/lib/viewer-keys";
 import { deckSubtitle } from "@/lib/viewer-messages";
+import { CommentPopover } from "./comment-popover";
 import { CommentsButton } from "./comments-button";
 import { CommentsPanel } from "./comments-panel";
 import { DeckStage } from "./deck-stage";
@@ -32,6 +33,7 @@ import { useCommentUi } from "./use-comment-ui";
 import { useComments } from "./use-comments";
 import { useFullscreen } from "./use-fullscreen";
 import { useRemote } from "./use-remote";
+import { useRunChange } from "./use-run-change";
 import { useSlideTracking } from "./use-slide-tracking";
 import { useViewerKeys } from "./use-viewer-keys";
 import { VersionMenu, versionHref } from "./version-menu";
@@ -41,6 +43,7 @@ import { type SlideInfo, ViewerFooter } from "./viewer-footer";
 export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
+  const stageWrap = useRef<HTMLElement>(null);
   const router = useRouter();
   const menu = usePopupMenu();
   const fs = useFullscreen(root);
@@ -118,6 +121,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
     version: data.shown,
     openComment: data.openComment,
   });
+  const run = useRunChange(comments);
   const ui = useCommentUi({
     comments,
     slide: shownSlide,
@@ -187,16 +191,25 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
       onPlace={ui.place}
     />
   );
+  const popover = ui.showing && ui.draft && (
+    <CommentPopover
+      draft={ui.draft}
+      wrap={stageWrap}
+      version={data.shown}
+      guestEmail={comments.guestEmail}
+      colour={comments.colour}
+      run={run}
+      onDraftChange={ui.typeDraft}
+      onPosted={ui.cancel}
+      onCancel={ui.cancel}
+    />
+  );
   const panel = (
     <CommentsPanel
       comments={comments}
-      version={data.shown}
       slide={shownSlide}
       paged={paged}
-      draft={ui.draft}
       placing={ui.placing}
-      onDraftChange={ui.typeDraft}
-      onCancelDraft={ui.cancel}
       onClose={ui.close}
       onSelect={ui.select}
       onOlderVersion={(v) =>
@@ -269,7 +282,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
       </header>
       <OldVersionBanner data={data} />
       <div className="vbody">
-        <main className="stagewrap">
+        <main className="stagewrap" ref={stageWrap}>
           {stage.src && stage.show === "site" ? (
             <DeckStage
               key={data.shown}
@@ -313,6 +326,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
               )}
             </div>
           )}
+          {popover}
         </main>
         {ui.showing && panel}
       </div>

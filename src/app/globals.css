@@ -681,9 +681,64 @@
     color: var(--mu);
     font-size: 12px;
   }
-  .cdraft {
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--bd);
+  /* The new-comment box beside its draft mark; the arrow sits on the edge that faces it. */
+  .cpop {
+    position: absolute;
+    z-index: 6;
+    width: min(290px, calc(100% - 16px));
+    padding: 10px;
+    border: 1px solid var(--bd2);
+    border-radius: 10px;
+    background: var(--sf2);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    font-size: 13px;
+  }
+  .cpop::before {
+    content: "";
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border: 1px solid var(--bd2);
+    background: var(--sf2);
+    rotate: 45deg;
+  }
+  .cpop[data-side="right"]::before {
+    top: calc(var(--arrow) - 5px);
+    left: -6px;
+    border-top: 0;
+    border-right: 0;
+  }
+  .cpop[data-side="left"]::before {
+    top: calc(var(--arrow) - 5px);
+    right: -6px;
+    border-bottom: 0;
+    border-left: 0;
+  }
+  .cpop[data-side="below"]::before {
+    top: -6px;
+    left: calc(var(--arrow) - 5px);
+    border-right: 0;
+    border-bottom: 0;
+  }
+  .cpop[data-side="above"]::before {
+    bottom: -6px;
+    left: calc(var(--arrow) - 5px);
+    border-top: 0;
+    border-left: 0;
+  }
+  .cpop-who {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .cpop-who b {
+    font-weight: 600;
+  }
+  .cpop-who small {
+    margin-left: auto;
+    color: var(--mu);
+    font-size: 12px;
   }
   .cbar {
     display: flex;

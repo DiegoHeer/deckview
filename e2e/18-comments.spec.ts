@@ -41,10 +41,11 @@ async function openPanel() {
 }
 
 const layer = () => page.locator(".pins.placing");
+const popover = () => page.getByRole("dialog", { name: "New comment" });
 
 async function post(text: string) {
-  await panel().getByPlaceholder("Write a comment…").fill(text);
-  await panel().getByRole("button", { name: "Post", exact: true }).click();
+  await popover().getByPlaceholder("Write a comment…").fill(text);
+  await popover().getByRole("button", { name: "Post", exact: true }).click();
 }
 
 async function addCommentInTheMiddle(text: string) {
@@ -137,12 +138,13 @@ test("an html deck takes a comment on its layer, and shows no pins with the pane
 
   await openPanel();
   await layer().click();
-  await expect(page.locator(".cdraft")).toBeVisible();
-  await page.locator(".cdraft textarea").blur();
+  await expect(popover()).toBeVisible();
+  await popover().locator("textarea").blur();
   await page.locator("body").press("c");
   await expect(panel()).toBeHidden();
+  await expect(popover()).toBeHidden();
   await openPanel();
-  await expect(page.locator(".cdraft")).toBeHidden();
+  await expect(popover()).toBeHidden();
 });
 
 test("a click drops a pin and a drag draws an area, both in one gesture", async () => {
@@ -160,7 +162,7 @@ test("a click drops a pin and a drag draws an area, both in one gesture", async 
   await expect(pins()).toHaveCount(1);
 
   await dragOnLayer(120, 60);
-  await expect(panel().getByPlaceholder("Write a comment…")).toBeVisible();
+  await expect(popover()).toBeVisible();
   await post("Box note");
   await expect(panel().locator(".cthread").getByText("Box note")).toBeVisible();
   const area = page.locator(".carea");
@@ -195,8 +197,66 @@ test("a click drops a pin and a drag draws an area, both in one gesture", async 
 
   await layer().focus();
   await page.keyboard.press("Enter");
-  await expect(panel().getByPlaceholder("Write a comment…")).toBeVisible();
+  await expect(popover()).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(panel().getByPlaceholder("Write a comment…")).toBeHidden();
+  await expect(popover()).toBeHidden();
   await expect(panel()).toBeVisible();
 });
+
+test("the comment box opens next to its mark and follows it", async () => {
+  const id = await upload("Popover.pdf", slidesPdf, "application/pdf");
+  await page.goto(`/decks/${id}`);
+  await expect(page.locator(".stage canvas")).toBeVisible();
+  await openPanel();
+
+  await layer().click();
+  await expect(popover()).toBeVisible();
+  await expect(panel().getByPlaceholder("Write a comment…")).toHaveCount(0);
+  await expectBesideDraft();
+
+  // The box takes the keys at once, so typing never reaches the viewer's shortcuts.
+  const first = await popover().boundingBox();
+  await page.keyboard.type("Keep me");
+  await expect(popover().getByPlaceholder("Write a comment…")).toHaveValue(
+    "Keep me",
+  );
+  await expect(panel()).toBeVisible();
+
+  // A new spot moves the draft, and the text stays.
+  const spot = await layer().boundingBox();
+  if (!spot) throw new Error("no comment layer");
+  await layer().click({
+    position: { x: spot.width / 2 - 150, y: spot.height / 2 },
+  });
+  await expect(popover().getByPlaceholder("Write a comment…")).toHaveValue(
+    "Keep me",
+  );
+  await expect
+    .poll(async () => (await popover().boundingBox())?.x)
+    .not.toBe(first?.x);
+  await expectBesideDraft();
+
+  // A smaller window keeps the box beside its mark.
+  await page.setViewportSize({ width: 900, height: 700 });
+  await expectBesideDraft();
+
+  // Turning the slide drops the draft and its box.
+  await popover().locator("textarea").blur();
+  await page.locator("body").press("ArrowRight");
+  await expect(popover()).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 720 });
+});
+
+// The box's near edge is within a few pixels of the draft pin's far edge, on either side.
+async function expectBesideDraft() {
+  await expect
+    .poll(async () => {
+      const pin = await page.locator(".pin.draft").boundingBox();
+      const box = await popover().boundingBox();
+      if (!pin || !box) return Number.POSITIVE_INFINITY;
+      const onRight = Math.abs(box.x - (pin.x + pin.width));
+      const onLeft = Math.abs(box.x + box.width - pin.x);
+      return Math.min(onRight, onLeft);
+    })
+    .toBeLessThanOrEqual(24);
+}
