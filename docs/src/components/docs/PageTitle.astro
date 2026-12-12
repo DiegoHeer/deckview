@@ -1,0 +1,35 @@
+---
+import { currentGroupLabel } from "./sidebar-group";
+
+const { entry, sidebar } = Astro.locals.starlightRoute;
+const groupLabel = currentGroupLabel(sidebar);
+---
+
+{groupLabel && <div class="page-group" data-group-label>{groupLabel}</div>}
+{/* "_top" is Starlight's PAGE_TITLE_ID, which it does not export; "Overview" in the TOC links to it. */}
+<h1 id="_top">{entry.data.title}</h1>
+
+<style>
+  .page-group {
+    margin-top: 1rem;
+    font-family: var(--sl-font-mono);
+    font-size: 12px;
+    color: var(--mu);
+  }
+  h1 {
+    margin-top: 10px;
+    font-size: 40px;
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  h1:first-child {
+    margin-top: 1rem;
+  }
+  @media (max-width: 50rem) {
+    h1 {
+      font-size: 32px;
+    }
+  }
+</style>

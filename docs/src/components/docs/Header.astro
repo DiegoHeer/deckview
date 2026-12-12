@@ -15,13 +15,7 @@ import SiteHeader from "../site/SiteHeader.astro";
 <style>
   /* Starlight's header bar holds the site header edge to edge. */
   :global(.page > .header) {
-    padding-block: 0;
-    padding-inline-start: 0;
-  }
-  @media (min-width: 50rem) {
-    :global(.page > .header) {
-      padding-inline-end: 0;
-    }
+    padding: 0;
   }
   :global(.page > .header .site-header) {
     height: 100%;
@@ -83,9 +77,8 @@ import SiteHeader from "../site/SiteHeader.astro";
 
   /* Phone layout from 50rem down, where Starlight's drawer and "On this page" bar switch too. */
   @media (max-width: 50rem) {
-    /* No inline-end padding: Starlight keeps room there for its sidebar toggle. */
     :global(.page > .header .site-header nav) {
-      padding: 0 0 0 16px;
+      padding: 0 16px;
       gap: 8px;
     }
     :global(.page > .header .site-header .brand) {

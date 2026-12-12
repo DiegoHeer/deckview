@@ -73,3 +73,224 @@
 body {
   -webkit-font-smoothing: antialiased;
 }
+
+/* Sidebar: small mono group labels, the current page as a pill. */
+.sidebar-content .large {
+  font-family: var(--sl-font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mu);
+}
+.sidebar-content ul ul li {
+  margin-inline-start: 0;
+  border-inline-start: 0;
+  padding-inline-start: 0;
+}
+.sidebar-content .caret {
+  color: var(--mu);
+}
+.sidebar-content a {
+  border-radius: 8px;
+  padding: 6px 10px;
+  color: var(--mu);
+}
+.sidebar-content a:hover,
+.sidebar-content a:focus {
+  color: var(--ink);
+}
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:hover,
+.sidebar-content a[aria-current="page"]:focus {
+  background: var(--acs);
+  color: var(--ac);
+  font-weight: 500;
+}
+
+/* Content: no divider between the title and the text. */
+.content-panel + .content-panel {
+  border-top: 0;
+}
+.sl-markdown-content h2 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.sl-markdown-content code:not(:where(.not-content *)) {
+  border: 1px solid var(--bd);
+  border-radius: 5px;
+  background: var(--sf2);
+}
+.sl-markdown-content table:not(:where(.not-content *)) {
+  font-size: 14px;
+}
+.sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+  border-bottom-color: var(--bd);
+}
+
+/* Code blocks. Starlight's code theme sets these per theme, so set them on the frame, which wins. */
+.expressive-code .frame {
+  --ec-frm-edBg: var(--sf);
+  --ec-frm-edActTabBg: var(--sf);
+  --ec-frm-trmBg: var(--sf);
+  --ec-frm-trmTtbDotsOpa: 0;
+}
+/* Expressive Code's stylesheet loads after this one, so these selectors carry extra weight. */
+.sl-markdown-content .expressive-code .frame.has-title .header {
+  justify-content: flex-start;
+  align-items: center;
+  min-height: 38px;
+  padding-inline: 14px;
+}
+.sl-markdown-content .expressive-code .frame.has-title:not(.is-terminal) .header .title {
+  padding-inline: 0;
+}
+/* Copy sits in the top bar when there is one, and is always visible. */
+.sl-markdown-content .expressive-code .copy button {
+  opacity: 1;
+}
+.sl-markdown-content .expressive-code .frame.has-title .copy {
+  inset-block-start: 5px;
+}
+.sl-markdown-content .expressive-code .frame.has-title .copy button {
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+.sl-markdown-content .expressive-code .frame.has-title .copy button::after {
+  margin: 6px;
+}
+
+/* Asides: a full tinted box, never a left stripe. */
+.starlight-aside {
+  border: 1px solid var(--aside-border);
+  border-radius: 12px;
+  background: var(--aside-bg);
+  color: var(--ink);
+  --sl-color-asides-text-accent: var(--aside-accent);
+  --sl-color-asides-border: var(--aside-border);
+}
+.starlight-aside--note {
+  --aside-accent: var(--ac);
+  --aside-bg: var(--acs);
+  --aside-border: #1e3a8a;
+}
+.starlight-aside--tip {
+  --aside-accent: #4ade80;
+  --aside-bg: #0f2417;
+  --aside-border: #14532d;
+}
+.starlight-aside--caution {
+  --aside-accent: #fbbf24;
+  --aside-bg: #2a1f0a;
+  --aside-border: #713f12;
+}
+.starlight-aside--danger {
+  --aside-accent: #f87171;
+  --aside-bg: #2a0f0f;
+  --aside-border: #7f1d1d;
+}
+:root[data-theme="light"] .starlight-aside--note {
+  --aside-border: #bfdbfe;
+}
+:root[data-theme="light"] .starlight-aside--tip {
+  --aside-accent: #15803d;
+  --aside-bg: #f0fdf4;
+  --aside-border: #bbf7d0;
+}
+:root[data-theme="light"] .starlight-aside--caution {
+  --aside-accent: #b45309;
+  --aside-bg: #fffbeb;
+  --aside-border: #fde68a;
+}
+:root[data-theme="light"] .starlight-aside--danger {
+  --aside-accent: #dc2626;
+  --aside-bg: #fef2f2;
+  --aside-border: #fecaca;
+}
+
+/* "On this page": a 2px line, the accent next to the current section. */
+.right-sidebar-panel h2 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+starlight-toc a {
+  border-radius: 0;
+  border-inline-start: 2px solid var(--bd);
+  font-size: 13px;
+  color: var(--mu);
+}
+starlight-toc a:hover {
+  color: var(--ink);
+}
+starlight-toc a[aria-current="true"] {
+  border-inline-start-color: var(--ac);
+  color: var(--ink);
+}
+
+/* Footer: edit link and last updated in small muted text, prev/next as cards. */
+.meta {
+  font-size: 13px;
+  color: var(--mu);
+}
+.meta a {
+  color: var(--mu);
+}
+.meta a:hover {
+  color: var(--ink);
+}
+.pagination-links a {
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  box-shadow: none;
+  color: var(--ink);
+}
+.pagination-links a:hover {
+  border-color: var(--bd2);
+}
+.pagination-links a > span {
+  color: var(--mu);
+  font-size: 13px;
+}
+.pagination-links .link-title {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+/* Phone: "On this page" sits on the right of the bar; "Docs menu" takes the left. */
+@media (max-width: 50rem) {
+  :root {
+    --sl-mobile-toc-height: 2.75rem;
+  }
+  mobile-starlight-toc nav {
+    border-top: 0;
+    background: var(--sf);
+  }
+  mobile-starlight-toc summary {
+    justify-content: flex-end;
+    border-bottom-color: var(--bd);
+    padding: 0 16px 0 140px;
+    font-size: 14px;
+  }
+  mobile-starlight-toc .toggle {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--mu);
+  }
+  mobile-starlight-toc .display-current {
+    display: none;
+  }
+  /* The drawer opens under the bar, so "Docs menu" stays visible to close it again. */
+  #starlight__sidebar {
+    inset-block-start: calc(var(--sl-nav-height) + var(--sl-mobile-toc-height));
+  }
+  .mobile-preferences {
+    border-top-color: var(--bd);
+    padding: 12px 0;
+  }
+}

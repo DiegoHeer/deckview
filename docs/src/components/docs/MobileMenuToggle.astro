@@ -1,0 +1,50 @@
+---
+import { Icon } from "@astrojs/starlight/components";
+---
+
+{/* Starlight's sidebar toggle, shown on phones as "Docs menu" on the left of the "On this page" bar. */}
+<button
+  type="button"
+  popovertarget="starlight__sidebar"
+  aria-controls="starlight__sidebar"
+  class="sl-menu-button docs-menu sl-flex md:sl-hidden print:hidden"
+>
+  <Icon name="list-format" class="open-menu" />
+  <Icon name="close" class="close-menu" />
+  Docs menu
+</button>
+
+<style>
+  .docs-menu {
+    position: fixed;
+    top: var(--sl-nav-height);
+    inset-inline-start: 0;
+    z-index: calc(var(--sl-z-index-toc) + 1);
+    height: var(--sl-mobile-toc-height);
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 500 14px var(--sl-font);
+    cursor: pointer;
+  }
+  .docs-menu:has(~ :popover-open) .open-menu,
+  .docs-menu:not(:has(~ :popover-open)) .close-menu {
+    display: none;
+  }
+</style>
+
+<style is:global>
+  @layer starlight.core {
+    body:has(#starlight__sidebar:popover-open) {
+      overflow: hidden;
+    }
+    @media (min-width: 50rem) {
+      body:has(#starlight__sidebar:popover-open) {
+        overflow: auto;
+      }
+    }
+  }
+</style>

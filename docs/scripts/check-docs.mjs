@@ -7,7 +7,10 @@ const landing = readPage(dist, "index.html");
 const quickstart = readPage(dist, "getting-started/quickstart/index.html");
 
 const deepPage = readPage(dist, "self-hosting/email/index.html");
+const oidc = readPage(dist, "sign-in/oidc/index.html");
 const docsPages = [quickstart, deepPage];
+const groupLabel = (html) =>
+  html.match(/<[a-z]+\b[^>]*data-group-label[^>]*>([^<]*)<\/[a-z]+>[\s\S]*?<h1\b/)?.[1].trim().replace(/&#41;/g, ")").replace(/&#40;/g, "(");
 const headerOf = (html) => html.match(/<header\b[\s\S]*?<\/header>/)?.[0] ?? "";
 const inlineScripts = (html) => attrValues(html, /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g);
 
@@ -58,7 +61,18 @@ const checks = [
     "search is an icon button on every phone width",
     () => /@media \(width<=50rem\)\{[^@]*\.docs-tools[^{]*button\[data-open-modal\]\{[^}]*width:44px/.test(cssText(quickstart, dist)),
   ],
-  ["search in header",() => docsPages.every((html) => headerOf(html).includes("<site-search"))],
+  ["search in header", () => docsPages.every((html) => headerOf(html).includes("<site-search"))],
+  [
+    "code blocks show their language",
+    () =>
+      quickstart.includes('<span class="title">bash</span>') &&
+      !/<span class="title">(text|txt|plaintext)<\/span>/.test(quickstart + deepPage),
+  ],
+  ["group label", () => groupLabel(quickstart) === "Get started" && groupLabel(oidc) === "Sign-in (SSO)"],
+  [
+    "docs menu button",
+    () => /<button\b[^>]*aria-controls="starlight__sidebar"[^>]*>[\s\S]*?Docs menu[\s\S]*?<\/button>/.test(quickstart),
+  ],
 ];
 
 let failed = 0;
