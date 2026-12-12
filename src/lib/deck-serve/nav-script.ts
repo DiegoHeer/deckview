@@ -83,6 +83,10 @@ export const NAV_SCRIPT = `(() => {
       MOVES[data.dir]();
       recheckSoon();
     }
+    if (data && data.type === "dv:goto" && typeof data.key === "string") {
+      goTo(data.key, Number.isInteger(data.index) ? data.index : undefined);
+      recheckSoon();
+    }
     if (data && data.type === "dv:capture") answerCapture();
   });
 
@@ -206,6 +210,38 @@ export const NAV_SCRIPT = `(() => {
     if (!r || typeof r.getSlideNotes !== "function") return "";
     const html = r.getSlideNotes();
     return typeof html === "string" && html ? notesText(html) : "";
+  };
+
+  // A goto tries the deck's own API, then the slide's address, then arrow presses.
+  const STEP_MS = 80;
+  const stepTo = (index, tries) => {
+    const now = attempt(blockSlide);
+    if (!now || now.index === index || tries <= 0) return;
+    if (now.index < index) next();
+    else prev();
+    setTimeout(() => stepTo(index, tries - 1), STEP_MS);
+  };
+  const revealTo = (index) => {
+    const r = reveal();
+    if (!r || typeof r.getSlides !== "function" || typeof r.getIndices !== "function") return false;
+    const target = r.getSlides()[index];
+    if (!target) return false;
+    const { h, v } = r.getIndices(target);
+    r.slide(h, v);
+    return true;
+  };
+  const blockTo = (index) => {
+    const blocks = slideBlocks();
+    const block = blocks[index];
+    if (!block) return;
+    if (block.id) location.hash = "#" + block.id;
+    else block.scrollIntoView();
+    setTimeout(() => stepTo(index, blocks.length), STEP_MS);
+  };
+  const goTo = (key, index) => {
+    if (index !== undefined && attempt(() => revealTo(index))) return;
+    if (key.startsWith("#")) location.hash = key;
+    else if (key.startsWith("slide-") && index !== undefined) blockTo(index);
   };
 
   let lastReport = null;

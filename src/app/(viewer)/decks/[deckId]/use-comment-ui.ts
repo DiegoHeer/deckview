@@ -15,24 +15,23 @@ import type { SlideInfo } from "./viewer-footer";
 export type { Draft };
 
 type Comments = ReturnType<typeof useComments>;
+export type SlideSpot = Pick<ThreadView, "slideKey" | "slideIndex">;
 
 // The panel, the comments on the slide and the draft of the viewer, on top of the comments data.
 export function useCommentUi({
   comments,
   slide,
-  paged,
   fullscreen,
   stageReady,
   openComment,
-  goToSlide,
+  goTo,
 }: {
   comments: Comments;
   slide: SlideInfo | null;
-  paged: boolean;
   fullscreen: boolean;
   stageReady: boolean;
   openComment: string | null;
-  goToSlide: (index: number) => void;
+  goTo: (spot: SlideSpot) => void;
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const { setOpen, setActive } = comments;
@@ -44,7 +43,7 @@ export function useCommentUi({
   const cancel = useCallback(() => setDraft(null), []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new slide drops the draft made on the old one
   useEffect(() => setDraft(null), [slideKey]);
-  useOpenedThread(comments, openComment, paged && slide !== null, goToSlide);
+  useOpenedThread(comments, openComment, slide !== null, goTo);
 
   // A refused guest is asked for the email again; a draft could only fail.
   useEffect(() => {
@@ -77,7 +76,7 @@ export function useCommentUi({
 
   const select = (thread: ThreadView) => {
     setActive(thread.id);
-    if (paged && thread.slideIndex !== null) goToSlide(thread.slideIndex);
+    goTo(thread);
   };
 
   const close = useCallback(() => setOpen(false), [setOpen]);
@@ -126,12 +125,12 @@ function focusDraft() {
   document.querySelector<HTMLTextAreaElement>(".cpop textarea")?.focus();
 }
 
-// A ?comment= link opens the panel on its thread; paged decks also turn to its slide.
+// A ?comment= link opens the panel on its thread and turns to its slide.
 function useOpenedThread(
   comments: Comments,
   openComment: string | null,
   ready: boolean,
-  goToSlide: (index: number) => void,
+  goTo: (spot: SlideSpot) => void,
 ) {
   const turned = useRef(false);
   const revealed = useRef(false);
@@ -149,6 +148,6 @@ function useOpenedThread(
   useEffect(() => {
     if (turned.current || !ready || !opened) return;
     turned.current = true;
-    if (opened.slideIndex !== null) goToSlide(opened.slideIndex);
-  }, [opened, ready, goToSlide]);
+    goTo(opened);
+  }, [opened, ready, goTo]);
 }

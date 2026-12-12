@@ -66,6 +66,15 @@ const navigate = (page: Page, dir: NavDir) =>
     dir,
   );
 
+const goTo = (page: Page, key: string, index?: number) =>
+  page.evaluate(
+    ({ k, i }) =>
+      (
+        document.getElementById("deck") as HTMLIFrameElement
+      ).contentWindow?.postMessage({ type: "dv:goto", key: k, index: i }, "*"),
+    { k: key, i: index },
+  );
+
 const deckLogOf = (frame: Frame) =>
   frame.evaluate(() => (window as unknown as TestWindow).log);
 const keyMessages = (page: Page) =>
@@ -206,6 +215,72 @@ test.describe("slide reports", () => {
         { type: "dv:slide", key: "slide-2", index: 1, count: 3 },
         { type: "dv:slide", key: "slide-1", index: 0, count: 3 },
       ]);
+  });
+
+  test("dv:goto opens the id of a block", async ({ page }) => {
+    await openDeck(page, anchoredDeck.body, anchoredDeck.head, true);
+    await goTo(page, "slide-3", 2);
+    await expect
+      .poll(async () => (await slideKeys(page)).at(-1))
+      .toBe("slide-3");
+    await goTo(page, "slide-1", 0);
+    await expect
+      .poll(async () => (await slideKeys(page)).at(-1))
+      .toBe("slide-1");
+  });
+
+  test("dv:goto presses arrows in a block deck without ids", async ({
+    page,
+  }) => {
+    const move = `document.addEventListener("keydown", (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      const slides = [...document.querySelectorAll(".slide")];
+      const at = slides.findIndex((s) => s.classList.contains("active"));
+      slides[at].classList.remove("active");
+      slides[at + step].classList.add("active");
+    });`;
+    const style = `<style>.slide:not(.active){display:none}</style>`;
+    await openDeck(
+      page,
+      `${style}<div class="slide active">1</div><div class="slide">2</div><div class="slide">3</div>`,
+      move,
+    );
+    await goTo(page, "slide-3", 2);
+    await expect
+      .poll(async () => (await slideKeys(page)).at(-1))
+      .toBe("slide-3");
+    expect(await slideKeys(page)).toEqual(["slide-1", "slide-2", "slide-3"]);
+  });
+
+  test("dv:goto scrolls a scroll deck to the slide", async ({ page }) => {
+    await openDeck(page, sections(4));
+    await goTo(page, "slide-3", 2);
+    await expect
+      .poll(async () => (await slideKeys(page)).at(-1))
+      .toBe("slide-3");
+  });
+
+  test("dv:goto opens an address key", async ({ page }) => {
+    await openDeck(page, "<p>deck</p>", "", true);
+    await goTo(page, "#later");
+    await expect.poll(() => slideKeys(page)).toEqual(["", "#later"]);
+  });
+
+  test("dv:goto drives reveal.js to the slide with that index", async ({
+    page,
+  }) => {
+    const reveal = `window.Reveal = { calls: [], next() {}, prev() {}, on() {},
+      slide(h, v) { this.calls.push("slide:" + h + ":" + v); },
+      getSlides() { return ["a", "b", "c"]; },
+      getIndices(s) { return { h: 1, v: s === "c" ? 1 : 0 }; } };`;
+    const frame = await openDeck(page, "<p>deck</p>", reveal);
+    await goTo(page, "#/1/1", 2);
+    await expect
+      .poll(() =>
+        frame.evaluate(() => (window as unknown as TestWindow).Reveal.calls),
+      )
+      .toEqual(["slide:1:1"]);
   });
 
   test("reports the slide block on screen in a scroll deck", async ({
