@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { authLogger } from "./auth-log";
+import { createTestDb } from "@/db/test-db";
+import { createAuth } from "./auth";
+import { authLogger, logSignInFailure } from "./auth-log";
 import { logger } from "./log";
+
+const APP = "http://localhost:3000";
+const CALLBACK = `${APP}/api/auth/callback/oidc`;
+
+function redirect(location: string): Response {
+  return new Response(null, { status: 302, headers: { location } });
+}
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -19,5 +28,68 @@ describe("authLogger", () => {
     const spy = vi.spyOn(logger("auth"), "warn");
     authLogger.log("warn", "Code not found");
     expect(spy).toHaveBeenCalledWith({}, "Code not found");
+  });
+});
+
+describe("logSignInFailure", () => {
+  it("logs the error code of a failed callback", () => {
+    const spy = vi.spyOn(logger("auth"), "warn");
+    logSignInFailure(
+      new Request(`${CALLBACK}?code=secret&state=x`),
+      redirect(
+        "/not-invited?error=not_invited&error_description=This+email+has+not+been+invited",
+      ),
+    );
+    expect(spy).toHaveBeenCalledWith(
+      {
+        error: "not_invited",
+        description: "This email has not been invited",
+        provider: "oidc",
+      },
+      "Sign-in failed",
+    );
+  });
+
+  it("stays quiet when the sign-in worked", () => {
+    const spy = vi.spyOn(logger("auth"), "warn");
+    logSignInFailure(new Request(`${CALLBACK}?code=c&state=s`), redirect("/"));
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("ignores redirects outside the callback", () => {
+    const spy = vi.spyOn(logger("auth"), "warn");
+    logSignInFailure(
+      new Request(`${APP}/api/auth/sign-in/social`),
+      redirect("/x?error=y"),
+    );
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("ignores the POST callback, which forwards to the GET one", () => {
+    const spy = vi.spyOn(logger("auth"), "warn");
+    logSignInFailure(
+      new Request(CALLBACK, { method: "POST" }),
+      redirect(`${CALLBACK}?error=access_denied`),
+    );
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("logs the redirect Better Auth really sends", async () => {
+    const auth = createAuth(createTestDb(), {
+      appUrl: APP,
+      secret: "a-test-secret-that-is-long-enough-1234",
+      issuer: "http://idp.invalid",
+      clientId: "id",
+      clientSecret: "secret",
+      scopes: ["openid", "email"],
+      providerName: "Test",
+    });
+    const spy = vi.spyOn(logger("auth"), "warn");
+    const request = new Request(`${CALLBACK}?error=access_denied`);
+    logSignInFailure(request, await auth.handler(request));
+    expect(spy).toHaveBeenCalledWith(
+      expect.objectContaining({ error: "state_not_found", provider: "oidc" }),
+      "Sign-in failed",
+    );
   });
 });
