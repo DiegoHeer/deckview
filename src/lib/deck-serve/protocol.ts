@@ -4,6 +4,8 @@ import type { NavDir } from "@/lib/nav-dir";
 
 export type ParentMessage =
   | { type: "dv:nav"; dir: NavDir }
+  // Turns to a slide the deck reported before, e.g. the slide of a comment.
+  | { type: "dv:goto"; key: string; index?: number }
   | { type: "dv:capture" };
 
 // Kept apart from DeckMessage: the viewer treats an unknown deck message as a tap.

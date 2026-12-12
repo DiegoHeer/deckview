@@ -29,7 +29,7 @@ import { OldVersionBanner } from "./old-version-banner";
 import { PdfStage } from "./pdf-stage";
 import { PinLayer } from "./pin-layer";
 import { RemoteControl } from "./remote-control";
-import { useCommentUi } from "./use-comment-ui";
+import { type SlideSpot, useCommentUi } from "./use-comment-ui";
 import { useComments } from "./use-comments";
 import { useFullscreen } from "./use-fullscreen";
 import { useRemote } from "./use-remote";
@@ -102,13 +102,23 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
     (action: TouchAction) => (action === "tap" ? fs.toggleIdle() : nav(action)),
     [fs.toggleIdle, nav],
   );
-  const goToSlide = useCallback(
-    (index: number) =>
-      setPage((p) => ({
-        ...p,
-        index: Math.max(0, Math.min(index, p.count - 1)),
-      })),
-    [],
+  const goTo = useCallback(
+    ({ slideKey, slideIndex }: SlideSpot) => {
+      if (!paged) {
+        const message: ParentMessage = {
+          type: "dv:goto",
+          key: slideKey,
+          ...(slideIndex !== null && { index: slideIndex }),
+        };
+        frame.current?.contentWindow?.postMessage(message, "*");
+      } else if (slideIndex !== null) {
+        setPage((p) => ({
+          ...p,
+          index: Math.max(0, Math.min(slideIndex, p.count - 1)),
+        }));
+      }
+    },
+    [paged],
   );
 
   const shownSlide = useMemo<SlideInfo | null>(() => {
@@ -125,11 +135,10 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
   const ui = useCommentUi({
     comments,
     slide: shownSlide,
-    paged,
     fullscreen: fs.on,
     stageReady,
     openComment: data.openComment,
-    goToSlide,
+    goTo,
   });
   const remote = useRemote({
     createUrl: data.links.remote,
