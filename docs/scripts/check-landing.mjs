@@ -156,6 +156,8 @@ const checks = [
       ].every((text) => html.includes(text)),
   ],
   ["how link", () => html.includes('href="#how"')],
+  ["star count slot", () => /<a[^>]*class="github"[\s\S]*?<span[^>]*data-stars[^>]*hidden/.test(html)],
+  ["phone menu", () => /popovertarget="site-menu"/.test(html) && /id="site-menu"[^>]*popover/.test(html)],
 ];
 
 let failed = 0;
