@@ -15,9 +15,12 @@ import {
   type ThreadView,
 } from "@/db/comments";
 import { listVersions } from "@/db/decks";
+import { logger } from "@/lib/log";
 import { notifyComment } from "@/lib/mail";
 import { cleanBody, cleanSpot } from "./body";
 import type { CommentActor } from "./rules";
+
+const log = logger("comments");
 
 export type CommentChange =
   | { kind: "thread"; version: number; spot: unknown; body: unknown }
@@ -161,7 +164,7 @@ function errorMessage(error: unknown): string {
   if (error instanceof InvalidSpot) return COMMENT_ERRORS.invalid_spot;
   if (error instanceof Limited) return COMMENT_ERRORS.limited;
   if (error instanceof CommentError) return COMMENT_ERRORS[error.code];
-  console.error("Could not change a comment:", error);
+  log.error({ err: error }, "Could not change a comment");
   return COMMENT_ERRORS.failed;
 }
 
