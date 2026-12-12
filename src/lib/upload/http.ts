@@ -14,9 +14,11 @@ export async function handleUpload(
   request: Request,
   deckId?: string,
 ): Promise<Response> {
+  let userId: string | undefined;
   try {
     const user = await getSessionUser();
     if (!user) throw new UploadError("unauthorized");
+    userId = user.id;
     const length = request.headers.get("content-length");
     if (Number(length) > MAX_UPLOAD_BYTES + FORM_OVERHEAD) {
       throw new UploadError("too_large");
@@ -24,7 +26,7 @@ export async function handleUpload(
     const file = await readFile(request, length === null);
     const bytes = new Uint8Array(await file.arrayBuffer());
     const { deck, version } = await storeUpload(getDb(), {
-      userId: user.id,
+      userId,
       file: { name: file.name, bytes },
       deckId,
     });
@@ -38,8 +40,14 @@ export async function handleUpload(
       { status: 201 },
     );
   } catch (error) {
-    if (error instanceof UploadError) return errorResponse(error);
-    log.error({ err: error }, "Upload failed");
+    if (error instanceof UploadError) {
+      log.info(
+        { code: error.code, reason: reasonOf(error), userId, deckId },
+        "Upload rejected",
+      );
+      return errorResponse(error);
+    }
+    log.error({ err: error, userId, deckId }, "Upload failed");
     return errorResponse(new UploadError("server_error"));
   }
 }
@@ -52,6 +60,13 @@ async function readFile(request: Request, chunked: boolean): Promise<File> {
   const file = form?.get("file");
   if (!(file instanceof File)) throw new UploadError("bad_request");
   return file;
+}
+
+// The cause says why, e.g. which zip check failed; the user-facing message does not.
+function reasonOf(error: UploadError): string | undefined {
+  const { cause } = error;
+  if (cause === undefined) return undefined;
+  return cause instanceof Error ? cause.message : String(cause);
 }
 
 function errorResponse(error: UploadError): Response {

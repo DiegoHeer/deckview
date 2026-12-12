@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { logger } from "@/lib/log";
 import { handleUpload } from "./http";
 
 vi.mock("@/lib/session", () => ({
@@ -18,6 +19,8 @@ function multipart(body: string, length?: number): Request {
   });
 }
 
+afterEach(() => vi.restoreAllMocks());
+
 describe("handleUpload", () => {
   it("refuses a declared body over the limit before reading it", async () => {
     const res = await handleUpload(multipart("", 30_000_000));
@@ -35,5 +38,19 @@ describe("handleUpload", () => {
     const res = await handleUpload(multipart("--x\r\ncut off", 12));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe("bad_request");
+  });
+
+  it("logs a rejection with its code and who sent it", async () => {
+    const spy = vi.spyOn(logger("upload"), "info");
+    await handleUpload(multipart("--x\r\ncut off", 12), "deck-1");
+    expect(spy).toHaveBeenCalledWith(
+      {
+        code: "bad_request",
+        reason: undefined,
+        userId: "owner",
+        deckId: "deck-1",
+      },
+      "Upload rejected",
+    );
   });
 });
