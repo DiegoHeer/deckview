@@ -19,6 +19,11 @@ export default defineConfig({
       social: [
         { icon: "github", label: "GitHub", href: "https://github.com/DiegoHeer/deckview" },
       ],
+      customCss: ["@fontsource-variable/geist", "@fontsource-variable/geist-mono", "./src/styles/docs.css"],
+      components: {
+        ThemeProvider: "./src/components/docs/ThemeProvider.astro",
+        ThemeSelect: "./src/components/docs/ThemeSelect.astro",
+      },
       editLink: { baseUrl: "https://github.com/DiegoHeer/deckview/edit/main/docs/" },
       lastUpdated: true,
       plugins: [starlightLinksValidator()],

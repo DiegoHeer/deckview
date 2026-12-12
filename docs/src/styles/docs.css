@@ -1,0 +1,75 @@
+/* DeckView look for the Starlight docs pages: the app's color tokens (src/app/globals.css),
+   mapped onto Starlight's variables, and Geist. Dark is the default; light comes from the
+   theme button. The landing page does not load this file. */
+
+:root {
+  --bg: #09090b;
+  --sf: #111113;
+  --sf2: #18181b;
+  --bd: #27272a;
+  --bd2: #3f3f46;
+  --ink: #fafafa;
+  --mu: #a1a1aa;
+  --ac: #60a5fa;
+  --acs: #172554;
+
+  --lg1: #52525b;
+  --lg2: #93c5fd;
+  --lf0: #0b1a3f;
+  --lf1: #1d4ed8;
+  --lf2: #60a5fa;
+
+  --sl-color-white: var(--ink);
+  --sl-color-gray-1: #e4e4e7;
+  --sl-color-gray-2: #d4d4d8;
+  --sl-color-gray-3: var(--mu);
+  --sl-color-gray-4: #71717a;
+  --sl-color-gray-5: var(--bd2);
+  --sl-color-gray-6: var(--bd);
+  --sl-color-gray-7: var(--sf2);
+  --sl-color-black: var(--bg);
+
+  --sl-color-accent-low: var(--acs);
+  --sl-color-accent: var(--ac);
+  --sl-color-accent-high: #bfdbfe;
+  --sl-color-text-accent: var(--ac);
+
+  --sl-color-bg-nav: var(--bg);
+  --sl-color-bg-sidebar: var(--bg);
+  --sl-color-bg-inline-code: var(--sf2);
+  --sl-color-hairline: var(--bd);
+  --sl-color-hairline-light: var(--bd);
+  --sl-color-hairline-shade: var(--bd);
+
+  --sl-font: "Geist Variable", system-ui, sans-serif;
+  --sl-font-mono: "Geist Mono Variable", ui-monospace, monospace;
+}
+
+:root[data-theme="light"] {
+  --bg: #ffffff;
+  --sf: #fafafa;
+  --sf2: #f4f4f5;
+  --bd: #e4e4e7;
+  --bd2: #d4d4d8;
+  --ink: #09090b;
+  --mu: #6b6b74;
+  --ac: #2563eb;
+  --acs: #eff6ff;
+
+  --lg1: #d4d4d8;
+  --lg2: #60a5fa;
+  --lf0: #09090b;
+  --lf1: #1e40af;
+  --lf2: #3b6fe0;
+
+  --sl-color-gray-1: #18181b;
+  --sl-color-gray-2: #27272a;
+  --sl-color-gray-3: var(--mu);
+  --sl-color-gray-4: #a1a1aa;
+  --sl-color-accent-high: #1e40af;
+  --sl-color-text-invert: #ffffff;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}

@@ -1,0 +1,5 @@
+{/* Inline, so the theme is set before the first paint. Dark unless the reader picked light; the OS preference is ignored. */}
+<script is:inline>
+  document.documentElement.dataset.theme =
+    typeof localStorage !== "undefined" && localStorage.getItem("starlight-theme") === "light" ? "light" : "dark";
+</script>
