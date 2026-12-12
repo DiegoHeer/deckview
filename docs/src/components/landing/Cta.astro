@@ -1,0 +1,33 @@
+---
+const base = import.meta.env.BASE_URL;
+---
+
+<section class="lp-section cta">
+  <div class="box">
+    <h2 class="lp-h2">Put your next deck on a short link</h2>
+    <div class="actions">
+      <a class="btn btn-primary" href={`${base}getting-started/quickstart/`}>Read the quickstart</a>
+      <a class="btn" href="https://github.com/DiegoHeer/deckview">Star on GitHub</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cta {
+    padding-bottom: 120px;
+  }
+  .box {
+    border: 1px solid var(--bd);
+    border-radius: 16px;
+    padding: 56px 24px;
+    text-align: center;
+    background: var(--sf);
+  }
+  .actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 24px;
+  }
+</style>

@@ -1,0 +1,139 @@
+---
+// The README Quickstart steps, so a copied block runs. Values the user changes are green.
+const base = import.meta.env.BASE_URL;
+
+const escape = (text: string) =>
+  text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+const value = (text: string) => `<span class="value">${escape(text)}</span>`;
+const comment = (text: string) => `<span class="comment">${text}</span>`;
+
+const lines = [
+  escape("curl -O https://raw.githubusercontent.com/DiegoHeer/deckview/main/docker-compose.yml"),
+  comment(
+    `# set ${value("APP_URL")}, ${value("OIDC_ISSUER")} and ${value("OIDC_CLIENT_ID")} in docker-compose.yml`,
+  ),
+  escape(`printf "AUTH_SECRET='%s'\\nOIDC_CLIENT_SECRET='%s'\\n" "$(openssl rand -hex 32)" `) +
+    value("'your-client-secret'") +
+    escape(" > .env"),
+  escape("mkdir -p data && sudo chown 1000:1000 data"),
+  escape("docker compose up -d"),
+];
+
+const bullets = [
+  "SQLite inside, no database server",
+  "amd64 and arm64, so a Raspberry Pi works",
+  "Email is optional",
+  "Open source, AGPL-3.0",
+];
+---
+
+<section id="install" class="lp-section">
+  <div class="row">
+    <div class="intro">
+      <h2 class="lp-h2">One container. Two minutes.</h2>
+      <ul>
+        {bullets.map((bullet) => <li><span aria-hidden="true">✓ </span>{bullet}</li>)}
+      </ul>
+    </div>
+    <div class="terminal">
+      <div class="bar">
+        <span class="mono">Terminal</span>
+        <button type="button" data-copy>Copy</button>
+      </div>
+      <pre class="mono" data-copy-source set:html={lines.join("\n")} />
+      <a class="more" href={`${base}getting-started/quickstart/`}>Full steps in the Quickstart</a>
+    </div>
+  </div>
+</section>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+    const pre = button.closest(".terminal")?.querySelector("pre");
+    if (!pre) continue;
+    const selectText = () => getSelection()?.selectAllChildren(pre);
+    button.addEventListener("click", () => {
+      if (!navigator.clipboard) return selectText();
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        button.textContent = "Copied";
+        setTimeout(() => (button.textContent = "Copy"), 2000);
+      }, selectText);
+    });
+  }
+</script>
+
+<style>
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    align-items: center;
+  }
+  .intro {
+    flex: 1 1 360px;
+    min-width: 0;
+  }
+  ul {
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 10px;
+    color: var(--mu);
+  }
+  .terminal {
+    flex: 1 1 520px;
+    min-width: 0;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--sf2);
+    border: 1px solid var(--bd);
+    border-bottom: 0;
+    border-radius: 12px 12px 0 0;
+    padding: 8px 10px 8px 16px;
+    font-size: 12px;
+    color: var(--mu);
+  }
+  button {
+    font: inherit;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--sf);
+    border: 1px solid var(--bd2);
+    border-radius: 6px;
+    padding: 4px 12px;
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--mu);
+  }
+  pre {
+    margin: 0;
+    background: var(--sf);
+    border: 1px solid var(--bd);
+    border-radius: 0 0 12px 12px;
+    padding: 20px 22px;
+    font-size: 14px;
+    line-height: 1.8;
+    overflow-x: auto;
+    color: var(--ink);
+  }
+  pre :global(.comment) {
+    color: var(--mu);
+  }
+  pre :global(.value) {
+    color: var(--ok);
+  }
+  .more {
+    display: inline-block;
+    margin-top: 14px;
+    font-size: 15px;
+  }
+</style>

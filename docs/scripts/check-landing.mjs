@@ -39,6 +39,32 @@ function brokenInternal(text) {
   });
 }
 
+const INSTALL = [
+  "curl -O https://raw.githubusercontent.com/DiegoHeer/deckview/main/docker-compose.yml",
+  "# set APP_URL, OIDC_ISSUER and OIDC_CLIENT_ID in docker-compose.yml",
+  `printf "AUTH_SECRET='%s'\\nOIDC_CLIENT_SECRET='%s'\\n" "$(openssl rand -hex 32)" 'your-client-secret' > .env`,
+  "mkdir -p data && sudo chown 1000:1000 data",
+  "docker compose up -d",
+].join("\n");
+
+const entities = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", "#x27": "'" };
+const decode = (text) => text.replace(/&(amp|lt|gt|quot|#39|#x27);/g, (_, name) => entities[name]);
+
+function installText(text) {
+  const pre = text.match(/<pre\b[^>]*data-copy-source[^>]*>([\s\S]*?)<\/pre>/);
+  return pre ? decode(pre[1].replace(/<[^>]+>/g, "")) : "";
+}
+
+function missingAnchors(text) {
+  const ids = new Set(attrValues(text, /\bid="([^"]+)"/g));
+  return attrValues(text, /\bhref="#([^"]+)"/g).filter((id) => !ids.has(id));
+}
+
+function inOrder(text, phrases) {
+  const places = phrases.map((phrase) => text.indexOf(phrase));
+  return places.every((place, i) => place >= 0 && (i === 0 || place > places[i - 1]));
+}
+
 const checks = [
   ["one <h1>", () => count(html, /<h1[\s>]/g) === 1],
   ["h1 is hero card 1", () => /<h1[^>]*>[^<]*Stop sending decks as attachments\./.test(html)],
@@ -46,6 +72,18 @@ const checks = [
   ["no external resource loads", () => externalResources(html), true],
   ["internal links resolve", () => brokenInternal(html), true],
   ["reduced motion handled", () => cssText().includes("prefers-reduced-motion")],
+  ["install block is the real steps", () => installText(html) === INSTALL],
+  ["anchor targets exist", () => missingAnchors(html), true],
+  ["copy button present", () => /<button[^>]*data-copy\b/.test(html)],
+  [
+    "tile order",
+    () =>
+      inOrder(html, [
+        "Upload what you already have",
+        "Share inside your team",
+        "Sign in with your own SSO",
+      ]),
+  ],
 ];
 
 let failed = 0;
