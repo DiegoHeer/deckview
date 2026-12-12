@@ -1,0 +1,83 @@
+---
+// Back and next arrows plus one dot per step. step-player.ts wires them to the animations.
+interface Props {
+  label: string;
+  steps: string[];
+}
+
+const { label, steps } = Astro.props;
+---
+
+<div class="steps-nav" data-steps role="group" aria-label={label}>
+  <button type="button" class="arrow" data-step-prev aria-label="Previous">‹</button>
+  {
+    steps.map((step, i) => (
+      <button
+        type="button"
+        class="dot"
+        data-step={i}
+        aria-label={step}
+        aria-current={i === 0 ? "step" : undefined}
+      />
+    ))
+  }
+  <button type="button" class="arrow" data-step-next aria-label="Next">›</button>
+</div>
+
+<style>
+  .steps-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  button {
+    position: relative;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+    padding: 0;
+  }
+  .arrow {
+    width: 36px;
+    height: 36px;
+    margin: 0 4px;
+    border-radius: 50%;
+    border: 1px solid var(--bd2);
+    background: var(--sf2);
+    font-size: 18px;
+    line-height: 1;
+  }
+  .arrow:hover {
+    border-color: var(--mu);
+  }
+  /* Bigger hit area than the 36 px circle. */
+  .arrow::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+  .dot {
+    padding: 18px 3px;
+  }
+  .dot::before {
+    content: "";
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 99px;
+    background: var(--bd2);
+  }
+  .dot:hover::before {
+    background: var(--mu);
+  }
+  .dot[aria-current="step"]::before {
+    width: 22px;
+    background: var(--ac);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--ac);
+    outline-offset: 2px;
+    border-radius: 99px;
+  }
+</style>
