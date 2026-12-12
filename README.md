@@ -33,7 +33,7 @@ tags and the first sign-in: see the full
 Read the docs at **https://diegoheer.github.io/deckview/**. The source is in `docs/`:
 
 - [Quickstart](docs/src/content/docs/getting-started/quickstart.md): compose, Docker, image tags, first sign-in
-- [Connect an OIDC provider](docs/src/content/docs/sign-in/oidc.md): redirect URI, scopes, email claim
+- [Connect an OIDC provider](docs/src/content/docs/sign-in/oidc.md): what every provider needs, with guides for Authelia, Pocket ID and Authentik
 - [Upload decks](docs/src/content/docs/use/upload.md): file types, limits, where versions are stored
 - [Viewer](docs/src/content/docs/use/viewer.md): keys, versions, sandbox, phone remote
 - [Send email (SMTP)](docs/src/content/docs/self-hosting/email.md): set up with Gmail or another account, what it sends
