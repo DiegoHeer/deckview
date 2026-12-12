@@ -8,7 +8,10 @@ const landing = readPage(dist, "index.html");
 const checks = [
   [
     "logo reads theme variables",
-    () => landing.includes("var(--lg1, #52525b)") && landing.includes("var(--lf2, #60a5fa)"),
+    () =>
+      landing.includes("var(--lg1, #52525b)") &&
+      landing.includes("var(--lf2, #60a5fa)") &&
+      !/(fill|stop-color)="#(52525b|93c5fd|0b1a3f|1d4ed8|60a5fa)"/.test(landing),
   ],
 ];
 
