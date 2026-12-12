@@ -3,9 +3,11 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { createTransport } from "nodemailer";
 import { closeDb, getDb } from "@/db/client";
 import { purgeOutbox } from "@/db/outbox";
+import { logger } from "@/lib/log";
 import { readSmtpEnv, type SmtpConfig } from "@/lib/mail/config";
 import { deliverDue, isMissingTable, type Transport } from "./worker";
 
+const log = logger("mailer");
 const POLL_MS = 5_000;
 const KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 // Under the launcher's 4 s kill timer, so a send in progress can finish.
@@ -38,9 +40,9 @@ async function tick(transport: Transport, from: string): Promise<void> {
     purgeOutbox(db, new Date(now.getTime() - KEEP_MS));
   } catch (e) {
     if (isMissingTable(e)) {
-      console.log("Mail worker: waiting for the database migrations");
+      log.info("Waiting for the database migrations");
     } else {
-      console.error("Mail worker:", e);
+      log.error({ err: e }, "Mail worker tick failed");
     }
   }
 }
@@ -48,7 +50,7 @@ async function tick(transport: Transport, from: string): Promise<void> {
 function main(): void {
   const config = readSmtpEnv();
   if (!config) {
-    console.log("Mail worker: SMTP is not configured, nothing to do");
+    log.info("SMTP is not configured, nothing to do");
     return;
   }
   const transport = smtpTransport(config);
@@ -71,7 +73,7 @@ function main(): void {
   };
   process.on("SIGTERM", () => void stop());
   process.on("SIGINT", () => void stop());
-  console.log(`Mail worker: sending through ${config.host}:${config.port}`);
+  log.info(`Sending through ${config.host}:${config.port}`);
   loop();
 }
 

@@ -13,6 +13,8 @@ title: Environment variables
 | `OIDC_PROVIDER_NAME`                    | no       | Sign-in button label, default "SSO"                                                      |
 | `DATA_DIR`                              | no       | Default `/data`                                                                          |
 | `PORT`                                  | no       | Default `3000`                                                                           |
+| `LOG_LEVEL`                             | no       | `fatal`, `error`, `warn`, `info` (default), `debug`, `trace` or `silent`                 |
+| `LOG_FORMAT`                            | no       | `pretty` (default): readable lines; `json`: one JSON object per line, for log tools      |
 | `OFFICE2PDF_BIN`                        | no       | PowerPoint converter, default `office2pdf` (found on `PATH`)                             |
 | `OFFICE2PDF_FONTS`                      | no       | Font folder for the converter, default `/usr/share/fonts/truetype/crosextra`             |
 | `SMTP_HOST`                             | no       | SMTP server; email is on only when this is set (see [Email](../self-hosting/email.md))       |

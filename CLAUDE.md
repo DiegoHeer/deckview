@@ -37,6 +37,7 @@ src/components/upload/  upload provider (button, drop overlay, progress), one pe
 src/proxy.ts          Next 16 proxy: 503 while unconfigured, cookie check, public paths
 src/lib/auth.ts       Better Auth config, lazy getAuth(); invite gate in auth-gate.ts
 src/lib/session.ts    getSessionUser, requireUser, requireAdmin
+src/lib/log.ts        the pino logger; LOG_LEVEL and LOG_FORMAT (pretty or json)
 src/db/               schema, client, migrate, deck and user helpers (+ test-db for tests)
 src/instrumentation.ts  runs the migrations once when the server starts
 src/lib/mail/         optional email: SMTP config, outbox enqueue, templates
@@ -148,6 +149,8 @@ cd docs && pnpm build  # build the docs; fails on a broken internal link
 - Conventional Commits, atomic. Scopes name the surface: `viewer`, `upload`, `share`, `auth`,
   `db`, `ci`.
 - PRs merge with merge commits only. Aim for about 600 changed lines per PR.
+- Server code logs through `logger("<module>")` from `@/lib/log` (pino), not `console`. Pass
+  errors as `{ err }`, so the stack and the cause are kept. Never import it into browser code.
 
 ## CI
 
