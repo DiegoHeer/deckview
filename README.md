@@ -36,7 +36,7 @@ Read the docs at **https://diegoheer.github.io/deckview/**. The source is in `do
 - [Connect an OIDC provider](docs/src/content/docs/sign-in/oidc.md): redirect URI, scopes, email claim
 - [Upload decks](docs/src/content/docs/use/upload.md): file types, limits, where versions are stored
 - [Viewer](docs/src/content/docs/use/viewer.md): keys, versions, sandbox, phone remote
-- [Send email (SMTP)](docs/src/content/docs/self-hosting/email.md): optional email and what it sends
+- [Send email (SMTP)](docs/src/content/docs/self-hosting/email.md): set up with Gmail or another account, what it sends
 - [Reverse proxy](docs/src/content/docs/self-hosting/reverse-proxy.md): Caddy, Traefik and nginx examples
 - [Back up and upgrade](docs/src/content/docs/self-hosting/backup-and-upgrade.md): what to back up, restore, upgrade
 - [Environment variables](docs/src/content/docs/reference/environment-variables.md): every setting
