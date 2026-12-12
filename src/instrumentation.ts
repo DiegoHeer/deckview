@@ -8,8 +8,10 @@ export async function register(): Promise<void> {
   const { clearStaging } = await import("./lib/upload/store");
   const { fillThumbStamps } = await import("./lib/thumbnail/stamps");
   const { smtpEnvIssues } = await import("./lib/mail/config");
+  const { startupInfo } = await import("./lib/startup-info");
   const { logger } = await import("./lib/log");
   const log = logger("startup");
+  log.info(startupInfo(), "DeckView is starting");
   migrateDb(getDb());
   clearStaging();
   fillThumbStamps(getDb());
