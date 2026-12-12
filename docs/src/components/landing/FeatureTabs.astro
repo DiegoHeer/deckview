@@ -1,0 +1,803 @@
+---
+// "See what it does": four tabs that copy real DeckView screens. Auto-advance every 5 s until
+// the visitor clicks or uses a key; WAI-ARIA tabs pattern with a roving tabindex.
+const tabs = [
+  { id: "share", name: "Share", line: "Two-word link and QR code" },
+  { id: "present", name: "Present", line: "Your phone is the remote" },
+  { id: "views", name: "Views", line: "See who opened it" },
+  { id: "versions", name: "Versions", line: "One link, always the newest" },
+];
+
+const switches = [
+  { label: "Ask for email", hint: "Viewers enter an email before the deck opens", on: true },
+  { label: "Allow download", hint: "Show the download button", on: false },
+  { label: "Allow older versions", hint: "Viewers can switch between versions", on: true },
+  { label: "Expires", hint: "The link stops after this day", on: true, date: "2027-01-31" },
+];
+
+const stats = [
+  ["visits", "14"],
+  ["people", "6"],
+  ["total time", "1h 12m"],
+  ["avg. deck seen", "78%"],
+];
+const visitsPerDay = [10, 25, 15, 0, 40, 55, 30, 20, 70, 45, 85, 100];
+const people = [
+  { who: "sam@northwind.example", isNew: true, seen: 12, visits: "3", comments: "2 comments", time: "24m", last: "today" },
+  { who: "alex@contoso.example", isNew: true, seen: 9, visits: "2", time: "11m", last: "today" },
+  { who: "Unknown visitor 1", unknown: true, seen: 4, visits: "1", time: "3m", last: "Tue" },
+];
+
+const versions = [
+  { v: "v3", note: "Final, after review", when: "today", current: true },
+  { v: "v2", note: "Review draft", when: "Tue" },
+  { v: "v1", note: "First draft", when: "Mon" },
+];
+---
+
+<section id="how" class="lp-section">
+  <h2 class="lp-h2">See what it does</h2>
+  <div class="tablist" role="tablist" aria-label="Features">
+    {
+      tabs.map((tab, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`tab-${tab.id}`}
+          aria-controls={`panel-${tab.id}`}
+          aria-selected={i === 0 ? "true" : "false"}
+          tabindex={i === 0 ? "0" : "-1"}
+        >
+          <span class="tab-name">{tab.name}</span>
+          <span class="tab-line">{tab.line}</span>
+          <span class="tab-track" aria-hidden="true"><span class="fill" /></span>
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="stage">
+    <div class="panel" role="tabpanel" id="panel-share" aria-labelledby="tab-share">
+      <div class="fi share">
+        <div class="share-head">
+          <div class="strong">Share “Launch plan”</div>
+          <div class="muted">Links always show the newest version.</div>
+        </div>
+        <div class="share-body">
+          <div class="subtabs"><span class="on">Public link</span><span>Team</span></div>
+          <div class="share-row">
+            <svg class="qr" width="96" height="96" viewBox="0 0 21 21" aria-hidden="true">
+              <path fill="#09090b" fill-rule="evenodd" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM14 0h7v7h-7zm1 1v5h5V1zm1 1h3v3h-3zM0 14h7v7H0zm1 1v5h5v-5zm1 1h3v3H2zM9 0h2v2H9zm0 3h1v3H9zm2 1h2v2h-2zM8 8h3v1H8zm4 0h2v3h-2zM0 9h2v2H0zm3 0h3v1H3zm6 2h2v3H9zm6-2h3v2h-3zm4 3h2v2h-2zM8 15h3v2H8zm4-1h2v2h-2zm3 2h3v2h-3zm-3 3h4v2h-4zm6 0h3v2h-3zM9 19h2v2H9z"></path>
+            </svg>
+            <div class="grow">
+              <div class="link-box"><span class="mono">decks.example.com/s/brave-otter</span><span class="copy">Copy</span></div>
+              <div class="muted small">Type it on any computer, or scan it with a phone.</div>
+            </div>
+          </div>
+          <ul class="switches">
+            {
+              switches.map((s) => (
+                <li>
+                  <span class="grow">
+                    {s.label}
+                    <span class="muted small block">{s.hint}</span>
+                    {s.date && <span class="mono date">{s.date}</span>}
+                  </span>
+                  <i class:list={["switch", { on: s.on }]} />
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-present" aria-labelledby="tab-present" hidden>
+      <div class="fi present">
+        <div class="slide" aria-hidden="true">
+          <div class="slide-title">What shipped</div>
+          <div class="boxes"><i style="background: #eff6ff"></i><i style="background: #f0fdf4"></i><i style="background: #fff7ed"></i></div>
+        </div>
+        <div class="phone" aria-hidden="true">
+          <div class="phone-head">
+            <div class="grow"><div class="phone-name">Q3 product review</div><div class="status"><i></i>Connected</div></div>
+            <span class="mono timer">06:38</span>
+          </div>
+          <div class="phone-body">
+            <p class="mono count"><span>2</span><span class="muted">/ 12</span></p>
+            <div class="phone-track"><div></div></div>
+            <p class="notes-label">NOTES</p>
+            <p class="notes">Thank the mobile team. Beta signups opened on Monday.</p>
+          </div>
+          <div class="phone-buttons"><span class="back">Back</span><span class="next">Next ›</span></div>
+        </div>
+        <p class="caption">
+          Speaker notes from your .pptx show on the phone. Hold a button to jump to the start or end.
+        </p>
+      </div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-views" aria-labelledby="tab-views" hidden>
+      <div class="fi views">
+        <div class="views-head">
+          <div class="grow">
+            <div class="strong big">Q3 product review</div>
+            <div class="muted small">Public link · decks.example.com/s/brave-otter</div>
+          </div>
+          <span class="mono new-pill">● 2 new</span>
+        </div>
+        <dl class="stats">
+          {stats.map(([label, value]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}
+        </dl>
+        <div class="chart" aria-hidden="true">
+          {visitsPerDay.map((h, i) => <i class:list={["gr", { recent: i >= 10 }]} style={`height: ${h}%`} />)}
+        </div>
+        <div class="subtabs"><span class="on">People</span><span>Visits</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Person</th><th>Seen</th><th>Visits</th><th>Time</th><th>Last seen</th></tr></thead>
+            <tbody class="mono">
+              {
+                people.map((p) => (
+                  <tr>
+                    <td class="person">
+                      <span class:list={{ muted: p.unknown }}>{p.who}</span>
+                      {p.isNew && <span class="mono new">new</span>}
+                    </td>
+                    <td>
+                      <span class="seen">
+                        <i style={`--p: ${Math.round((p.seen / 12) * 100)}%`} />
+                        {p.seen}/12
+                      </span>
+                    </td>
+                    <td>
+                      {p.visits}
+                      {p.comments && <span class="muted"> · {p.comments}</span>}
+                    </td>
+                    <td>{p.time}</td>
+                    <td>{p.last}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="caption left">
+          Turn on “Ask for email” to see who it was. Open a row for the time spent on each slide.
+        </p>
+      </div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-versions" aria-labelledby="tab-versions" hidden>
+      <div class="fi versions">
+        <div class="versions-head">
+          <div class="grow"><div>Launch plan</div><div class="muted small">PPTX · yours</div></div>
+          <span class="mono pill">v3 ▾</span>
+        </div>
+        <ul class="version-list">
+          {
+            versions.map((v) => (
+              <li class:list={{ current: v.current }}>
+                <span class="mono v">{v.v}</span>
+                <span class="grow">{v.note}</span>
+                <span class="muted small">{v.when}</span>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="caption left">
+          The short link always opens the newest version. Open an older one, or let visitors switch.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const list = document.querySelector<HTMLElement>('#how [role="tablist"]');
+  if (list) {
+    const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panels = tabs.map((tab) => document.getElementById(tab.getAttribute("aria-controls")!)!);
+    let current = 0;
+    let timer: number | undefined;
+
+    const select = (index: number, focus = false) => {
+      current = (index + tabs.length) % tabs.length;
+      tabs.forEach((tab, i) => {
+        const on = i === current;
+        tab.setAttribute("aria-selected", String(on));
+        tab.tabIndex = on ? 0 : -1;
+        panels[i].hidden = !on;
+      });
+      // Re-adding the class restarts the fill and fade animations.
+      for (const el of [tabs[current].querySelector(".fill"), panels[current].firstElementChild]) {
+        if (!el) continue;
+        const name = el.classList.contains("fill") ? "run" : "show";
+        el.classList.remove(name);
+        void (el as HTMLElement).offsetWidth;
+        el.classList.add(name);
+      }
+      if (focus) tabs[current].focus();
+    };
+
+    const stopForGood = () => {
+      if (timer === undefined) return;
+      clearInterval(timer);
+      timer = undefined;
+      list.classList.add("stopped");
+    };
+
+    const keys: Record<string, () => number> = {
+      ArrowRight: () => current + 1,
+      ArrowLeft: () => current - 1,
+      Home: () => 0,
+      End: () => tabs.length - 1,
+    };
+
+    list.addEventListener("click", (event) => {
+      stopForGood();
+      const tab = (event.target as Element).closest<HTMLButtonElement>('[role="tab"]');
+      if (tab) select(tabs.indexOf(tab));
+    });
+    list.addEventListener("keydown", (event) => {
+      stopForGood();
+      const next = keys[event.key];
+      if (!next) return;
+      event.preventDefault();
+      select(next(), true);
+    });
+
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      select(0);
+      timer = window.setInterval(() => select(current + 1), 5000);
+    } else {
+      list.classList.add("stopped");
+    }
+  }
+</script>
+
+<style>
+  .tablist {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    gap: 12px;
+    margin-top: 28px;
+  }
+  [role="tab"] {
+    text-align: left;
+    background: transparent;
+    border: 0;
+    padding: 0 0 12px;
+    font: inherit;
+    cursor: pointer;
+    color: var(--mu);
+  }
+  [role="tab"][aria-selected="true"] {
+    color: var(--ink);
+  }
+  .tab-name {
+    display: block;
+    font-weight: 600;
+    font-size: 17px;
+  }
+  .tab-line {
+    display: block;
+    font-size: 14px;
+    color: var(--mu);
+  }
+  .tab-track {
+    display: block;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--bd);
+    margin-top: 12px;
+    overflow: hidden;
+  }
+  .fill {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--ac);
+  }
+  [aria-selected="true"] .fill.run {
+    animation: ft-fill 5s linear forwards;
+  }
+  .stopped [aria-selected="true"] .fill {
+    animation: none;
+    width: 100%;
+  }
+
+  .stage {
+    margin-top: 16px;
+    background: var(--sf);
+    border: 1px solid var(--bd);
+    border-radius: 16px;
+    padding: clamp(16px, 4vw, 32px);
+    min-height: 440px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-items: center;
+    min-width: 0;
+  }
+  .panel[hidden] {
+    display: none;
+  }
+  .show {
+    animation: ft-fade 0.4s ease-out;
+  }
+
+  .grow {
+    flex: 1;
+    min-width: 0;
+  }
+  .muted {
+    color: var(--mu);
+  }
+  .small {
+    font-size: 13px;
+  }
+  .block {
+    display: block;
+  }
+  .strong {
+    font-weight: 600;
+    font-size: 18px;
+  }
+  .big {
+    font-size: 20px;
+  }
+  .caption {
+    margin: 0;
+    font-size: 14px;
+    color: var(--mu);
+    text-align: center;
+  }
+  .caption.left {
+    margin-top: 14px;
+    text-align: left;
+  }
+  .subtabs {
+    display: flex;
+    gap: 20px;
+    border-bottom: 1px solid var(--bd);
+    font-size: 14px;
+    color: var(--mu);
+  }
+  .subtabs span {
+    padding-bottom: 8px;
+  }
+  .subtabs .on {
+    color: var(--ink);
+    border-bottom: 2px solid var(--ink);
+  }
+  .pill {
+    font-size: 12px;
+    color: #93c5fd;
+    background: var(--acs);
+    border: 1px solid #1e3a8a;
+    border-radius: 999px;
+    padding: 2px 9px;
+  }
+
+  /* Share */
+  .share {
+    width: min(560px, 100%);
+    background: var(--bg);
+    border: 1px solid var(--bd);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+  .share-head {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--bd);
+  }
+  .share-head .muted {
+    font-size: 14px;
+  }
+  .share-body {
+    padding: 14px 20px 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .share-row {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+  .qr {
+    flex: none;
+    background: #fff;
+    border-radius: 8px;
+    padding: 6px;
+  }
+  .link-box {
+    display: flex;
+    border: 1px solid var(--bd);
+    border-radius: 6px;
+    overflow: hidden;
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  .link-box .mono {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 10px;
+    color: var(--ac);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .copy {
+    padding: 7px 10px;
+    border-left: 1px solid var(--bd);
+    background: var(--sf2);
+  }
+  .switches {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--bd);
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .switches li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+  }
+  .switches li + li {
+    border-top: 1px solid var(--bd);
+  }
+  .switch {
+    flex: none;
+    width: 36px;
+    height: 20px;
+    border-radius: 10px;
+    background: var(--bd2);
+    position: relative;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+  }
+  .switch.on {
+    background: #2563eb;
+  }
+  .switch.on::after {
+    left: 18px;
+  }
+  .date {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 12px;
+    border: 1px solid var(--bd);
+    border-radius: 6px;
+    padding: 2px 8px;
+  }
+
+  /* Present */
+  .present {
+    display: flex;
+    gap: 40px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .slide {
+    width: min(460px, 100%);
+    aspect-ratio: 16 / 9;
+    background: #fff;
+    border-radius: 6px;
+    color: #0f172a;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .slide-title {
+    font-weight: 700;
+    font-size: 26px;
+    letter-spacing: -0.02em;
+  }
+  .boxes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    flex: 1;
+  }
+  .boxes i {
+    border-radius: 8px;
+  }
+  .phone {
+    width: 220px;
+    height: 400px;
+    border: 8px solid var(--bd);
+    border-radius: 34px;
+    background: var(--bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .phone-head {
+    padding: 12px;
+    border-bottom: 1px solid var(--bd);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    line-height: 1.3;
+  }
+  .phone-name {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .status {
+    font-size: 11px;
+    color: var(--mu);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .status i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+  }
+  .timer {
+    font-size: 12px;
+    color: var(--mu);
+  }
+  .phone-body {
+    flex: 1;
+    padding: 14px 12px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .count {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .count span:first-child {
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .count .muted {
+    font-size: 15px;
+  }
+  .phone-track {
+    height: 4px;
+    border-radius: 4px;
+    background: var(--bd);
+    overflow: hidden;
+  }
+  .phone-track div {
+    width: 17%;
+    height: 100%;
+    background: var(--ac);
+  }
+  .notes-label {
+    margin: 4px 0 0;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--mu);
+  }
+  .notes {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .phone-buttons {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 8px;
+    padding: 10px 12px 16px;
+    height: 70px;
+  }
+  .back,
+  .next {
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+  }
+  .back {
+    border: 1px solid var(--bd2);
+    background: var(--sf2);
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .next {
+    border: 1px solid #93c5fd;
+    background: #2563eb;
+    font-weight: 700;
+    font-size: 17px;
+    color: #fff;
+  }
+  .present .caption {
+    flex-basis: 100%;
+  }
+
+  /* Views */
+  .views {
+    width: 100%;
+    max-width: 820px;
+  }
+  .views-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    line-height: 1.25;
+  }
+  .new-pill,
+  .new {
+    color: #93c5fd;
+    background: var(--acs);
+    border-radius: 999px;
+  }
+  .new-pill {
+    font-size: 12px;
+    padding: 3px 10px;
+  }
+  .new {
+    font-size: 11px;
+    padding: 1px 7px;
+    margin-left: 6px;
+  }
+  .stats {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  .stats div {
+    display: flex;
+    flex-direction: column-reverse;
+    border: 1px solid var(--bd);
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+  .stats dt {
+    font-size: 12px;
+    color: var(--mu);
+  }
+  .stats dd {
+    margin: 0;
+    font-weight: 600;
+    font-size: 18px;
+  }
+  .chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 72px;
+    margin: 16px 0;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--bd);
+  }
+  .gr {
+    flex: 1;
+    background: var(--bd2);
+    border-radius: 3px 3px 0 0;
+    transform-origin: bottom;
+  }
+  .gr.recent {
+    background: var(--ac);
+  }
+  .show .gr {
+    animation: ft-grow 0.7s ease-out both;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    margin-top: 4px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 560px;
+  }
+  th {
+    padding: 10px 8px;
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--mu);
+    text-align: left;
+  }
+  td {
+    padding: 10px 8px;
+    border-top: 1px solid var(--bd);
+  }
+  td.person {
+    font-family: "Geist Variable", system-ui, sans-serif;
+    font-size: 14px;
+  }
+  .seen {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .seen i {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: conic-gradient(var(--ac) var(--p), var(--bd) 0);
+  }
+
+  /* Versions */
+  .versions {
+    width: min(560px, 100%);
+  }
+  .versions-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    line-height: 1.25;
+  }
+  .version-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: var(--bg);
+    border: 1px solid var(--bd);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 14px;
+  }
+  .version-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    color: var(--mu);
+  }
+  .version-list li + li {
+    border-top: 1px solid var(--bd);
+  }
+  .version-list .current {
+    background: var(--sf2);
+    color: var(--ink);
+  }
+  .version-list .current .v {
+    color: #93c5fd;
+  }
+
+  @keyframes ft-fill {
+    from { width: 0; }
+    to { width: 100%; }
+  }
+  @keyframes ft-fade {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes ft-grow {
+    from { transform: scaleY(0); }
+    to { transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fill,
+    .show,
+    .show .gr {
+      animation: none;
+    }
+  }
+</style>
