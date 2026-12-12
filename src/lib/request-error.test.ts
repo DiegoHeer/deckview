@@ -26,12 +26,23 @@ describe("logRequestError", () => {
         err: error,
         digest: "1234567",
         method: "GET",
-        path: "/api/auth/callback/oidc",
         route: "/api/auth/[...all]",
         routeType: "route",
       },
       "Request failed",
     );
+  });
+
+  it("logs the route pattern, not the deck token in the path", () => {
+    const spy = vi.spyOn(logger("request"), "error");
+    logRequestError(
+      new Error("boom"),
+      { ...request, path: "/d/tok3n-secret/index.html" },
+      { ...context, routePath: "/d/[token]/[...path]" },
+    );
+    const logged = JSON.stringify(spy.mock.calls[0]);
+    expect(logged).toContain("/d/[token]/[...path]");
+    expect(logged).not.toContain("tok3n-secret");
   });
 
   it("leaves out the headers and the query string", () => {

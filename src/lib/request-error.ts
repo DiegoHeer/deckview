@@ -6,7 +6,8 @@ type Args = Parameters<Instrumentation.onRequestError>;
 const log = logger("request");
 
 // The digest is the code the error page shows, so a user report finds this line.
-// Headers and the query string are left out: they can hold cookies and OIDC codes.
+// Only the route pattern is logged: a real path can hold a deck token or a link
+// name, and headers and the query string can hold cookies and OIDC codes.
 export function logRequestError(
   error: Args[0],
   request: Args[1],
@@ -17,7 +18,6 @@ export function logRequestError(
       err: error,
       digest: digestOf(error),
       method: request.method,
-      path: request.path.split("?")[0],
       route: context.routePath,
       routeType: context.routeType,
     },
