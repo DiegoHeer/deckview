@@ -59,17 +59,35 @@ const tiles = [
   }
   .chips {
     display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
+    gap: 6px;
+    flex-wrap: nowrap;
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 13px;
+    font-size: 12px;
   }
   .chips li {
     border: 1px solid var(--bd);
     border-radius: 6px;
-    padding: 4px 10px;
+    padding: 3px 8px;
+    white-space: nowrap;
+  }
+  @media (max-width: 400px) {
+    .tile {
+      padding: 18px 16px;
+    }
+    .chips {
+      gap: 4px;
+      font-size: 11px;
+    }
+    .chips li {
+      padding: 3px 6px;
+    }
+  }
+  @media (max-width: 359px) {
+    .chips {
+      flex-wrap: wrap;
+    }
   }
   .chips li.accent {
     color: #93c5fd;

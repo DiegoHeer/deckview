@@ -20,10 +20,59 @@ const links = [
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-1-2.6c3.2-.4 6.5-1.6 6.5-7A5.4 5.4 0 0 0 20 4.8 5 5 0 0 0 19.9 1S18.7.7 16 2.5a13.4 13.4 0 0 0-7 0C6.3.7 5.1 1 5.1 1A5 5 0 0 0 5 4.8a5.4 5.4 0 0 0-1.5 3.7c0 5.4 3.3 6.6 6.4 7a3.4 3.4 0 0 0-.9 2.5V22"></path>
       </svg>
-      GitHub
+      <span class="gh-word">GitHub</span>
+      <span class="stars" data-stars hidden></span>
     </a>
+    <button class="menu" type="button" aria-label="Menu" popovertarget="site-menu">☰</button>
   </nav>
+  <div id="site-menu" popover>
+    {links.map((link) => <a href={link.href}>{link.label}</a>)}
+  </div>
 </header>
+
+<script>
+  const REPO_API = "https://api.github.com/repos/DiegoHeer/deckview";
+  const CACHE_KEY = "dv-stars";
+  const HOUR = 60 * 60 * 1000;
+
+  function cachedStars(): number | undefined {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(CACHE_KEY) ?? "null");
+      if (saved && Date.now() - saved.at < HOUR) return saved.n;
+    } catch {}
+    return undefined;
+  }
+
+  async function fetchStars(): Promise<number | undefined> {
+    const response = await fetch(REPO_API, { headers: { Accept: "application/vnd.github+json" } });
+    if (!response.ok) return undefined;
+    const n = (await response.json()).stargazers_count;
+    if (typeof n !== "number") return undefined;
+    try {
+      sessionStorage.setItem(CACHE_KEY, JSON.stringify({ n, at: Date.now() }));
+    } catch {}
+    return n;
+  }
+
+  function showStars(n: number) {
+    const slot = document.querySelector<HTMLElement>("[data-stars]");
+    if (!slot) return;
+    slot.textContent = new Intl.NumberFormat("en", { notation: "compact" }).format(n);
+    slot.hidden = false;
+  }
+
+  async function loadStars() {
+    const n = cachedStars() ?? (await fetchStars());
+    if (n !== undefined) showStars(n);
+  }
+
+  loadStars().catch(() => {});
+
+  const menu = document.getElementById("site-menu");
+  menu?.addEventListener("click", (event) => {
+    if ((event.target as HTMLElement).closest("a")) menu.hidePopover();
+  });
+</script>
 
 <style>
   header {
@@ -36,7 +85,6 @@ const links = [
     display: flex;
     align-items: center;
     gap: 12px 24px;
-    flex-wrap: wrap;
   }
   .brand {
     display: flex;
@@ -68,18 +116,86 @@ const links = [
     border-radius: 8px;
     padding: 8px 12px;
     font-size: 14px;
+    white-space: nowrap;
   }
   .github:hover {
     color: var(--ink);
     border-color: var(--bd2);
   }
+  .stars {
+    border-left: 1px solid var(--bd);
+    padding-left: 8px;
+    color: var(--mu);
+    font-variant-numeric: tabular-nums;
+  }
+  .stars::before {
+    content: "★ ";
+  }
+  .stars[hidden] {
+    display: none;
+  }
+  .menu {
+    display: none;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--bd);
+    border-radius: 8px;
+    background: none;
+    color: var(--ink);
+    font-size: 18px;
+    cursor: pointer;
+  }
+  #site-menu {
+    inset: 64px 16px auto auto;
+    margin: 0;
+    min-width: 200px;
+    padding: 6px;
+    background: var(--sf);
+    border: 1px solid var(--bd);
+    border-radius: 12px;
+    color: var(--ink);
+  }
+  #site-menu a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
+    color: var(--ink);
+  }
+  #site-menu a:hover {
+    background: var(--sf2);
+  }
   @media (max-width: 560px) {
+    nav {
+      padding: 14px 16px;
+      gap: 10px;
+    }
     .links {
-      order: 3;
-      flex-basis: 100%;
+      display: none;
     }
     .github {
       margin-left: auto;
+    }
+    .menu {
+      display: block;
+      flex-shrink: 0;
+    }
+  }
+  @media (max-width: 380px) {
+    nav {
+      gap: 8px;
+    }
+    .github {
+      padding: 8px 10px;
+    }
+    .gh-word {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
 </style>
