@@ -7,7 +7,8 @@ Put DeckView behind a reverse proxy for HTTPS. The proxy must:
 - serve DeckView at the root of its own domain or subdomain, such as
   `https://deck.example.com`. A sub-path such as `https://example.com/deckview` does not
   work.
-- accept request bodies of at least 25 MB. That is the upload limit, fixed in the app.
+- accept request bodies of a little more than 25 MB; 30 MB is safe. The file limit is
+  25 MB, fixed in the app, and the upload form adds a little on top.
 - pass the `Host` header and add the visitor's IP to `X-Forwarded-For`.
 - not buffer the phone remote. It is a long-open stream (server-sent events) under
   `/api/remote/`. DeckView sends `X-Accel-Buffering: no` on it, and the examples below
@@ -67,7 +68,6 @@ than 25 MB.
 ```nginx
 server {
     listen 443 ssl;
-    http2 on;
     server_name deck.example.com;
     ssl_certificate     /etc/ssl/deck.example.com/fullchain.pem;
     ssl_certificate_key /etc/ssl/deck.example.com/privkey.pem;
@@ -77,6 +77,7 @@ server {
     location / {
         proxy_pass http://localhost:3000;
         proxy_http_version 1.1;
+        proxy_request_buffering off;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -89,6 +90,10 @@ server {
 DeckView reads the last address in `X-Forwarded-For`. That is the visitor only when one
 proxy sits in front. With a CDN or a second proxy in front (for example Cloudflare, then
 Caddy), DeckView sees the CDN's address. Then many visitors share one address for the
-public-link guard: after more than 20 wrong link names in an hour from one address, every
-public link answers `429` ("Too many tries") to that address. See
-[Limits](../reference/limits.md).
+guards that count tries per address, each over one hour:
+
+- more than 20 wrong link names: every public link answers `429` ("Too many tries");
+- 10 wrong passwords on one link: that link takes no more passwords;
+- 20 email codes sent: no more codes are sent.
+
+See [Limits](../reference/limits.md).

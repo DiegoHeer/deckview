@@ -31,13 +31,14 @@ choose DeckView.
 
 - DeckView is one container with SQLite and the files on local disk. There is no
   Postgres and no S3.
-- Run one copy only. Phone remotes and the public-link guard live in the memory of that
+- Run one copy only. Phone remotes and the guards that count tries live in the memory of that
   copy. A restart ends every phone remote.
 - DeckView needs its own domain or subdomain. It cannot run under a sub-path such as
   `https://example.com/deckview`. See [Reverse proxy](../self-hosting/reverse-proxy.md).
 - Behind more than one proxy (for example Cloudflare, then Caddy), DeckView sees the
   outer proxy's address, not the visitor's. Many visitors then share one address for the
-  public-link guard (more than 20 wrong link names in an hour block it).
+  guards on wrong link names, wrong link passwords and email codes. See
+  [Reverse proxy](../self-hosting/reverse-proxy.md#more-than-one-proxy).
 - There is no backup button. Back up the data folder yourself.
 
 ## Not planned
