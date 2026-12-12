@@ -28,6 +28,14 @@
   );
 }
 
+/* The user's theme choice; it must stay above the remote rule so the remote stays dark. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 /* The phone remote is always dark: every light-dark() token takes its dark side. */
 /* .remote too: browsers without :has() still get dark tokens inside it. */
 :root:has(.remote),

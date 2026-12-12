@@ -4,6 +4,7 @@ import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { Avatar } from "./avatar";
 import { Icon } from "./icon";
+import { ThemePicker } from "./theme-picker";
 import { usePopupMenu } from "./use-popup-menu";
 
 export type MenuUser = {
@@ -49,6 +50,7 @@ export function AccountMenu({
               {user.role === "admin" ? "Admin" : "Member"} · {user.email}
             </small>
           </div>
+          <ThemePicker />
           {user.role === "admin" && (
             <Link
               href="/settings"
