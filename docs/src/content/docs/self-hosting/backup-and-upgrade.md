@@ -49,7 +49,9 @@ sudo tar -czf deckview-$(date +%F).tar.gz \
 ```
 
 Do the database copy first. A deck uploaded between the two steps is then only an extra
-folder in the backup.
+folder in the backup. A deck deleted between the two steps is different: the database copy
+still lists it, but its files are gone. For a backup that always matches, use
+[stop, copy, start](#back-up-stop-copy-start).
 
 ## Restore
 
