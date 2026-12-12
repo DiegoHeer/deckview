@@ -111,6 +111,18 @@ const checks = [
       meta(html, "og:image") === "https://diegoheer.github.io/deckview/og.png",
   ],
   ["og image exists", () => exists("og.png") && pngSize("og.png") === "1200x630"],
+  ["share loop", () => html.includes('aria-label="DeckView in action"')],
+  [
+    "share loop words",
+    () =>
+      [
+        "decks.example.com/s/brave-otter",
+        "Share a two-word link",
+        "Scan the code with your phone",
+        "Present from your pocket",
+        "Connected",
+      ].every((text) => html.includes(text)),
+  ],
 ];
 
 let failed = 0;

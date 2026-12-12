@@ -1,0 +1,632 @@
+---
+// One 12 s loop: slide 1 → the share dialog → the phone remote connects → Next is tapped twice.
+// The words and layout copy the real viewer, share dialog and phone remote.
+const slides = ["1", "2", "3"];
+const steps = ["Share a two-word link", "Scan the code with your phone", "Present from your pocket"];
+---
+
+<section class="loop" aria-label="DeckView in action">
+  <div class="stage" aria-hidden="true">
+    <div class="window">
+      <div class="chrome">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="mono address">decks.example.com/decks/q3-review</span>
+      </div>
+      <div class="viewer-bar">
+        <span class="icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5m7-7-7 7 7 7"></path></svg>
+        </span>
+        <div class="deck"><div class="deck-title">Q3 product review</div><div class="deck-meta">PPTX · yours</div></div>
+        <span class="mono pill">v3</span>
+        <span class="icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 13.5 6.8 4m0-11-6.8 4"></path></svg>
+        </span>
+        <span class="icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M12 18h.01"></path></svg>
+        </span>
+      </div>
+      <div class="slide-area">
+        <div class="slide s1 cover">
+          <div class="rule"></div>
+          <div class="cover-title">Q3 product review</div>
+          <div class="cover-sub">What shipped, what we learned, what comes next</div>
+          <div class="cover-by">Product team · October</div>
+        </div>
+        <div class="slide s2">
+          <div class="slide-title">What shipped</div>
+          <div class="boxes">
+            <div style="background: #eff6ff">Faster sign-up</div>
+            <div style="background: #f0fdf4">New dashboard</div>
+            <div style="background: #fff7ed">Mobile app beta</div>
+          </div>
+        </div>
+        <div class="slide s3">
+          <div class="slide-title">Weekly active teams</div>
+          <div class="bars">
+            {[30, 42, 55, 71, 88].map((h, i) => (
+              <i style={`height: ${h}%; background: ${["#bfdbfe", "#93c5fd", "#60a5fa", "#3b82f6", "#2563eb"][i]}`} />
+            ))}
+          </div>
+        </div>
+        <div class="dlg">
+          <div class="dialog">
+            <div class="dialog-title">Share “Q3 product review”</div>
+            <div class="dialog-sub">Links always show the newest version.</div>
+            <div class="share-row">
+              <svg class="qr" width="92" height="92" viewBox="0 0 21 21">
+                <path fill="#09090b" fill-rule="evenodd" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM14 0h7v7h-7zm1 1v5h5V1zm1 1h3v3h-3zM0 14h7v7H0zm1 1v5h5v-5zm1 1h3v3H2zM9 0h2v2H9zm0 3h1v3H9zm2 1h2v2h-2zM8 8h3v1H8zm4 0h2v3h-2zM0 9h2v2H0zm3 0h3v1H3zm6 2h2v3H9zm6-2h3v2h-3zm4 3h2v2h-2zM8 15h3v2H8zm4-1h2v2h-2zm3 2h3v2h-3zm-3 3h4v2h-4zm6 0h3v2h-3zM9 19h2v2H9z"></path>
+              </svg>
+              <div class="share-link">
+                <div class="link-box"><span class="mono">decks.example.com/s/brave-otter</span><span class="copy">Copy</span></div>
+                <div class="dialog-sub">Type it on any computer, or scan it with a phone.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <span class="icon">‹</span>
+        <span class="mono counter">{slides.map((n, i) => <span class={`s${i + 1}`}>{n} / 12</span>)}</span>
+        <span class="track"><span class="pg"></span></span>
+        <span class="icon">›</span>
+      </div>
+    </div>
+
+    <div class="phone ph">
+      <div class="phone-head">
+        <div class="phone-title">
+          <div class="phone-name">Q3 product review</div>
+          <div class="status"><i></i>Connected</div>
+        </div>
+        <span class="mono timer">04:12</span>
+      </div>
+      <div class="phone-body">
+        <span class="mono big">{slides.map((n, i) => <span class={`s${i + 1}`}>{n}</span>)}</span>
+        <span class="mono total">/ 12</span>
+        <span class="no-notes">No notes on this slide</span>
+      </div>
+      <div class="phone-track"><span class="pg"></span></div>
+      <div class="phone-buttons">
+        <span class="back">Back</span>
+        <span class="next">Next ›<i class="tap"></i></span>
+      </div>
+    </div>
+  </div>
+
+  <ol class="steps">
+    {
+      steps.map((step, i) => (
+        <li class={`c${i + 1}`}>
+          <span class="mono num">{i + 1}</span>
+          {step}
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<style>
+  .loop {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 24px 0;
+  }
+  .stage {
+    position: relative;
+    max-width: 980px;
+    margin: 0 auto;
+  }
+  .window {
+    border: 1px solid var(--bd);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--bg);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  }
+  .chrome {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--sf);
+    border-bottom: 1px solid var(--bd);
+  }
+  .dots {
+    display: flex;
+    gap: 6px;
+  }
+  .dots i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--bd2);
+  }
+  .address {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    font-size: 12px;
+    color: var(--mu);
+    background: var(--sf2);
+    border-radius: 6px;
+    padding: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .viewer-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+  }
+  .icon {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--bd);
+    border-radius: 8px;
+    background: var(--sf2);
+    display: grid;
+    place-items: center;
+    color: var(--ink);
+  }
+  .deck {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.25;
+  }
+  .deck-title {
+    font-weight: 500;
+  }
+  .deck-meta {
+    font-size: 13px;
+    color: var(--mu);
+  }
+  .pill {
+    font-size: 12px;
+    color: #93c5fd;
+    background: var(--acs);
+    border: 1px solid #1e3a8a;
+    border-radius: 999px;
+    padding: 2px 9px;
+  }
+
+  .slide-area {
+    position: relative;
+    margin: 6px 18px 0;
+    aspect-ratio: 16 / 9;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fff;
+    color: #0f172a;
+  }
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 7% 8%;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .cover {
+    justify-content: center;
+    gap: 12px;
+  }
+  .rule {
+    width: 54px;
+    height: 8px;
+    border-radius: 4px;
+    background: #2563eb;
+  }
+  .cover-title {
+    font-size: clamp(22px, 4.4vw, 52px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .cover-sub {
+    font-size: clamp(13px, 1.6vw, 20px);
+    color: #475569;
+  }
+  .cover-by {
+    font-size: 13px;
+    color: #64748b;
+  }
+  .slide-title {
+    font-size: clamp(20px, 3.2vw, 38px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .boxes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    flex: 1;
+  }
+  .boxes div {
+    border-radius: 10px;
+    padding: 16px;
+    font-weight: 600;
+    font-size: clamp(12px, 1.6vw, 16px);
+  }
+  .bars {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    gap: 4%;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  .bars i {
+    flex: 1;
+    border-radius: 6px 6px 0 0;
+  }
+
+  .dlg {
+    position: absolute;
+    inset: 0;
+    background: rgba(9, 9, 11, 0.55);
+    display: grid;
+    place-items: center;
+  }
+  .dialog {
+    width: min(440px, 80%);
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--bd);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+  .dialog-title {
+    font-weight: 600;
+    font-size: 17px;
+  }
+  .dialog-sub {
+    font-size: 13px;
+    color: var(--mu);
+    margin-bottom: 14px;
+  }
+  .share-row {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+  .qr {
+    flex: none;
+    background: #fff;
+    border-radius: 8px;
+    padding: 6px;
+  }
+  .share-link {
+    flex: 1;
+    min-width: 0;
+  }
+  .share-link .dialog-sub {
+    margin: 8px 0 0;
+  }
+  .link-box {
+    display: flex;
+    border: 1px solid var(--bd);
+    border-radius: 6px;
+    overflow: hidden;
+    font-size: 13px;
+  }
+  .link-box .mono {
+    flex: 1;
+    padding: 7px 10px;
+    color: var(--ac);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .copy {
+    padding: 7px 10px;
+    border-left: 1px solid var(--bd);
+    background: var(--sf2);
+  }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 0 18px;
+  }
+  .controls .icon {
+    color: var(--mu);
+  }
+  .counter,
+  .big {
+    display: inline-grid;
+  }
+  .counter > span,
+  .big > span {
+    grid-area: 1 / 1;
+    text-align: center;
+  }
+  .counter {
+    font-size: 14px;
+  }
+  .track {
+    width: 160px;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--bd);
+    overflow: hidden;
+  }
+  .pg {
+    display: block;
+    height: 100%;
+    width: 8%;
+  }
+  .track .pg {
+    background: var(--mu);
+  }
+
+  .phone {
+    position: absolute;
+    right: -36px;
+    bottom: -48px;
+    width: 220px;
+    height: 440px;
+    border: 8px solid var(--bd);
+    border-radius: 34px;
+    background: var(--bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.7);
+  }
+  .phone-head {
+    padding: 14px 12px 10px;
+    border-bottom: 1px solid var(--bd);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .phone-title {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.3;
+  }
+  .phone-name {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .status {
+    font-size: 11px;
+    color: var(--mu);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .status i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+  }
+  .timer {
+    font-size: 12px;
+    color: var(--mu);
+  }
+  .phone-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .big {
+    font-size: 76px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.05em;
+  }
+  .total {
+    font-size: 16px;
+    color: var(--mu);
+  }
+  .no-notes {
+    font-size: 12px;
+    color: var(--mu);
+    margin-top: 10px;
+  }
+  .phone-track {
+    margin: 0 12px;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--bd);
+    overflow: hidden;
+  }
+  .phone-track .pg {
+    background: var(--ac);
+  }
+  .phone-buttons {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 8px;
+    padding: 12px 12px 18px;
+    height: 84px;
+  }
+  .back,
+  .next {
+    position: relative;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .back {
+    border: 1px solid var(--bd2);
+    background: var(--sf2);
+  }
+  .next {
+    border: 1px solid #93c5fd;
+    background: #2563eb;
+    font-weight: 700;
+    font-size: 18px;
+    color: #fff;
+  }
+  .tap {
+    position: absolute;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.45);
+  }
+
+  .steps {
+    list-style: none;
+    display: flex;
+    justify-content: center;
+    gap: 12px 28px;
+    flex-wrap: wrap;
+    margin: 72px 0 0;
+    padding: 0;
+    font-size: 15px;
+  }
+  .steps li {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--acs);
+    color: #93c5fd;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+  }
+
+  /* Still state: slide 1, phone shown, no dialog, step 1 lit. The animation takes over. */
+  .s2,
+  .s3,
+  .dlg,
+  .tap {
+    opacity: 0;
+  }
+  .c2,
+  .c3 {
+    opacity: 0.45;
+  }
+  .s1 {
+    animation: sl-s1 12s infinite;
+  }
+  .s2 {
+    animation: sl-s2 12s infinite;
+  }
+  .s3 {
+    animation: sl-s3 12s infinite;
+  }
+  .dlg {
+    animation: sl-dlg 12s infinite;
+  }
+  .ph {
+    animation: sl-ph 12s infinite;
+  }
+  .tap {
+    animation: sl-tap 12s infinite;
+  }
+  .pg {
+    animation: sl-pg 12s infinite;
+  }
+  .c1 {
+    animation: sl-c1 12s infinite;
+  }
+  .c2 {
+    animation: sl-c2 12s infinite;
+  }
+  .c3 {
+    animation: sl-c3 12s infinite;
+  }
+
+  @keyframes sl-s1 {
+    0%, 58% { opacity: 1; }
+    60%, 98% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+  @keyframes sl-s2 {
+    0%, 58% { opacity: 0; }
+    60%, 77% { opacity: 1; }
+    79%, 100% { opacity: 0; }
+  }
+  @keyframes sl-s3 {
+    0%, 77% { opacity: 0; }
+    79%, 97% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes sl-dlg {
+    0%, 18% { opacity: 0; transform: translateY(10px) scale(0.98); }
+    22%, 40% { opacity: 1; transform: none; }
+    44%, 100% { opacity: 0; transform: translateY(10px); }
+  }
+  @keyframes sl-ph {
+    0%, 40% { opacity: 0; transform: translateY(48px); }
+    47%, 95% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translateY(48px); }
+  }
+  @keyframes sl-tap {
+    0%, 55% { opacity: 0; transform: scale(0.5); }
+    57% { opacity: 1; transform: scale(1); }
+    61%, 74% { opacity: 0; transform: scale(1.5); }
+    76% { opacity: 1; transform: scale(1); }
+    80%, 100% { opacity: 0; transform: scale(1.5); }
+  }
+  @keyframes sl-pg {
+    0%, 58% { width: 8%; }
+    60%, 77% { width: 17%; }
+    79%, 100% { width: 25%; }
+  }
+  @keyframes sl-c1 {
+    0%, 40% { opacity: 1; }
+    44%, 100% { opacity: 0.45; }
+  }
+  @keyframes sl-c2 {
+    0%, 40% { opacity: 0.45; }
+    44%, 55% { opacity: 1; }
+    58%, 100% { opacity: 0.45; }
+  }
+  @keyframes sl-c3 {
+    0%, 55% { opacity: 0.45; }
+    58%, 100% { opacity: 1; }
+  }
+
+  @media (max-width: 720px) {
+    /* In the flow here, so a fading phone would leave a blank gap: keep it shown. */
+    .phone {
+      position: static;
+      margin: 24px auto 0;
+      animation: none;
+    }
+    .dlg {
+      display: none;
+    }
+    .steps {
+      margin-top: 40px;
+      flex-direction: column;
+      align-items: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .s1,
+    .s2,
+    .s3,
+    .dlg,
+    .ph,
+    .tap,
+    .pg,
+    .c1,
+    .c2,
+    .c3 {
+      animation: none;
+    }
+  }
+</style>
