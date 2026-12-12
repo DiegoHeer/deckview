@@ -1,6 +1,8 @@
 ---
 // One 12 s loop: slide 1 → the share dialog → the phone remote connects → Next is tapped twice.
 // The words and layout copy the real viewer, share dialog and phone remote.
+import StepControls from "./StepControls.astro";
+
 const slides = ["1", "2", "3"];
 const steps = ["Share a two-word link", "Scan the code with your phone", "Present from your pocket"];
 ---
@@ -103,7 +105,17 @@ const steps = ["Share a two-word link", "Scan the code with your phone", "Presen
       ))
     }
   </ol>
+  <div class="nav-row">
+    <StepControls label="How it works" steps={steps} />
+  </div>
 </section>
+
+<script>
+  import { attachStepPlayer } from "./step-player";
+
+  const loop = document.querySelector<HTMLElement>(".loop");
+  if (loop) attachStepPlayer(loop, { loopMs: 12000, starts: [0, 5280, 6960], seeks: [3600, 6200, 8500] });
+</script>
 
 <style>
   .loop {
@@ -267,6 +279,7 @@ const steps = ["Share a two-word link", "Scan the code with your phone", "Presen
     inset: 0;
     background: rgba(9, 9, 11, 0.55);
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     place-items: center;
   }
   .dialog {
@@ -314,6 +327,8 @@ const steps = ["Share a two-word link", "Scan the code with your phone", "Presen
   }
   .link-box .mono {
     flex: 1;
+    min-width: 0;
+    text-overflow: ellipsis;
     padding: 7px 10px;
     color: var(--ac);
     white-space: nowrap;
@@ -494,6 +509,11 @@ const steps = ["Share a two-word link", "Scan the code with your phone", "Presen
     gap: 8px;
     align-items: center;
   }
+  .nav-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 12px;
+  }
   .num {
     width: 24px;
     height: 24px;
@@ -599,22 +619,62 @@ const steps = ["Share a two-word link", "Scan the code with your phone", "Presen
   }
 
   @media (max-width: 720px) {
-    /* In the flow here, so a fading phone would leave a blank gap: keep it shown. */
-    .phone {
-      position: static;
-      margin: 24px auto 0;
-      animation: none;
+    .stage {
+      margin-bottom: 40px;
     }
-    .dlg {
-      display: none;
+    .viewer-bar {
+      gap: 8px;
+      padding: 10px 12px;
+    }
+    .deck-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .slide-area {
+      margin: 4px 12px 0;
+    }
+    /* `scale` adds to the transform of the sl-ph animation instead of replacing it. */
+    .phone {
+      right: -6px;
+      bottom: -28px;
+      scale: 0.55;
+      transform-origin: bottom right;
+    }
+    .dialog {
+      width: 92%;
+      padding: 10px 12px;
+    }
+    .dialog-title {
+      font-size: 14px;
+    }
+    .dialog-sub {
+      font-size: 11px;
+      margin-bottom: 8px;
+    }
+    .share-row {
+      gap: 10px;
+    }
+    .qr {
+      width: 64px;
+      height: 64px;
+      padding: 4px;
+    }
+    .link-box {
+      font-size: 11px;
+    }
+    .link-box .mono,
+    .copy {
+      padding: 5px 7px;
     }
     .steps {
-      margin-top: 40px;
+      margin-top: 0;
       flex-direction: column;
       align-items: center;
     }
   }
 
+  /* Paused, not removed: the step controls still jump between the steps. */
   @media (prefers-reduced-motion: reduce) {
     .s1,
     .s2,
@@ -626,7 +686,7 @@ const steps = ["Share a two-word link", "Scan the code with your phone", "Presen
     .c1,
     .c2,
     .c3 {
-      animation: none;
+      animation-play-state: paused;
     }
   }
 </style>

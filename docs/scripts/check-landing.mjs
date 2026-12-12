@@ -157,6 +157,13 @@ const checks = [
   ],
   ["how link", () => html.includes('href="#how"')],
   ["star count slot", () => /<a[^>]*class="github"[\s\S]*?<span[^>]*data-stars[^>]*hidden/.test(html)],
+  [
+    "step controls",
+    () =>
+      count(html, /data-steps\b/g) === 2 &&
+      count(html, /data-step-prev/g) === 2 &&
+      count(html, /data-step-next/g) === 2,
+  ],
   ["phone menu", () => /popovertarget="site-menu"/.test(html) && /id="site-menu"[^>]*popover/.test(html)],
 ];
 

@@ -2,6 +2,7 @@
 // The logo stack: three sample decks in the logo's places. Every 4 s the front card drops away
 // and comes back at the back. One 12 s loop; each card runs it with its own delay.
 import { sitePath } from "./site-path";
+import StepControls from "./StepControls.astro";
 
 const cards = [
   {
@@ -65,9 +66,9 @@ const stack = cards.map((card, place) => ({ ...card, place })).reverse();
         ))
       }
     </div>
-    <p class="mono names" aria-hidden="true">
-      {cards.map((card) => <span style={`--d: ${card.delay}`}>{card.name}</span>)}
-    </p>
+    <div class="nav-row">
+      <StepControls label="Sample decks" steps={cards.map((card) => card.name)} />
+    </div>
   </div>
   <div class="pitch">
     <p class="lead">
@@ -203,19 +204,9 @@ const stack = cards.map((card, place) => ({ ...card, place })).reverse();
     white-space: nowrap;
   }
 
-  .names {
-    margin: 22px 0 0;
+  .nav-row {
+    margin-top: 14px;
     display: flex;
-    gap: 18px;
-    flex-wrap: wrap;
-    font-size: 13px;
-    color: #8b8b94;
-  }
-  .names span {
-    animation: hero-name 12s var(--d) infinite;
-  }
-  .names span:first-child {
-    color: var(--ink);
   }
 
   .pitch {
@@ -257,11 +248,6 @@ const stack = cards.map((card, place) => ({ ...card, place })).reverse();
     66%, 94% { opacity: 1; }
     100% { opacity: 0; }
   }
-  @keyframes hero-name {
-    0%, 28% { color: #fafafa; }
-    31%, 97% { color: #8b8b94; }
-    100% { color: #fafafa; }
-  }
 
   @media (max-width: 560px) {
     .hero {
@@ -274,14 +260,24 @@ const stack = cards.map((card, place) => ({ ...card, place })).reverse();
     .stack-col {
       padding-top: 64px;
     }
+    .nav-row {
+      justify-content: center;
+    }
   }
 
+  /* Paused, not removed: the step controls still jump between the cards. */
   @media (prefers-reduced-motion: reduce) {
     .card,
     .face,
-    .shown-in-front,
-    .names span {
-      animation: none;
+    .shown-in-front {
+      animation-play-state: paused;
     }
   }
 </style>
+
+<script>
+  import { attachStepPlayer } from "./step-player";
+
+  const hero = document.querySelector<HTMLElement>(".hero");
+  if (hero) attachStepPlayer(hero, { loopMs: 12000, starts: [0, 4000, 8000], seeks: [1500, 5500, 9500] });
+</script>
