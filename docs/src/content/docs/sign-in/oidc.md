@@ -62,3 +62,5 @@ provider's logout page. Each guide gives the URL.
 - DeckView shows "You are not invited": the person has no invite, or the provider sends
   another email than the one in the invite. Check the email on the Users page.
 - DeckView shows "Sign-in failed": read the DeckView log (`docker compose logs deckview`).
+  [Logs and troubleshooting](../self-hosting/logs-and-troubleshooting.md#sign-in) explains
+  the `Sign-in failed` line.
