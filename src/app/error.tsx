@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { AuthCard } from "@/components/auth-card";
 import { Logo } from "@/components/logo";
+import { reportClientError } from "@/lib/client-errors/report";
 
 export default function ErrorPage({
   error,
@@ -11,6 +13,11 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // With a digest the server failed and has logged it already.
+  useEffect(() => {
+    if (!error.digest) reportClientError("error-page", error);
+  }, [error]);
+
   return (
     <AuthCard centered>
       <Logo size={40} />
