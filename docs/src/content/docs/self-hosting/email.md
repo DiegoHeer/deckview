@@ -46,8 +46,9 @@ setup. For other providers, see the table below.
 
 5. Restart DeckView: `docker compose up -d`.
 6. Check it:
-   - **Settings → Email** shows `via smtp.gmail.com`. If it shows `SMTP is not set`,
-     `SMTP_HOST` is empty.
+   - **Settings → Email** shows `via smtp.gmail.com`. If not, read the banner at the top
+     of that page. "SMTP is not set" means `SMTP_HOST` is empty. "SMTP is not set up
+     right" names the setting to fix, such as `SMTP_FROM`.
    - The log shows `Mail worker: sending through smtp.gmail.com:587`. If it shows
      `Email is off …` instead, the line names the var that is missing or wrong:
      `docker compose logs deckview | grep -i mail`.
