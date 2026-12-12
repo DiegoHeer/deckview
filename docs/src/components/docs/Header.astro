@@ -15,17 +15,15 @@ import SiteHeader from "../site/SiteHeader.astro";
 <style>
   /* Starlight's header bar holds the site header edge to edge. */
   :global(.page > .header) {
-    padding-block: 0;
-    padding-inline-start: 0;
-  }
-  @media (min-width: 50rem) {
-    :global(.page > .header) {
-      padding-inline-end: 0;
-    }
+    padding: 0;
   }
   :global(.page > .header .site-header) {
     height: 100%;
     border-bottom: 0;
+  }
+  /* The landing page turns link underlines off for the whole page; Starlight does not. */
+  :global(.page > .header .site-header a) {
+    text-decoration: none;
   }
   :global(.page > .header .site-header nav) {
     max-width: none;
@@ -79,9 +77,8 @@ import SiteHeader from "../site/SiteHeader.astro";
 
   /* Phone layout from 50rem down, where Starlight's drawer and "On this page" bar switch too. */
   @media (max-width: 50rem) {
-    /* No inline-end padding: Starlight keeps room there for its sidebar toggle. */
     :global(.page > .header .site-header nav) {
-      padding: 0 0 0 16px;
+      padding: 0 16px;
       gap: 8px;
     }
     :global(.page > .header .site-header .brand) {
@@ -120,13 +117,6 @@ import SiteHeader from "../site/SiteHeader.astro";
     .docs-tools {
       flex: none;
     }
-  }
-  @media (max-width: 380px) {
-    /* Only the logo: the name stays as the link's accessible text. */
-    :global(.page > .header .site-header .brand) {
-      font-size: 0;
-      gap: 0;
-    }
     .docs-tools :global(button[data-open-modal]) {
       width: 44px;
       height: 44px;
@@ -135,6 +125,13 @@ import SiteHeader from "../site/SiteHeader.astro";
       background: none;
       color: var(--ink);
       font-size: 17px;
+    }
+  }
+  @media (max-width: 380px) {
+    /* Only the logo: the name stays as the link's accessible text. */
+    :global(.page > .header .site-header .brand) {
+      font-size: 0;
+      gap: 0;
     }
   }
 </style>
