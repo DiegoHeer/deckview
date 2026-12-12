@@ -9,7 +9,8 @@ const MINUTE_MS = 60_000;
 
 // A deck token, link name or remote code in a URL is a secret, and browser
 // errors often quote URLs (pdf.js: "Missing PDF http://…/d/<token>/deck.pdf").
-const SECRET_SEGMENT = /\/(d|s|remote)\/[^/\s?#"')]+/g;
+// Also the encoded form: a ?next= query quotes a path as %2Fs%2F<name>.
+const SECRET_SEGMENT = /(?:\/|%2F)(d|s|remote)(?:\/|%2F)[^/\s?#&%"')]+/gi;
 
 export function hidePathSecrets(value: string): string {
   return value.replace(SECRET_SEGMENT, "/$1/[hidden]");

@@ -12,6 +12,15 @@ describe("hidePathSecrets", () => {
     );
   });
 
+  it("hides them in an encoded URL", () => {
+    expect(hidePathSecrets("/sign-in?next=%2Fs%2Fblue-fox&x=1")).toBe(
+      "/sign-in?next=/s/[hidden]&x=1",
+    );
+    expect(hidePathSecrets("?next=%2fd%2ftok%2Fdeck.pdf")).toBe(
+      "?next=/d/[hidden]%2Fdeck.pdf",
+    );
+  });
+
   it("keeps other paths", () => {
     expect(hidePathSecrets("at /decks/abc/page.tsx:12")).toBe(
       "at /decks/abc/page.tsx:12",
