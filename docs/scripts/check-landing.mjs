@@ -74,6 +74,24 @@ function pngSize(path) {
   return `${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
 }
 
+// WAI-ARIA tabs: one tablist, four tabs, each pointing at a tabpanel, one selected and focusable.
+function tabsWired(text) {
+  const tabs = text.match(/<button\b[^>]*role="tab"[^>]*>/g) ?? [];
+  const panelIds = new Set(
+    (text.match(/<div\b[^>]*role="tabpanel"[^>]*>/g) ?? []).map((tag) => tag.match(/\bid="([^"]+)"/)?.[1]),
+  );
+  const selected = tabs.filter((tag) => tag.includes('aria-selected="true"'));
+  const focusable = tabs.filter((tag) => tag.includes('tabindex="0"'));
+  return (
+    count(text, /<[a-z]+\b[^>]*role="tablist"/g) === 1 &&
+    tabs.length === 4 &&
+    tabs.every((tag) => panelIds.has(tag.match(/\baria-controls="([^"]+)"/)?.[1])) &&
+    selected.length === 1 &&
+    focusable.length === 1 &&
+    selected[0] === focusable[0]
+  );
+}
+
 function inOrder(text, phrases) {
   const places = phrases.map((phrase) => text.indexOf(phrase));
   return places.every((place, i) => place >= 0 && (i === 0 || place > places[i - 1]));
@@ -123,6 +141,21 @@ const checks = [
         "Connected",
       ].every((text) => html.includes(text)),
   ],
+  ["tabs wired", () => tabsWired(html)],
+  [
+    "tab panels use the app's words",
+    () =>
+      [
+        "Links always show the newest version.",
+        "Ask for email",
+        "Allow download",
+        "Allow older versions",
+        "The link stops after this day",
+        "Unknown visitor 1",
+        "Speaker notes from your .pptx",
+      ].every((text) => html.includes(text)),
+  ],
+  ["how link", () => html.includes('href="#how"')],
 ];
 
 let failed = 0;
