@@ -71,6 +71,18 @@ describe("placeBox", () => {
     });
   });
 
+  it("keeps a box that fits nowhere inside the frame, on the roomier side", () => {
+    const small = { width: 320, height: 240 };
+    const mark = { left: 20, right: 300, top: 60, bottom: 160 };
+    expect(placeBox(mark, box, small)).toMatchObject({
+      side: "below",
+      left: 20,
+      top: 62,
+    });
+    const high = { left: 20, right: 300, top: 90, bottom: 200 };
+    expect(placeBox(high, box, small)).toMatchObject({ side: "above", top: 8 });
+  });
+
   it("keeps the box inside the frame near the bottom", () => {
     const mark = { left: 300, right: 330, top: 560, bottom: 598 };
     expect(placeBox(mark, box, frame).top).toBe(422);

@@ -69,10 +69,16 @@ export function placeBox(mark: Edges, box: Size, frame: Size): Placement {
   function underOrOver(): Placement {
     const x = clamp(mark.left, INSET, frame.width - box.width - INSET);
     const below = mark.bottom + GAP;
+    const above = mark.top - GAP - box.height;
     const fitsBelow = below + box.height <= frame.height - INSET;
-    const top = fitsBelow ? below : mark.top - GAP - box.height;
+    const fitsAbove = above >= INSET;
+    // Fits neither way (a small phone screen): open toward the roomier side, kept in the frame.
+    const roomierBelow = frame.height - mark.bottom >= mark.top;
+    const goBelow = fitsBelow || (!fitsAbove && roomierBelow);
+    const lowest = Math.max(INSET, frame.height - box.height - INSET);
+    const top = clamp(goBelow ? below : above, INSET, lowest);
     const aim = (mark.left + mark.right) / 2 - x;
     const arrow = clamp(aim, ARROW_MARGIN, box.width - ARROW_MARGIN);
-    return { side: fitsBelow ? "below" : "above", left: x, top, arrow };
+    return { side: goBelow ? "below" : "above", left: x, top, arrow };
   }
 }
