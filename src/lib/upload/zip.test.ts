@@ -135,6 +135,14 @@ describe("extractZip", () => {
     expect(await codeOf(extractZip(zip, dest))).toBe("zip_broken");
   });
 
+  it("rejects an entry name that is too long", async () => {
+    const zip = makeZip([
+      { name: "index.html", data: "x" },
+      { name: `${"a".repeat(300)}.css`, data: "y" },
+    ]);
+    expect(await codeOf(extractZip(zip, dest))).toBe("zip_broken");
+  });
+
   it("rejects bytes that are not a zip", async () => {
     const junk = Buffer.from("this is not a zip file at all, sorry");
     expect(await codeOf(extractZip(junk, dest))).toBe("zip_broken");

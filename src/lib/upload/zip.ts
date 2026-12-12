@@ -230,23 +230,19 @@ function openStream(
   });
 }
 
-// The server's own disk and permission problems, never the zip's fault.
-const SERVER_FAULTS = new Set([
-  "EACCES",
-  "EDQUOT",
-  "EIO",
-  "EMFILE",
-  "ENFILE",
-  "ENOSPC",
-  "EPERM",
-  "EROFS",
+// Bad entry paths cause these; any other errno is the server's own fault.
+const ZIP_PATH_FAULTS = new Set([
+  "EEXIST",
+  "EISDIR",
+  "ENAMETOOLONG",
+  "ENOTDIR",
 ]);
+const ERRNO_CODE = /^E[A-Z]+$/;
 
 function isServerFault(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    SERVER_FAULTS.has((error as NodeJS.ErrnoException).code ?? "")
-  );
+  if (!(error instanceof Error)) return false;
+  const code = (error as NodeJS.ErrnoException).code ?? "";
+  return ERRNO_CODE.test(code) && !ZIP_PATH_FAULTS.has(code);
 }
 
 function asZipError(error: unknown): unknown {
