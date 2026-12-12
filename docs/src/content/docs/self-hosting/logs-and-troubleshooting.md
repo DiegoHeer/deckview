@@ -81,7 +81,7 @@ An error page without a code is a browser error. See
 | `error`              | What it means                                                                 |
 | -------------------- | ----------------------------------------------------------------------------- |
 | `not_invited`        | The email is not on the Users page. Invite it, or check that the provider sends the same email |
-| `account_not_linked` | The email is invited, but the provider account could not be linked to it. See [OIDC](../sign-in/oidc.md#when-sign-in-fails) |
+| `account_not_linked` | The provider account could not be linked to the invite. The provider sent another email than the invited one, or did not mark the email as verified (`email_verified`). Check the email on the Users page and in the provider |
 | `access_denied`      | The user, or the provider, said no at the provider's page                    |
 
 Other codes and other `[auth]` lines come from the sign-in library itself. For provider problems, such as
@@ -92,18 +92,23 @@ a wrong client secret, see [When sign-in fails](../sign-in/oidc.md#when-sign-in-
 - `[upload] Upload rejected` (info): DeckView refused a file and told the user why. The
   `code` field names the reason, for example `too_large`, `zip_broken` or `pdf_broken`.
   `reason` gives more detail when there is some. The user already saw a message, so this
-  needs no action.
+  needs no action, with one exception: `code: "server_error"` means the server could not
+  do the work. Look for the error line just before it.
 - `[upload] Upload failed` (error): the server failed, for example because the disk is
   full. The user saw "Upload failed. Try again." Read the error in the line.
 - `[upload] office2pdf failed` (error): a PowerPoint file could not be turned into a PDF.
+  If every PowerPoint upload fails this way, followed by `Upload rejected` with
+  `code: "server_error"`, the converter is missing or cannot start. Check
+  `OFFICE2PDF_BIN` in [Environment variables](../reference/environment-variables.md).
 
 ### Email
 
 - `[mailer] Mail failed` (error): one send failed. The `reason` field has the answer of the
   mail server. DeckView tries again after 1, 5 and 30 minutes.
 - `[mailer] Mail given up` (error): the last try failed too. This mail is not sent.
-- `[mailer] Mail expired` (warn): a sign-in code mail waited too long, so DeckView dropped it.
-  The code in it would not work anymore. This shows that mail was slow or down for a while.
+- `[mailer] Mail expired` (warn): an access-code mail waited too long, so DeckView dropped
+  it. A visitor asks for this code to open a share link that checks the email. The code in
+  it would not work anymore. This shows that mail was slow or down for a while.
 
 ### Browser errors
 
