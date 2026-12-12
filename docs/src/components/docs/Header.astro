@@ -1,0 +1,140 @@
+---
+import Search from "virtual:starlight/components/Search";
+import ThemeSelect from "virtual:starlight/components/ThemeSelect";
+import { sitePath } from "../landing/site-path";
+import SiteHeader from "../site/SiteHeader.astro";
+---
+
+<SiteHeader sectionBase={sitePath()} current="docs">
+  <div class="docs-tools">
+    <Search />
+    <div class="theme"><ThemeSelect /></div>
+  </div>
+</SiteHeader>
+
+<style>
+  /* Starlight's header bar holds the site header edge to edge. */
+  :global(.page > .header) {
+    padding-block: 0;
+    padding-inline-start: 0;
+  }
+  @media (min-width: 50rem) {
+    :global(.page > .header) {
+      padding-inline-end: 0;
+    }
+  }
+  :global(.page > .header .site-header) {
+    height: 100%;
+    border-bottom: 0;
+  }
+  :global(.page > .header .site-header nav) {
+    max-width: none;
+    height: 100%;
+    padding: 0 24px;
+  }
+  :global(.page > .header .site-header .links) {
+    flex: 1 0 auto;
+    flex-wrap: nowrap;
+  }
+
+  .docs-tools {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 0 1 300px;
+    min-width: 0;
+    justify-content: flex-end;
+  }
+  .docs-tools :global(button[data-open-modal]) {
+    width: 260px;
+    max-width: 100%;
+    min-width: 0;
+    height: 36px;
+    border-color: var(--bd);
+    border-radius: 8px;
+    background: var(--sf);
+    color: var(--mu);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .docs-tools :global(button[data-open-modal]:hover) {
+    border-color: var(--bd2);
+    color: var(--ink);
+  }
+  .docs-tools :global(button[data-open-modal] > kbd) {
+    background: var(--sf2);
+    color: var(--mu);
+    font-family: var(--sl-font-mono);
+  }
+  .theme {
+    display: flex;
+    flex: none;
+  }
+
+  @media (max-width: 1100px) {
+    :global(.page > .header .site-header nav) {
+      gap: 16px;
+    }
+  }
+
+  /* Phone layout from 50rem down, where Starlight's drawer and "On this page" bar switch too. */
+  @media (max-width: 50rem) {
+    /* No inline-end padding: Starlight keeps room there for its sidebar toggle. */
+    :global(.page > .header .site-header nav) {
+      padding: 0 0 0 16px;
+      gap: 8px;
+    }
+    :global(.page > .header .site-header .brand) {
+      margin-right: auto;
+      font-size: 18px;
+      gap: 8px;
+    }
+    :global(.page > .header .site-header .links),
+    .theme {
+      display: none;
+    }
+    :global(.page > .header .site-header .gh-word) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    :global(.page > .header .site-header .menu) {
+      display: block;
+      flex: none;
+      width: 44px;
+      height: 44px;
+    }
+    :global(.page > .header .site-header .github) {
+      margin-left: 0;
+      height: 44px;
+      padding: 0 10px;
+      gap: 6px;
+    }
+    :global(.page > .header .site-header .stars) {
+      border-left: 0;
+      padding-left: 0;
+    }
+    .docs-tools {
+      flex: none;
+    }
+  }
+  @media (max-width: 380px) {
+    /* Only the logo: the name stays as the link's accessible text. */
+    :global(.page > .header .site-header .brand) {
+      font-size: 0;
+      gap: 0;
+    }
+    .docs-tools :global(button[data-open-modal]) {
+      width: 44px;
+      height: 44px;
+      justify-content: center;
+      border: 1px solid var(--bd);
+      background: none;
+      color: var(--ink);
+      font-size: 17px;
+    }
+  }
+</style>

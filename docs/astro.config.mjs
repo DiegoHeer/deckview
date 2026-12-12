@@ -16,11 +16,9 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "DeckView",
-      social: [
-        { icon: "github", label: "GitHub", href: "https://github.com/DiegoHeer/deckview" },
-      ],
       customCss: ["@fontsource-variable/geist", "@fontsource-variable/geist-mono", "./src/styles/docs.css"],
       components: {
+        Header: "./src/components/docs/Header.astro",
         ThemeProvider: "./src/components/docs/ThemeProvider.astro",
         ThemeSelect: "./src/components/docs/ThemeSelect.astro",
       },
