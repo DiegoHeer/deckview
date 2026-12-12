@@ -44,12 +44,13 @@ export async function deliverDue(
   for (const row of dueOutbox(db, now, BATCH)) {
     if (isStaleCode(row, now)) {
       markGivenUp(db, row.id, "expired");
+      log.warn({ mailId: row.id, kind: row.kind }, "Mail expired");
       failed++;
       continue;
     }
     const error = await sendRow(transport, from, row);
     if (error) {
-      markAttemptFailed(db, row.id, error);
+      const { givenUp } = markAttemptFailed(db, row.id, error);
       log.error(
         {
           mailId: row.id,
@@ -59,6 +60,12 @@ export async function deliverDue(
         },
         "Mail failed",
       );
+      if (givenUp) {
+        log.error(
+          { mailId: row.id, kind: row.kind, attempts: row.attempts + 1 },
+          "Mail given up",
+        );
+      }
       failed++;
       continue;
     }

@@ -70,9 +70,9 @@ describe("outbox", () => {
     markAttemptFailed(db, id, "e1", now);
     markAttemptFailed(db, id, "e2", now);
     expect(onlyRow().nextAttemptAt).toEqual(at(5 * MIN));
-    markAttemptFailed(db, id, "e3", now);
+    expect(markAttemptFailed(db, id, "e3", now)).toEqual({ givenUp: false });
     expect(onlyRow().nextAttemptAt).toEqual(at(30 * MIN));
-    markAttemptFailed(db, id, "e4", now);
+    expect(markAttemptFailed(db, id, "e4", now)).toEqual({ givenUp: true });
     expect(onlyRow()).toMatchObject({
       status: "failed",
       attempts: 4,
