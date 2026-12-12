@@ -1,0 +1,22 @@
+---
+import QRCode from "qrcode";
+
+interface Props {
+  size: number;
+  url?: string;
+}
+
+const { size, url = "https://diegoheer.github.io/deckview/" } = Astro.props;
+const { modules } = QRCode.create(url, { errorCorrectionLevel: "M" });
+const count = modules.size;
+let path = "";
+for (let row = 0; row < count; row++) {
+  for (let col = 0; col < count; col++) {
+    if (modules.get(row, col)) path += `M${col} ${row}h1v1h-1z`;
+  }
+}
+---
+
+<svg class="qr" width={size} height={size} viewBox={`0 0 ${count} ${count}`} shape-rendering="crispEdges" aria-hidden="true" data-qr={url}>
+  <path fill="#09090b" d={path}></path>
+</svg>
