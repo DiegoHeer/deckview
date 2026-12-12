@@ -120,13 +120,6 @@ import SiteHeader from "../site/SiteHeader.astro";
     .docs-tools {
       flex: none;
     }
-  }
-  @media (max-width: 380px) {
-    /* Only the logo: the name stays as the link's accessible text. */
-    :global(.page > .header .site-header .brand) {
-      font-size: 0;
-      gap: 0;
-    }
     .docs-tools :global(button[data-open-modal]) {
       width: 44px;
       height: 44px;
@@ -135,6 +128,13 @@ import SiteHeader from "../site/SiteHeader.astro";
       background: none;
       color: var(--ink);
       font-size: 17px;
+    }
+  }
+  @media (max-width: 380px) {
+    /* Only the logo: the name stays as the link's accessible text. */
+    :global(.page > .header .site-header .brand) {
+      font-size: 0;
+      gap: 0;
     }
   }
 </style>

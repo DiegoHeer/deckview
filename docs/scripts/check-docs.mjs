@@ -54,7 +54,11 @@ const checks = [
     "docs is current",
     () => docsPages.every((html) => /<a[^>]*href="\/deckview\/getting-started\/quickstart\/"[^>]*aria-current="page"/.test(html)),
   ],
-  ["search in header", () => docsPages.every((html) => headerOf(html).includes("<site-search"))],
+  [
+    "search is an icon button on every phone width",
+    () => /@media \(width<=50rem\)\{[^@]*\.docs-tools[^{]*button\[data-open-modal\]\{[^}]*width:44px/.test(cssText(quickstart, dist)),
+  ],
+  ["search in header",() => docsPages.every((html) => headerOf(html).includes("<site-search"))],
 ];
 
 let failed = 0;
