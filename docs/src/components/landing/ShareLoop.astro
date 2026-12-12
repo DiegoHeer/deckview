@@ -56,7 +56,7 @@ const steps = ["Share a two-word link", "Scan the code with your phone", "Presen
             <div class="dialog-title">Share “Q3 product review”</div>
             <div class="dialog-sub">Links always show the newest version.</div>
             <div class="share-row">
-              <QrCode size={92} />
+              <QrCode />
               <div class="share-link">
                 <div class="link-box"><span class="mono">decks.example.com/s/brave-otter</span><span class="copy">Copy</span></div>
                 <div class="dialog-sub">Type it on any computer, or scan it with a phone.</div>
@@ -308,7 +308,6 @@ const steps = ["Share a two-word link", "Scan the code with your phone", "Presen
     flex: none;
     background: #fff;
     border-radius: 8px;
-    padding: 6px;
   }
   .share-link {
     flex: 1;
@@ -655,9 +654,8 @@ const steps = ["Share a two-word link", "Scan the code with your phone", "Presen
       gap: 10px;
     }
     .share-row :global(.qr) {
-      width: 64px;
-      height: 64px;
-      padding: 4px;
+      width: calc(var(--qr-units) * 2px);
+      height: calc(var(--qr-units) * 2px);
     }
     .link-box {
       font-size: 11px;
