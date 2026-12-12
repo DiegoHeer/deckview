@@ -74,7 +74,7 @@ function pngSize(path) {
   return `${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
 }
 
-// WAI-ARIA tabs: one tablist, four tabs, each pointing at a tabpanel, one selected and focusable.
+// WAI-ARIA tabs: one tablist, five tabs, each pointing at a tabpanel, one selected and focusable.
 function tabsWired(text) {
   const tabs = text.match(/<button\b[^>]*role="tab"[^>]*>/g) ?? [];
   const panelIds = new Set(
@@ -84,7 +84,7 @@ function tabsWired(text) {
   const focusable = tabs.filter((tag) => tag.includes('tabindex="0"'));
   return (
     count(text, /<[a-z]+\b[^>]*role="tablist"/g) === 1 &&
-    tabs.length === 4 &&
+    tabs.length === 5 &&
     tabs.every((tag) => panelIds.has(tag.match(/\baria-controls="([^"]+)"/)?.[1])) &&
     selected.length === 1 &&
     focusable.length === 1 &&
@@ -153,6 +153,8 @@ const checks = [
         "The link stops after this day",
         "Unknown visitor 1",
         "Speaker notes from your .pptx",
+        "Where does this Q3 jump come from?",
+        "Post",
       ].every((text) => html.includes(text)),
   ],
   ["how link", () => html.includes('href="#how"')],
