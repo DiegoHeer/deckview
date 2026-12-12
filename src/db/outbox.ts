@@ -82,13 +82,13 @@ export function markAttemptFailed(
   id: string,
   error: string,
   now = new Date(),
-): void {
+): { givenUp: boolean } {
   const row = db
     .select({ attempts: emailOutbox.attempts })
     .from(emailOutbox)
     .where(eq(emailOutbox.id, id))
     .get();
-  if (!row) return;
+  if (!row) return { givenUp: false };
   const attempts = row.attempts + 1;
   const delay = RETRY_DELAYS_MS[attempts - 1];
   db.update(emailOutbox)
@@ -103,6 +103,7 @@ export function markAttemptFailed(
     )
     .where(eq(emailOutbox.id, id))
     .run();
+  return { givenUp: delay === undefined };
 }
 
 export function purgeOutbox(db: Db, olderThan: Date): number {

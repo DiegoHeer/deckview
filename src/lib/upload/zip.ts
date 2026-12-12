@@ -230,8 +230,23 @@ function openStream(
   });
 }
 
-function asZipError(error: unknown): UploadError {
-  if (error instanceof UploadError) return error;
+// Bad entry paths cause these; any other errno is the server's own fault.
+const ZIP_PATH_FAULTS = new Set([
+  "EEXIST",
+  "EISDIR",
+  "ENAMETOOLONG",
+  "ENOTDIR",
+]);
+const ERRNO_CODE = /^E[A-Z]+$/;
+
+function isServerFault(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const code = (error as NodeJS.ErrnoException).code ?? "";
+  return ERRNO_CODE.test(code) && !ZIP_PATH_FAULTS.has(code);
+}
+
+function asZipError(error: unknown): unknown {
+  if (error instanceof UploadError || isServerFault(error)) return error;
   const message = error instanceof Error ? error.message : "";
   return new UploadError(
     UNSAFE_NAME.test(message) ? "zip_unsafe" : "zip_broken",

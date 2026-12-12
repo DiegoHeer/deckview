@@ -1,5 +1,7 @@
 import {
+  chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -133,10 +135,30 @@ describe("extractZip", () => {
     expect(await codeOf(extractZip(zip, dest))).toBe("zip_broken");
   });
 
+  it("rejects an entry name that is too long", async () => {
+    const zip = makeZip([
+      { name: "index.html", data: "x" },
+      { name: `${"a".repeat(300)}.css`, data: "y" },
+    ]);
+    expect(await codeOf(extractZip(zip, dest))).toBe("zip_broken");
+  });
+
   it("rejects bytes that are not a zip", async () => {
     const junk = Buffer.from("this is not a zip file at all, sorry");
     expect(await codeOf(extractZip(junk, dest))).toBe("zip_broken");
   });
+
+  it.skipIf(process.getuid?.() === 0)(
+    "lets a disk or permission error through as a server error",
+    async () => {
+      mkdirSync(dest);
+      chmodSync(dest, 0o500);
+      const zip = makeZip([{ name: "index.html", data: "x" }]);
+      const error = await extractZip(zip, dest).catch((e: unknown) => e);
+      expect(error).not.toBeInstanceOf(UploadError);
+      expect(error).toMatchObject({ code: "EACCES" });
+    },
+  );
 
   it("keeps the reason a zip is broken", async () => {
     const junk = Buffer.from("this is not a zip file at all, sorry");
