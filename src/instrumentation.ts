@@ -1,3 +1,5 @@
+import type { Instrumentation } from "next";
+
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   const { getDb } = await import("./db/client");
@@ -6,8 +8,10 @@ export async function register(): Promise<void> {
   const { clearStaging } = await import("./lib/upload/store");
   const { fillThumbStamps } = await import("./lib/thumbnail/stamps");
   const { smtpEnvIssues } = await import("./lib/mail/config");
+  const { startupInfo } = await import("./lib/startup-info");
   const { logger } = await import("./lib/log");
   const log = logger("startup");
+  log.info(startupInfo(), "DeckView is starting");
   migrateDb(getDb());
   clearStaging();
   fillThumbStamps(getDb());
@@ -24,3 +28,13 @@ export async function register(): Promise<void> {
     );
   }
 }
+
+export const onRequestError: Instrumentation.onRequestError = async (
+  error,
+  request,
+  context,
+) => {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const { logRequestError } = await import("./lib/request-error");
+  logRequestError(error, request, context);
+};
