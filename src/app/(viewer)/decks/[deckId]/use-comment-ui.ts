@@ -123,7 +123,7 @@ export function useCommentUi({
 }
 
 function focusDraft() {
-  document.querySelector<HTMLTextAreaElement>(".cdraft textarea")?.focus();
+  document.querySelector<HTMLTextAreaElement>(".cpop textarea")?.focus();
 }
 
 // A ?comment= link opens the panel on its thread; paged decks also turn to its slide.

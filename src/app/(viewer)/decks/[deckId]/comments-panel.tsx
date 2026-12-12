@@ -4,15 +4,12 @@ import { useEffect } from "react";
 import { Icon } from "@/components/icon";
 import { TabList, useTabs } from "@/components/tabs";
 import type { ThreadView } from "@/db/comments";
-import type { CommentChange } from "@/lib/comments/service";
-import type { Draft } from "@/lib/comments/ui-rules";
 import {
   groupBySlide,
   type SlideGroup,
   threadsOnSlide,
   visibleThreads,
 } from "@/lib/comments/view-state";
-import { CommentComposer } from "./comment-composer";
 import { CommentThread, threadElementId } from "./comment-thread";
 import type { useComments } from "./use-comments";
 import { useRunChange } from "./use-run-change";
@@ -24,25 +21,17 @@ const PLACE_HINT = "Click a spot or drag an area to comment.";
 
 export function CommentsPanel({
   comments,
-  version,
   slide,
   paged,
-  draft,
   placing,
-  onDraftChange,
-  onCancelDraft,
   onClose,
   onSelect,
   onOlderVersion,
 }: {
   comments: Comments;
-  version: number;
   slide: SlideInfo | null;
   paged: boolean;
-  draft: Draft | null;
   placing: boolean;
-  onDraftChange: (body: string) => void;
-  onCancelDraft: () => void;
   onClose: () => void;
   onSelect: (thread: ThreadView) => void;
   onOlderVersion: (version: number) => void;
@@ -62,19 +51,6 @@ export function CommentsPanel({
   );
 
   const run = useRunChange(comments);
-  const post = async (body: string) => {
-    if (!draft) return false;
-    const { x, y, w, h, slideKey, slideIndex } = draft;
-    const change: CommentChange = {
-      kind: "thread",
-      version,
-      spot: { slideKey, slideIndex, x, y, w, h },
-      body,
-    };
-    const saved = await run(change);
-    if (saved) onCancelDraft();
-    return saved;
-  };
 
   const renderThread = (thread: ThreadView) => (
     <CommentThread
@@ -113,19 +89,6 @@ export function CommentsPanel({
         </button>
       </div>
       {placing && here.length > 0 && <p className="chint">{PLACE_HINT}</p>}
-      {draft && (
-        <div className="cdraft">
-          {comments.guestEmail && (
-            <p className="cas">Commenting as {comments.guestEmail}</p>
-          )}
-          <CommentComposer
-            initial={draft.body}
-            onChange={onDraftChange}
-            onSubmit={post}
-            onCancel={onCancelDraft}
-          />
-        </div>
-      )}
       <div className="cbar">
         <TabList label="Comments">
           <button

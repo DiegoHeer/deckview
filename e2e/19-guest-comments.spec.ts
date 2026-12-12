@@ -92,9 +92,10 @@ test("a guest passes the email gate and asks a question", async ({
 
   const panel = panelOn(guest);
   await guest.locator(".pins.placing").click();
-  await expect(panel.getByText(`Commenting as ${GUEST}`)).toBeVisible();
-  await panel.getByPlaceholder("Write a comment…").fill(QUESTION);
-  await panel.getByRole("button", { name: "Post", exact: true }).click();
+  const box = guest.getByRole("dialog", { name: "New comment" });
+  await expect(box.getByText(`Commenting as ${GUEST}`)).toBeVisible();
+  await box.getByPlaceholder("Write a comment…").fill(QUESTION);
+  await box.getByRole("button", { name: "Post", exact: true }).click();
   await expect(panel.getByText(QUESTION)).toBeVisible();
 });
 
