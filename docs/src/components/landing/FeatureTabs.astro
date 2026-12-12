@@ -1,6 +1,8 @@
 ---
 // "See what it does": five tabs that copy real DeckView screens. Auto-advance every 5 s until
 // the visitor clicks or uses a key; WAI-ARIA tabs pattern with a roving tabindex.
+import QrCode from "./QrCode.astro";
+
 const tabs = [
   { id: "share", name: "Share", line: "Two-word link and QR code" },
   { id: "present", name: "Present", line: "Your phone is the remote" },
@@ -74,9 +76,7 @@ const versions = [
         <div class="share-body">
           <div class="subtabs"><span class="on">Public link</span><span>Team</span></div>
           <div class="share-row">
-            <svg class="qr" width="96" height="96" viewBox="0 0 21 21" aria-hidden="true">
-              <path fill="#09090b" fill-rule="evenodd" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM14 0h7v7h-7zm1 1v5h5V1zm1 1h3v3h-3zM0 14h7v7H0zm1 1v5h5v-5zm1 1h3v3H2zM9 0h2v2H9zm0 3h1v3H9zm2 1h2v2h-2zM8 8h3v1H8zm4 0h2v3h-2zM0 9h2v2H0zm3 0h3v1H3zm6 2h2v3H9zm6-2h3v2h-3zm4 3h2v2h-2zM8 15h3v2H8zm4-1h2v2h-2zm3 2h3v2h-3zm-3 3h4v2h-4zm6 0h3v2h-3zM9 19h2v2H9z"></path>
-            </svg>
+            <QrCode />
             <div class="grow">
               <div class="link-box"><span class="mono">decks.example.com/s/brave-otter</span><span class="copy">Copy</span></div>
               <div class="muted small">Type it on any computer, or scan it with a phone.</div>
@@ -455,11 +455,10 @@ const versions = [
     gap: 14px;
     align-items: center;
   }
-  .qr {
+  .share-row :global(.qr) {
     flex: none;
     background: #fff;
     border-radius: 8px;
-    padding: 6px;
   }
   .link-box {
     display: flex;

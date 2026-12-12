@@ -1,0 +1,35 @@
+---
+import QRCode from "qrcode";
+
+interface Props {
+  url?: string;
+}
+
+// The QR spec wants a 4-module white border; whole-pixel modules keep the code sharp enough to scan.
+const QUIET = 4;
+const MODULE_PX = 3;
+
+const { url = "https://diegoheer.github.io/deckview/" } = Astro.props;
+const { modules } = QRCode.create(url, { errorCorrectionLevel: "M" });
+const count = modules.size;
+const units = count + 2 * QUIET;
+let path = "";
+for (let row = 0; row < count; row++) {
+  for (let col = 0; col < count; col++) {
+    if (modules.get(row, col)) path += `M${col} ${row}h1v1h-1z`;
+  }
+}
+---
+
+<svg
+  class="qr"
+  width={units * MODULE_PX}
+  height={units * MODULE_PX}
+  viewBox={`${-QUIET} ${-QUIET} ${units} ${units}`}
+  style={`--qr-units: ${units}`}
+  shape-rendering="crispEdges"
+  aria-hidden="true"
+  data-qr={url}
+>
+  <path fill="#09090b" d={path}></path>
+</svg>

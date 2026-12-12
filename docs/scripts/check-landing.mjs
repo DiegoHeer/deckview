@@ -167,6 +167,7 @@ const checks = [
       count(html, /data-step-next/g) === 2,
   ],
   ["phone menu", () => /popovertarget="site-menu"/.test(html) && /id="site-menu"[^>]*popover/.test(html)],
+  ["qr codes link to the site", () => count(html, /data-qr="https:\/\/diegoheer\.github\.io\/deckview\/"/g) === 2],
 ];
 
 let failed = 0;
