@@ -230,8 +230,27 @@ function openStream(
   });
 }
 
-function asZipError(error: unknown): UploadError {
-  if (error instanceof UploadError) return error;
+// The server's own disk and permission problems, never the zip's fault.
+const SERVER_FAULTS = new Set([
+  "EACCES",
+  "EDQUOT",
+  "EIO",
+  "EMFILE",
+  "ENFILE",
+  "ENOSPC",
+  "EPERM",
+  "EROFS",
+]);
+
+function isServerFault(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    SERVER_FAULTS.has((error as NodeJS.ErrnoException).code ?? "")
+  );
+}
+
+function asZipError(error: unknown): unknown {
+  if (error instanceof UploadError || isServerFault(error)) return error;
   const message = error instanceof Error ? error.message : "";
   return new UploadError(
     UNSAFE_NAME.test(message) ? "zip_unsafe" : "zip_broken",
