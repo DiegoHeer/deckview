@@ -74,6 +74,31 @@ describe("logSignInFailure", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  it("skips a Location that is not a valid URL", () => {
+    const spy = vi.spyOn(logger("auth"), "warn");
+    expect(() =>
+      logSignInFailure(new Request(CALLBACK), redirect("http://[?error=x")),
+    ).not.toThrow();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("cuts long text from the URL", () => {
+    const spy = vi.spyOn(logger("auth"), "warn");
+    const long = "x".repeat(500);
+    logSignInFailure(
+      new Request(CALLBACK),
+      redirect(`/not-invited?error=${long}&error_description=${long}`),
+    );
+    expect(spy).toHaveBeenCalledWith(
+      {
+        error: "x".repeat(200),
+        description: "x".repeat(200),
+        provider: "oidc",
+      },
+      "Sign-in failed",
+    );
+  });
+
   it("logs the redirect Better Auth really sends", async () => {
     const auth = createAuth(createTestDb(), {
       appUrl: APP,
