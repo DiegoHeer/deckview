@@ -214,9 +214,15 @@ test("the comment box opens next to its mark and follows it", async () => {
   await expect(panel().getByPlaceholder("Write a comment…")).toHaveCount(0);
   await expectBesideDraft();
 
-  // A new spot moves the draft, and the text stays.
+  // The box takes the keys at once, so typing never reaches the viewer's shortcuts.
   const first = await popover().boundingBox();
-  await popover().getByPlaceholder("Write a comment…").fill("Keep me");
+  await page.keyboard.type("Keep me");
+  await expect(popover().getByPlaceholder("Write a comment…")).toHaveValue(
+    "Keep me",
+  );
+  await expect(panel()).toBeVisible();
+
+  // A new spot moves the draft, and the text stays.
   const spot = await layer().boundingBox();
   if (!spot) throw new Error("no comment layer");
   await layer().click({

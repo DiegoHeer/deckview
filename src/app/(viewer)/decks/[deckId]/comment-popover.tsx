@@ -130,9 +130,10 @@ function measure(
   );
 }
 
-// Hidden until measured, so it never shows in the wrong spot first.
+// Transparent until measured, so it never shows in the wrong spot first. Not
+// visibility: hidden, which would refuse the textarea the focus it takes on mount.
 function placeStyle(place: Placement | null): CSSProperties {
-  if (!place) return { visibility: "hidden" };
+  if (!place) return { opacity: 0, pointerEvents: "none" };
   return {
     left: place.left,
     top: place.top,
