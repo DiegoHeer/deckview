@@ -1,0 +1,89 @@
+---
+const tiles = [
+  {
+    title: "Upload what you already have",
+    text: "Drag a file onto the page. PowerPoint becomes a sharp viewer deck. Drop a file on a card for a new version.",
+    chips: [".pptx", ".pdf", ".html / .zip", "photos"],
+    mono: true,
+  },
+  {
+    title: "Share inside your team",
+    text: "Give a colleague a deck to view, or let them upload new versions too.",
+    chips: ["Can view", "Can view and upload versions"],
+    accentLast: true,
+  },
+  {
+    title: "Sign in with your own SSO",
+    text: "No passwords to store. The first person is admin and invites the rest.",
+    chips: ["Authelia", "Pocket ID", "Authentik", "any OIDC"],
+  },
+];
+---
+
+<section id="features" class="lp-section">
+  <h2 class="lp-h2">Made for a small team</h2>
+  <div class="grid">
+    {
+      tiles.map((tile) => (
+        <div class="tile">
+          <ul class:list={["chips", { mono: tile.mono }]}>
+            {tile.chips.map((chip, i) => (
+              <li class:list={{ accent: tile.accentLast && i === tile.chips.length - 1 }}>{chip}</li>
+            ))}
+          </ul>
+          <div>
+            <h3>{tile.title}</h3>
+            <p>{tile.text}</p>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+    gap: 16px;
+    margin-top: 32px;
+  }
+  .tile {
+    background: var(--sf);
+    border: 1px solid var(--bd);
+    border-radius: 12px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+  }
+  .chips li {
+    border: 1px solid var(--bd);
+    border-radius: 6px;
+    padding: 4px 10px;
+  }
+  .chips li.accent {
+    color: #93c5fd;
+    background: var(--acs);
+    border-color: var(--acs);
+  }
+  h3 {
+    margin: 0 0 4px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  p {
+    margin: 0;
+    color: var(--mu);
+    font-size: 15px;
+  }
+</style>

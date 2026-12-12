@@ -13,7 +13,7 @@ export function proxy(request: NextRequest) {
   const missing = missingAuthEnv();
   if (missing.length > 0) {
     return new Response(
-      `DeckView is not configured. Missing or invalid: ${missing.join(", ")}. See the README.\n`,
+      `DeckView is not configured. Missing or invalid: ${missing.join(", ")}. See https://diegoheer.github.io/deckview/.\n`,
       { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } },
     );
   }
