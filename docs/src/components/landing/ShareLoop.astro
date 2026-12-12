@@ -599,9 +599,11 @@ const steps = ["Share a two-word link", "Scan the code with your phone", "Presen
   }
 
   @media (max-width: 720px) {
+    /* In the flow here, so a fading phone would leave a blank gap: keep it shown. */
     .phone {
       position: static;
       margin: 24px auto 0;
+      animation: none;
     }
     .dlg {
       display: none;
