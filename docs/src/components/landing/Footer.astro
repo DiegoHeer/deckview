@@ -1,9 +1,9 @@
 ---
-const base = import.meta.env.BASE_URL;
+import { sitePath } from "./site-path";
 const links = [
-  { label: "Quickstart", href: `${base}getting-started/quickstart/` },
-  { label: "Sign-in guides", href: `${base}sign-in/oidc/` },
-  { label: "Reverse proxy", href: `${base}self-hosting/reverse-proxy/` },
+  { label: "Quickstart", href: sitePath("getting-started/quickstart/") },
+  { label: "Sign-in guides", href: sitePath("sign-in/oidc/") },
+  { label: "Reverse proxy", href: sitePath("self-hosting/reverse-proxy/") },
   { label: "GitHub", href: "https://github.com/DiegoHeer/deckview" },
 ];
 ---

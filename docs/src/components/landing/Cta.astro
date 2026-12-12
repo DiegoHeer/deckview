@@ -1,12 +1,12 @@
 ---
-const base = import.meta.env.BASE_URL;
+import { sitePath } from "./site-path";
 ---
 
 <section class="lp-section cta">
   <div class="box">
     <h2 class="lp-h2">Put your next deck on a short link</h2>
     <div class="actions">
-      <a class="btn btn-primary" href={`${base}getting-started/quickstart/`}>Read the quickstart</a>
+      <a class="btn btn-primary" href={sitePath("getting-started/quickstart/")}>Read the quickstart</a>
       <a class="btn" href="https://github.com/DiegoHeer/deckview">Star on GitHub</a>
     </div>
   </div>

@@ -1,6 +1,6 @@
 ---
 // The README Quickstart steps, so a copied block runs. Values the user changes are green.
-const base = import.meta.env.BASE_URL;
+import { sitePath } from "./site-path";
 
 const escape = (text: string) =>
   text
@@ -46,7 +46,7 @@ const bullets = [
         <button type="button" data-copy>Copy</button>
       </div>
       <pre class="mono" data-copy-source set:html={lines.join("\n")} />
-      <a class="more" href={`${base}getting-started/quickstart/`}>Full steps in the Quickstart</a>
+      <a class="more" href={sitePath("getting-started/quickstart/")}>Full steps in the Quickstart</a>
     </div>
   </div>
 </section>

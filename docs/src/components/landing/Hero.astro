@@ -1,7 +1,7 @@
 ---
 // The logo stack: three sample decks in the logo's places. Every 4 s the front card drops away
 // and comes back at the back. One 12 s loop; each card runs it with its own delay.
-const base = import.meta.env.BASE_URL;
+import { sitePath } from "./site-path";
 
 const cards = [
   {
@@ -77,7 +77,7 @@ const stack = cards.map((card, place) => ({ ...card, place })).reverse();
     </p>
     <div class="actions">
       <a class="btn btn-primary" href="#install">Get started</a>
-      <a class="btn" href={`${base}getting-started/quickstart/`}>Read the docs</a>
+      <a class="btn" href={sitePath("getting-started/quickstart/")}>Read the docs</a>
     </div>
     <p class="mono image">ghcr.io/diegoheer/deckview · amd64 + arm64</p>
   </div>

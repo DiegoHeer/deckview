@@ -32,8 +32,9 @@ function externalResources(text) {
 }
 
 function brokenInternal(text) {
-  const hrefs = attrValues(text, /\bhref="([^"#?]+)[^"]*"/g).filter((h) => h.startsWith(BASE));
+  const hrefs = attrValues(text, /\bhref="([^"#?]+)[^"]*"/g).filter((h) => /^\/(?!\/)/.test(h));
   return hrefs.filter((href) => {
+    if (!href.startsWith(BASE)) return true;
     const path = href.slice(BASE.length);
     return !(exists(path) || exists(`${path.replace(/\/?$/, "/")}index.html`));
   });
