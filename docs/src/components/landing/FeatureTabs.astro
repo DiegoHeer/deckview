@@ -317,7 +317,10 @@ const versions = [
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
+  /* All panels share one cell, so the box keeps the tallest panel's height and the page
+     below does not jump when the tabs advance. */
   .panel {
+    grid-area: 1 / 1;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
@@ -325,7 +328,8 @@ const versions = [
     min-width: 0;
   }
   .panel[hidden] {
-    display: none;
+    display: grid;
+    visibility: hidden;
   }
   .show {
     animation: ft-fade 0.4s ease-out;
