@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { WorkspaceDeck } from "@/db/decks";
+import { reportClientError } from "@/lib/client-errors/report";
 import type { Show } from "@/lib/formats/registry";
 import { captureImageThumbnail } from "@/lib/thumbnail/capture-image";
 import { capturePdfThumbnail } from "@/lib/thumbnail/capture-pdf";
@@ -66,7 +67,7 @@ async function makeThumbnail(
     return { saved: Boolean(saved), unmounted: false };
   } catch (error) {
     const unmounted = controller.signal.reason === "unmounted";
-    if (!unmounted) console.warn(`Thumbnail for deck ${deckId} failed`, error);
+    if (!unmounted) reportClientError("thumbnail", error);
     return { saved: false, unmounted };
   } finally {
     clearTimeout(timer);
@@ -95,6 +96,9 @@ async function captureAndUpload(
     signal,
   });
   if (response.status === 201 || response.status === 409) return true;
-  console.warn(`Thumbnail upload for deck ${deckId} got ${response.status}`);
+  reportClientError(
+    "thumbnail",
+    `Thumbnail upload for deck ${deckId} got ${response.status}`,
+  );
   return false;
 }
