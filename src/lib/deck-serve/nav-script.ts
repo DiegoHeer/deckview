@@ -147,14 +147,23 @@ export const NAV_SCRIPT = `(() => {
     const height = Math.min(box.bottom, innerHeight) - Math.max(box.top, 0);
     return width > 0 && height > 0 ? width * height : 0;
   };
-  // -1 when none: the marked block, else the one covering most of the view.
+  // The block the address names, e.g. #agenda; -1 when it names none.
+  const namedBlock = (blocks) => {
+    const key = urlKey();
+    if (!key.startsWith("#")) return -1;
+    return blocks.indexOf(document.getElementById(decodeURIComponent(key.slice(1))));
+  };
+  // -1 when none: the marked block, else the one the address names while it is
+  // on screen, else the shown one covering most of the view.
   const activeBlock = (blocks) => {
     const marked = blocks.findIndex((el) => isShown(el) && isMarked(el));
     if (marked !== -1) return marked;
+    const named = namedBlock(blocks);
+    if (named !== -1 && visibleArea(blocks[named]) > 0) return named;
     let best = -1;
     let bestArea = 0;
     blocks.forEach((el, index) => {
-      const area = visibleArea(el);
+      const area = isShown(el) ? visibleArea(el) : 0;
       if (area > bestArea) [best, bestArea] = [index, area];
     });
     return best;
@@ -172,7 +181,9 @@ export const NAV_SCRIPT = `(() => {
   const addressSlide = () => {
     const key = urlKey();
     if (key !== loadKey) addressMoved = true;
-    return addressMoved ? { key } : null;
+    // An address that names a block is that block's slide: it keeps the block key.
+    if (!addressMoved || namedBlock(slideBlocks()) !== -1) return null;
+    return { key };
   };
   // A deck tool that has not started yet must not get a guessed block slide.
   const knownTool = () => !!window.Reveal || !!document.getElementById("impress");

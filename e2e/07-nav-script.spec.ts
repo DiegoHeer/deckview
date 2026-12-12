@@ -167,6 +167,47 @@ test.describe("slide reports", () => {
       (_, i) => `<section style="height:100vh">${i + 1}</section>`,
     ).join("");
 
+  // Like many hand-made decks: the slides are stacked, faded by an own class,
+  // and the shown slide's id is written into the address.
+  const anchoredDeck = {
+    body: `<style>.slide{position:absolute;inset:0;opacity:0}.slide.on{opacity:1}</style>
+      <section class="slide on" id="cover">1</section>
+      <section class="slide" id="agenda">2</section>
+      <section class="slide" id="what">3</section>`,
+    head: `const show = (to) => {
+      document.querySelector(".slide.on").classList.remove("on");
+      to.classList.add("on");
+      history.replaceState(null, "", "#" + to.id);
+    };
+    document.addEventListener("keydown", (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      const slides = [...document.querySelectorAll(".slide")];
+      const at = slides.findIndex((s) => s.classList.contains("on"));
+      show(slides[Math.max(0, Math.min(at + step, slides.length - 1))]);
+    });
+    addEventListener("hashchange", () => {
+      const to = document.querySelector(location.hash);
+      if (to) show(to);
+    });`,
+  };
+
+  test("keeps block keys when the deck writes a slide's id into the address", async ({
+    page,
+  }) => {
+    await openDeck(page, anchoredDeck.body, anchoredDeck.head, true);
+    await navigate(page, "next");
+    await expect.poll(() => slideKeys(page)).toEqual(["slide-1", "slide-2"]);
+    await navigate(page, "prev");
+    await expect
+      .poll(() => slideMessages(page))
+      .toEqual([
+        { type: "dv:slide", key: "slide-1", index: 0, count: 3 },
+        { type: "dv:slide", key: "slide-2", index: 1, count: 3 },
+        { type: "dv:slide", key: "slide-1", index: 0, count: 3 },
+      ]);
+  });
+
   test("reports the slide block on screen in a scroll deck", async ({
     page,
   }) => {
