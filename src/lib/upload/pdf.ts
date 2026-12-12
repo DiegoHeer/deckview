@@ -50,7 +50,9 @@ export async function checkPdf(bytes: Uint8Array): Promise<void> {
     await Promise.race([firstPage(task.promise), timeout]);
   } catch (error) {
     const locked = (error as { name?: string }).name === "PasswordException";
-    throw new UploadError(locked ? "pdf_locked" : "pdf_broken");
+    throw new UploadError(locked ? "pdf_locked" : "pdf_broken", {
+      cause: error,
+    });
   } finally {
     clearTimeout(timer);
     await task.destroy();

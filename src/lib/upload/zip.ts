@@ -63,10 +63,9 @@ export async function extractPictures(
 }
 
 function notAPicture(path: string): UploadError {
-  return new UploadError(
-    "photo_broken",
-    `${basename(path)} in the .zip is not a .jpg, .png, .webp or .gif picture.`,
-  );
+  return new UploadError("photo_broken", {
+    message: `${basename(path)} in the .zip is not a .jpg, .png, .webp or .gif picture.`,
+  });
 }
 
 async function withZip<T>(
@@ -236,5 +235,6 @@ function asZipError(error: unknown): UploadError {
   const message = error instanceof Error ? error.message : "";
   return new UploadError(
     UNSAFE_NAME.test(message) ? "zip_unsafe" : "zip_broken",
+    { cause: error },
   );
 }

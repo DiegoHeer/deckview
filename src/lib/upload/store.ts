@@ -109,10 +109,9 @@ function checkTarget(
 ): Deck {
   const deck = reachableDeck(db, deckId, userId);
   if (!canAddVersion(deck.kind, kind)) {
-    throw new UploadError(
-      "wrong_kind",
-      uploadErrorMessage("wrong_kind", deck.kind),
-    );
+    throw new UploadError("wrong_kind", {
+      message: uploadErrorMessage("wrong_kind", deck.kind),
+    });
   }
   return deck;
 }
