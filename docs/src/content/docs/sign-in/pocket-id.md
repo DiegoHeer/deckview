@@ -35,9 +35,14 @@ for what every provider needs.
 
 ## Email
 
-By default, Pocket ID users can edit their own account, email included. Turn that off: set
-`ALLOW_OWN_ACCOUNT_EDIT=false` in the Pocket ID environment and restart Pocket ID. Then only
-admins can change a user's email.
+By default, Pocket ID users can edit their own account, email included. Turn that off, so
+only admins can change a user's email. Use one of these:
+
+- In Pocket ID, open **Administration → Configuration** and turn off **Self-service account
+  editing**. This works in every version.
+- Set `ALLOW_OWN_ACCOUNT_EDIT=false` in the Pocket ID environment and restart Pocket ID. In
+  Pocket ID 3 and later this works on its own. In Pocket ID 2 it works only together with
+  `UI_CONFIG_DISABLED=true`, which makes the whole admin configuration read-only.
 
 ## Sign out
 
