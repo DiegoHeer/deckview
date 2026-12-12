@@ -102,6 +102,11 @@ const options = readLogOptions();
 export const log = createLogger(options);
 for (const issue of options.issues) log.warn(issue);
 
+const modules = new Map<string, Logger>();
+
+// One logger per module, so a test can spy on logger("mail").
 export function logger(module: string): Logger {
-  return log.child({ module });
+  const known = modules.get(module) ?? log.child({ module });
+  modules.set(module, known);
+  return known;
 }
