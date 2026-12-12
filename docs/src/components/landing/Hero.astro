@@ -1,0 +1,284 @@
+---
+// The logo stack: three sample decks in the logo's places. Every 4 s the front card drops away
+// and comes back at the back. One 12 s loop; each card runs it with its own delay.
+import { sitePath } from "./site-path";
+
+const cards = [
+  {
+    label: "PPTX · Client pitch",
+    name: "Client pitch",
+    version: "v3",
+    title: "Stop sending decks as attachments.",
+    line: "Send a short link instead.",
+    count: "1 / 12",
+    delay: "0s",
+  },
+  {
+    label: "HTML · Product tour",
+    name: "Product tour",
+    version: "v1",
+    title: "No HDMI. No USB. No battery panic.",
+    line: "Present your deck from any screen with a browser.",
+    count: "1 / 8",
+    delay: "-8s",
+  },
+  {
+    label: "PDF · Proposal draft",
+    name: "Proposal draft",
+    version: "v2",
+    title: "Feedback, right on the slide.",
+    line: "No Office 365 needed. Just an email.",
+    count: "1 / 14",
+    delay: "-4s",
+  },
+];
+// Back to front, so the DOM order matches the stack order when nothing moves.
+const stack = cards.map((card, place) => ({ ...card, place })).reverse();
+---
+
+<section class="hero">
+  <div class="stack-col">
+    <div class="stack">
+      {
+        stack.map((card) => (
+          <div
+            class={`card place-${card.place}`}
+            style={`--d: ${card.delay}`}
+            aria-hidden={card.place === 0 ? undefined : "true"}
+          >
+            <div class="face light" />
+            <div class="face front" />
+            <div class="body">
+              <div class="top">
+                <span class="mono label">{card.label}</span>
+                <span class="mono version shown-in-front">{card.version}</span>
+              </div>
+              <div class="bottom shown-in-front">
+                {card.place === 0 ? <h1>{card.title}</h1> : <p class="title">{card.title}</p>}
+                <div class="line">
+                  <span>{card.line}</span>
+                  <span class="mono">{card.count}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+    <p class="mono names" aria-hidden="true">
+      {cards.map((card) => <span style={`--d: ${card.delay}`}>{card.name}</span>)}
+    </p>
+  </div>
+  <div class="pitch">
+    <p class="lead">
+      DeckView keeps your HTML, PowerPoint and PDF decks on your own server. Every deck gets a short
+      link, a QR code and a viewer that works on any screen. Your team signs in with the SSO you
+      already run.
+    </p>
+    <div class="actions">
+      <a class="btn btn-primary" href="#install">Get started</a>
+      <a class="btn" href={sitePath("getting-started/quickstart/")}>Read the docs</a>
+    </div>
+    <p class="mono image">ghcr.io/diegoheer/deckview · amd64 + arm64</p>
+  </div>
+</section>
+
+<style>
+  .hero {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 80px 24px 72px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 56px;
+    align-items: center;
+  }
+  .stack-col {
+    flex: 999 1 600px;
+    min-width: 0;
+    padding-top: 84px;
+  }
+  .stack {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    container-type: inline-size;
+  }
+
+  .card {
+    position: absolute;
+    inset: 0;
+    transform-origin: top center;
+    border-radius: 26px;
+    background: #52525b;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    animation: hero-pos 12s var(--d) infinite;
+  }
+  .face {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+  .light {
+    background: #93c5fd;
+    animation: hero-light 12s var(--d) infinite;
+  }
+  .front {
+    background: linear-gradient(to top, #0b1a3f, #1d4ed8 55%, #60a5fa);
+    animation: hero-front 12s var(--d) infinite;
+  }
+  .shown-in-front {
+    opacity: 0;
+    animation: hero-front 12s var(--d) infinite;
+  }
+
+  /* Still places, as in the logo; the animation takes over from these. */
+  .place-0 {
+    z-index: 3;
+  }
+  .place-0 .front,
+  .place-0 .shown-in-front {
+    opacity: 1;
+  }
+  .place-1 {
+    z-index: 2;
+    transform: translate(17px, -46px) scale(0.87);
+  }
+  .place-1 .light {
+    opacity: 1;
+  }
+  .place-2 {
+    z-index: 1;
+    transform: translate(20px, -84px) scale(0.75);
+  }
+
+  .body {
+    position: relative;
+    height: 100%;
+    padding: 7% 8% 6%;
+    display: flex;
+    flex-direction: column;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .label,
+  .version {
+    font-size: 13px;
+    border-radius: 999px;
+    padding: 2px 10px;
+  }
+  .label {
+    color: #fff;
+    background: rgba(9, 9, 11, 0.35);
+  }
+  .version {
+    color: #172554;
+    background: #dbeafe;
+  }
+  .bottom {
+    margin-top: auto;
+  }
+  h1,
+  .title {
+    margin: 0;
+    font-size: clamp(24px, 8.3cqi, 58px);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    font-weight: 700;
+    color: #fff;
+  }
+  .line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-top: 18px;
+    font-size: clamp(14px, 2.3cqi, 16px);
+    color: #dbeafe;
+  }
+
+  .names {
+    margin: 22px 0 0;
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: #8b8b94;
+  }
+  .names span {
+    animation: hero-name 12s var(--d) infinite;
+  }
+  .names span:first-child {
+    color: var(--ink);
+  }
+
+  .pitch {
+    flex: 1 1 320px;
+    max-width: 400px;
+  }
+  .lead {
+    margin: 0;
+    font-size: 18px;
+    color: var(--mu);
+  }
+  .actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 28px;
+  }
+  .image {
+    margin: 22px 0 0;
+    font-size: 13px;
+    color: var(--mu);
+  }
+
+  @keyframes hero-pos {
+    0%, 28% { transform: none; z-index: 3; opacity: 1; }
+    30.5% { transform: translateY(70px) rotate(-2deg); opacity: 0; z-index: 3; }
+    31% { transform: translate(20px, -84px) scale(0.75); opacity: 0; z-index: 1; }
+    33%, 61% { transform: translate(20px, -84px) scale(0.75); opacity: 1; z-index: 1; }
+    66%, 94% { transform: translate(17px, -46px) scale(0.87); opacity: 1; z-index: 2; }
+    100% { transform: none; z-index: 3; opacity: 1; }
+  }
+  @keyframes hero-front {
+    0%, 28% { opacity: 1; }
+    31%, 94% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+  @keyframes hero-light {
+    0%, 61% { opacity: 0; }
+    66%, 94% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes hero-name {
+    0%, 28% { color: #fafafa; }
+    31%, 97% { color: #8b8b94; }
+    100% { color: #fafafa; }
+  }
+
+  @media (max-width: 560px) {
+    .hero {
+      padding-top: 48px;
+      gap: 40px;
+    }
+    .stack {
+      aspect-ratio: 4 / 3;
+    }
+    .stack-col {
+      padding-top: 64px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card,
+    .face,
+    .shown-in-front,
+    .names span {
+      animation: none;
+    }
+  }
+</style>
