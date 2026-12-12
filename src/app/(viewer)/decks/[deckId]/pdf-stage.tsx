@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { Logo } from "@/components/logo";
+import { reportClientError } from "@/lib/client-errors/report";
 import type { TouchAction } from "@/lib/pdf-nav";
 import { loadPdf } from "@/lib/pdfjs";
 import { fitInto, pageRatio, type Size } from "@/lib/slide-fit";
@@ -121,7 +122,7 @@ export function PdfStage({
 
     showSlide().catch((error: unknown) => {
       if (gone || isCancelled(error)) return;
-      console.error("Could not draw the slide", error);
+      reportClientError("pdf-slide", error);
       release(target);
       setBrokenSlide(index);
     });
