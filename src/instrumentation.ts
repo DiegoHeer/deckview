@@ -6,18 +6,20 @@ export async function register(): Promise<void> {
   const { clearStaging } = await import("./lib/upload/store");
   const { fillThumbStamps } = await import("./lib/thumbnail/stamps");
   const { smtpEnvIssues } = await import("./lib/mail/config");
+  const { logger } = await import("./lib/log");
+  const log = logger("startup");
   migrateDb(getDb());
   clearStaging();
   fillThumbStamps(getDb());
   const missing = missingAuthEnv();
   if (missing.length > 0) {
-    console.error(
+    log.error(
       `DeckView is not configured. Missing or invalid: ${missing.join(", ")}`,
     );
   }
   const smtpIssues = smtpEnvIssues();
   if (smtpIssues.length > 0) {
-    console.error(
+    log.error(
       `Email is off. SMTP is not configured right. Missing or invalid: ${smtpIssues.join(", ")}`,
     );
   }
