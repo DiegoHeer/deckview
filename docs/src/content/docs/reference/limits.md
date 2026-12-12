@@ -39,7 +39,8 @@ choose DeckView.
   outer proxy's address, not the visitor's. Many visitors then share one address for the
   guards on wrong link names, wrong link passwords and email codes. See
   [Reverse proxy](../self-hosting/reverse-proxy.md#more-than-one-proxy).
-- There is no backup button. Back up the data folder yourself.
+- There is no backup button. Back up the data folder yourself: see
+  [Back up and upgrade](../self-hosting/backup-and-upgrade.md).
 
 ## Not planned
 
