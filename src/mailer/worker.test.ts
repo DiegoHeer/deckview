@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Db, openDb } from "@/db/client";
 import { dueOutbox, insertOutbox, type OutboxMessage } from "@/db/outbox";
 import { emailOutbox } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
+import { logger } from "@/lib/log";
 import { deliverDue, isMissingTable, type Transport } from "./worker";
 
 const now = new Date("2026-12-08T12:00:00Z");
@@ -41,6 +42,8 @@ function rowFor(to: string) {
 beforeEach(() => {
   db = createTestDb();
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("deliverDue", () => {
   it("sends every due row and marks it sent", async () => {
@@ -116,6 +119,28 @@ describe("deliverDue", () => {
     expect([...logo.content.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
   });
 
+  it("logs when a mail fails its last attempt", async () => {
+    insertOutbox(db, message("a@example.com"), now);
+    const id = rowFor("a@example.com")?.id;
+    db.update(emailOutbox).set({ attempts: 3 }).run();
+    const spy = vi.spyOn(logger("mailer"), "error");
+    const { transport } = fakeTransport(() => new Error("550 no"));
+    await deliverDue(db, transport, FROM, now);
+    expect(rowFor("a@example.com")?.status).toBe("failed");
+    expect(spy).toHaveBeenCalledWith(
+      { mailId: id, kind: "invite", attempts: 4 },
+      "Mail given up",
+    );
+  });
+
+  it("does not log a give-up when a retry is left", async () => {
+    insertOutbox(db, message("a@example.com"), now);
+    const spy = vi.spyOn(logger("mailer"), "error");
+    const { transport } = fakeTransport(() => new Error("421 later"));
+    await deliverDue(db, transport, FROM, now);
+    expect(spy).not.toHaveBeenCalledWith(expect.anything(), "Mail given up");
+  });
+
   it("sends old rows without a logo reference unchanged", async () => {
     insertOutbox(db, message("a@example.com"), now);
     const { transport, sent } = fakeTransport();
@@ -143,6 +168,17 @@ describe("stale code mails", () => {
       status: "failed",
       lastError: "expired",
     });
+  });
+
+  it("logs a code mail that expired", async () => {
+    insertOutbox(db, code(), new Date(now.getTime() - MAX_AGE - 1000));
+    const id = rowFor("c@example.com")?.id;
+    const spy = vi.spyOn(logger("mailer"), "warn");
+    await deliverDue(db, fakeTransport().transport, FROM, now);
+    expect(spy).toHaveBeenCalledWith(
+      { mailId: id, kind: "link_code" },
+      "Mail expired",
+    );
   });
 
   it("still sends a code mail younger than 7 minutes", async () => {
