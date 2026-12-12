@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
 import { deckAccess, listVersions, restoreVersion } from "@/db/decks";
+import { logger } from "@/lib/log";
 import { requireUser } from "@/lib/session";
 import { restoredText } from "@/lib/viewer-messages";
 
@@ -11,6 +12,8 @@ export type RestoreResult =
   | { ok: false; error: string };
 
 const GONE = "This deck or version is gone.";
+
+const log = logger("deck");
 
 export async function restoreVersionAction(
   deckId: string,
@@ -39,7 +42,8 @@ export async function restoreVersionAction(
       message: restoredText(number, restored.number),
       number: restored.number,
     };
-  } catch {
+  } catch (err) {
+    log.error({ err, deckId: id, number }, "Could not restore a version");
     return { ok: false, error: GONE };
   }
 }
