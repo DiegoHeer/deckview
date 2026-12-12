@@ -1,0 +1,41 @@
+---
+const base = import.meta.env.BASE_URL;
+const links = [
+  { label: "Quickstart", href: `${base}getting-started/quickstart/` },
+  { label: "Sign-in guides", href: `${base}sign-in/oidc/` },
+  { label: "Reverse proxy", href: `${base}self-hosting/reverse-proxy/` },
+  { label: "GitHub", href: "https://github.com/DiegoHeer/deckview" },
+];
+---
+
+<footer>
+  <div class="inner">
+    <span class="name">DeckView · AGPL-3.0</span>
+    {links.map((link) => <a href={link.href}>{link.label}</a>)}
+  </div>
+</footer>
+
+<style>
+  footer {
+    border-top: 1px solid var(--bd);
+  }
+  .inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 28px 24px;
+    display: flex;
+    gap: 12px 24px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    color: var(--mu);
+  }
+  .name {
+    flex: 1 1 auto;
+  }
+  a {
+    color: var(--mu);
+  }
+  a:hover {
+    color: var(--ink);
+  }
+</style>
