@@ -8,6 +8,7 @@
 #   DECKVIEW_DOMAIN=deck.example.com
 #   OIDC_CLIENT_SECRET='<the client secret from your OIDC provider>'
 #   AUTH_SECRET='<optional: 32+ characters; without it, DeckView keeps one in /data/auth-secret>'
+# In this file, set OIDC_ISSUER and OIDC_CLIENT_ID to the values from your OIDC provider.
 # Then run `docker compose up -d`.
 # Every setting: https://diegoheer.github.io/deckview/reference/environment-variables/
 
