@@ -12,6 +12,7 @@ OpenID Connect (OIDC). Any OIDC provider works. Step-by-step guides:
 - [Authentik](./authentik.md)
 - [Keycloak](./keycloak.md)
 - [Zitadel](./zitadel.md)
+- [Tinyauth](./tinyauth.md)
 
 ## What every provider needs
 
