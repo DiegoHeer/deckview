@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { card } from "../lib/app";
 import { TITLE } from "../lib/files";
-import { PEOPLE } from "../lib/people";
+import { APP, PEOPLE } from "../lib/people";
 import { recordClip } from "../lib/record";
 import { invite, signInAs } from "../lib/session";
 
@@ -13,7 +13,7 @@ test("team: share with a teammate who can upload versions", async ({
   await signInAs(page, PEOPLE.maya);
   await invite(page, PEOPLE.jonas);
   const jonas = await (
-    await browser.newContext({ ignoreHTTPSErrors: true })
+    await browser.newContext({ baseURL: APP, ignoreHTTPSErrors: true })
   ).newPage();
   await signInAs(jonas, PEOPLE.jonas);
   await jonas.context().close();
