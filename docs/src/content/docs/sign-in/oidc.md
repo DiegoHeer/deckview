@@ -48,9 +48,10 @@ the provider. Each guide shows the setting.
 
 Some providers have no such setting, but they mark a changed email as not verified until the
 user proves they own it. For those, set `OIDC_REQUIRE_VERIFIED_EMAIL=true`. DeckView then
-refuses every sign-in where the provider sends `email_verified: false`. Do not set it for a
-provider that sends `false` for good emails too, such as Authentik by default: then no one can
-sign in.
+refuses every sign-in where the provider sends `email_verified: false`. A missing
+`email_verified` counts as `false`. The claim must come with the email: when the ID token has
+the email, DeckView reads only the ID token. Do not set it for a provider that sends `false`
+for good emails too, such as Authentik by default: then no one can sign in.
 
 Invites are the gate: a person who can sign in at the provider still needs an invite in
 DeckView. You do not have to limit the client to a group at the provider, but you can.

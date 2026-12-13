@@ -82,7 +82,7 @@ An error page without a code is a browser error. See
 | -------------------- | ----------------------------------------------------------------------------- |
 | `not_invited`        | The email is not on the Users page. Invite it, or check that the provider sends the same email |
 | `account_not_linked` | The provider account could not be linked to the invite. The provider sent another email than the invited one, or did not mark the email as verified (`email_verified`). Check the email on the Users page and in the provider |
-| `email_not_verified` | `OIDC_REQUIRE_VERIFIED_EMAIL` is `true` and the provider did not mark the email as verified. Verify the email at the provider |
+| `email_not_verified` | `OIDC_REQUIRE_VERIFIED_EMAIL` is `true` and the provider did not send `email_verified: true` with the email. Verify the email at the provider, and check that it sends the claim |
 | `access_denied`      | The user, or the provider, said no at the provider's page                    |
 
 Other codes and other `[auth]` lines come from the sign-in library itself. For provider problems, such as
