@@ -238,8 +238,15 @@ export const NAV_SCRIPT = `(() => {
     else block.scrollIntoView();
     setTimeout(() => stepTo(index, blocks.length), STEP_MS);
   };
+  const impressTo = (index) => {
+    const step = document.querySelectorAll("#impress .step")[index];
+    if (!step || typeof window.impress !== "function") return false;
+    window.impress().goto(step);
+    return true;
+  };
   const goTo = (key, index) => {
     if (index !== undefined && attempt(() => revealTo(index))) return;
+    if (index !== undefined && attempt(() => impressTo(index))) return;
     if (key.startsWith("#")) location.hash = key;
     else if (key.startsWith("slide-") && index !== undefined) blockTo(index);
   };

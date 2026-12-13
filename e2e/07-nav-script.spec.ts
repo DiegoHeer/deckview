@@ -283,6 +283,25 @@ test.describe("slide reports", () => {
       .toEqual(["slide:1:1"]);
   });
 
+  test("dv:goto drives impress.js to the step with that index", async ({
+    page,
+  }) => {
+    const impress = `window.calls = [];
+      window.impress = () => ({ goto(step) { calls.push(step.id); } });`;
+    const frame = await openDeck(
+      page,
+      `<div id="impress"><div class="step active" id="a"></div>
+        <div class="step" id="b"></div><div class="step" id="c"></div></div>`,
+      impress,
+    );
+    await goTo(page, "slide-3", 2);
+    await expect
+      .poll(() =>
+        frame.evaluate(() => (window as unknown as { calls: string[] }).calls),
+      )
+      .toEqual(["c"]);
+  });
+
   test("reports the slide block on screen in a scroll deck", async ({
     page,
   }) => {
