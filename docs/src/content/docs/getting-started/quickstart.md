@@ -6,7 +6,7 @@ Docker Compose: copy [`docker-compose.yml`](https://github.com/DiegoHeer/deckvie
 into a new folder and set `APP_URL`, `OIDC_ISSUER` and `OIDC_CLIENT_ID` in it. Then:
 
 ```bash
-printf "AUTH_SECRET='%s'\nOIDC_CLIENT_SECRET='%s'\n" "$(openssl rand -hex 32)" 'your-client-secret' > .env
+echo "OIDC_CLIENT_SECRET='your-client-secret'" > .env
 mkdir -p data && sudo chown 1000:1000 data
 docker compose up -d
 ```
@@ -16,7 +16,6 @@ Or plain Docker:
 ```bash
 docker run -p 3000:3000 -v ./data:/data \
   -e APP_URL=https://deck.example.com \
-  -e AUTH_SECRET="$(openssl rand -hex 32)" \
   -e OIDC_ISSUER=https://auth.example.com \
   -e OIDC_CLIENT_ID=deckview -e OIDC_CLIENT_SECRET=... \
   ghcr.io/diegoheer/deckview:latest
@@ -31,9 +30,9 @@ Image tags:
   breaking changes; `:1.0` gets fixes only.
 - `:edge`: the newest build of `main`, which may not be released yet.
 
-Keep `AUTH_SECRET` the same across restarts, or everyone is signed out. The host `./data`
-folder must be owned by uid 1000, the user the app runs as. It holds the SQLite database
-(`app.db`) and the uploaded decks.
+The host `./data` folder must be owned by uid 1000, the user the app runs as. It holds the
+SQLite database (`app.db`), the uploaded decks and the sign-in secret (`auth-secret`).
+DeckView makes that secret at the first start. Delete the file to sign everyone out.
 
 Until the required vars are set, every page answers `503` with the names of the missing
 vars. `/api/health` always answers. See [Environment variables](../reference/environment-variables.md)

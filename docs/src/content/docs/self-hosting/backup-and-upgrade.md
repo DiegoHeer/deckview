@@ -15,9 +15,12 @@ that holds `docker-compose.yml`.
   - `app.db`, `app.db-wal` and `app.db-shm`: the SQLite database. It holds users, decks,
     versions, links, comments and settings. Keep these three files together.
   - `decks/`: the uploaded files, one folder per deck and version.
+  - `auth-secret`: the sign-in secret DeckView made at its first start. With it in the
+    backup, everyone stays signed in after a restore.
   - `tmp/` holds half-done uploads. You can skip it: DeckView empties it at every start.
-- The `.env` file, or wherever you keep your settings. Keep `AUTH_SECRET` with the backup.
-  With a new `AUTH_SECRET`, no data is lost, but everyone must sign in again.
+- The `.env` file, or wherever you keep your settings. If you set `AUTH_SECRET` yourself,
+  keep it with the backup. With a new secret, no data is lost, but everyone must sign in
+  again.
 
 Do not copy `app.db` alone while DeckView runs. The database writes new data to
 `app.db-wal` first, so `app.db` alone can be old or broken. Use one of the two ways below.
@@ -61,7 +64,7 @@ still lists it, but its files are gone. For a backup that always matches, use
    folder.
 4. If you backed up while it ran, rename the copy: `sudo mv data/backup.db data/app.db`.
 5. Give the folder to uid 1000, the user the app runs as: `sudo chown -R 1000:1000 data`.
-6. Start DeckView with the same `AUTH_SECRET`: `docker compose start deckview`.
+6. Start DeckView (with the same `AUTH_SECRET`, if you set one): `docker compose start deckview`.
 
 When everything works, delete `data.old`.
 

@@ -17,9 +17,7 @@ const lines = [
   comment(
     `# set ${value("APP_URL")}, ${value("OIDC_ISSUER")} and ${value("OIDC_CLIENT_ID")} in docker-compose.yml`,
   ),
-  escape(`printf "AUTH_SECRET='%s'\\nOIDC_CLIENT_SECRET='%s'\\n" "$(openssl rand -hex 32)" `) +
-    value("'your-client-secret'") +
-    escape(" > .env"),
+  escape(`echo "OIDC_CLIENT_SECRET=`) + value("'your-client-secret'") + escape(`" > .env`),
   escape("mkdir -p data && sudo chown 1000:1000 data"),
   escape("docker compose up -d"),
 ];
