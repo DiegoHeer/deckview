@@ -2,6 +2,59 @@
 title: Quickstart
 ---
 
+## Before you start
+
+DeckView needs four things. Set them up in this order:
+
+1. **A machine with Docker.** A 64-bit machine (amd64 or arm64) that is always on, with
+   Docker and Docker Compose: [install Docker Engine](https://docs.docker.com/engine/install/).
+2. **A domain for DeckView.** A domain or subdomain only for DeckView, such as
+   `deck.example.com`, with a DNS record. A sub-path such as `example.com/deckview` does not
+   work (see [Limits](../reference/limits.md)).
+3. **HTTPS on that domain.** Use one of the ready-made setups below, or your own reverse
+   proxy. See [Reverse proxy](../self-hosting/reverse-proxy.md), Caddy's
+   [automatic HTTPS](https://caddyserver.com/docs/automatic-https) and
+   [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/).
+4. **An OIDC provider with a client for DeckView.** This is the sign-in (SSO) service, such
+   as Authentik, Keycloak or Pocket ID. The client needs DeckView's redirect URL, so set it up
+   after the domain. See [OIDC](../sign-in/oidc.md).
+
+Optional: [email](../self-hosting/email.md) for invites and notices. Your job:
+[backups](../self-hosting/backup-and-upgrade.md).
+
+DeckView also works on a LAN or over a VPN, but then public links do not reach people
+outside it.
+
+## Pick a setup
+
+Each setup is a folder in
+[`deploy/`](https://github.com/DiegoHeer/deckview/tree/main/deploy). Download it into a new
+folder. The comments at the top of `compose.yml` say what to fill in.
+
+- **Your own proxy** (`deploy/basic/`): DeckView on port `3000`, for the proxy you already
+  run.
+
+  ```bash
+  curl -O https://raw.githubusercontent.com/DiegoHeer/deckview/main/deploy/basic/compose.yml
+  ```
+
+- **Caddy** (`deploy/caddy/`): Caddy gets the HTTPS certificate. Needs ports 80 and 443
+  open to this machine.
+
+  ```bash
+  curl -O https://raw.githubusercontent.com/DiegoHeer/deckview/main/deploy/caddy/compose.yml
+  curl -O https://raw.githubusercontent.com/DiegoHeer/deckview/main/deploy/caddy/Caddyfile
+  ```
+
+- **Cloudflare Tunnel** (`deploy/cloudflare-tunnel/`): no open ports. Needs a domain on
+  Cloudflare and a tunnel token.
+
+  ```bash
+  curl -O https://raw.githubusercontent.com/DiegoHeer/deckview/main/deploy/cloudflare-tunnel/compose.yml
+  ```
+
+## Install
+
 Docker Compose: in a new folder, download
 [`deploy/basic/compose.yml`](https://github.com/DiegoHeer/deckview/blob/main/deploy/basic/compose.yml)
 and set `APP_URL`, `OIDC_ISSUER` and `OIDC_CLIENT_ID` in it. Then:
