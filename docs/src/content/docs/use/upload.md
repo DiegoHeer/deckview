@@ -1,6 +1,10 @@
 ---
 title: Upload decks
+sidebar:
+  order: 1
 ---
+
+![A PowerPoint file is dropped on the deck list; a progress box shows, then the new card gets a picture of slide 1](/deckview/clips/upload.webp)
 
 - Accepted files: `.html` (or `.htm`), `.zip`, `.pptx` and `.pdf`, up to 25 MB. Old
   `.ppt` files are refused: save them as `.pptx` first.
