@@ -6,7 +6,7 @@ sidebar:
 
 This guide connects DeckView to [Zitadel](https://zitadel.com/). It uses
 `https://auth.example.com` for Zitadel and `https://deck.example.com` for DeckView. Read
-[Connect an OIDC provider](./oidc.md) first for what every provider needs.
+[Connect an OIDC provider](../getting-started/oidc.md) first for what every provider needs.
 
 1. In the Zitadel console, open **Projects** and click **Create New Project**. Name it
    `DeckView` and click **Continue**.

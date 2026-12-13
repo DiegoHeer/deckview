@@ -6,7 +6,7 @@ sidebar:
 
 This guide connects DeckView to [Authelia](https://www.authelia.com/). It uses
 `https://auth.example.com` for Authelia and `https://deck.example.com` for DeckView.
-Read [Connect an OIDC provider](./oidc.md) first for what every provider needs.
+Read [Connect an OIDC provider](../getting-started/oidc.md) first for what every provider needs.
 
 1. Make a client secret and its hash (digest). Authelia stores only the hash:
 

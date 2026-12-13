@@ -17,7 +17,7 @@ sidebar:
   address on the clipboard.
 - Options, each saved at once:
   - **Ask for email**: visitors type an email before the deck opens. With
-    [email](../self-hosting/email.md) set up, DeckView can also send a code to check the
+    [email](../server/email.md) set up, DeckView can also send a code to check the
     address. **Allow comments** needs this option.
   - **Ask for password**: visitors type a password first. A download needs it too. A new
     password asks every visitor again.

@@ -1,5 +1,7 @@
 ---
 title: Back up and upgrade
+sidebar:
+  order: 2
 ---
 
 DeckView has no backup button. All its data is in one place: the Docker volume

@@ -11,8 +11,15 @@ const base = "/deckview";
 export default defineConfig({
   site: "https://diegoheer.github.io",
   base,
-  // The Views page was renamed; keep its old address working.
-  redirects: { "/use/views": `${base}/use/analytics/` },
+  // Keep the addresses of renamed and moved pages working.
+  redirects: {
+    "/use/views": `${base}/use/analytics/`,
+    "/sign-in/oidc": `${base}/getting-started/oidc/`,
+    "/self-hosting/reverse-proxy": `${base}/getting-started/reverse-proxy/`,
+    "/self-hosting/email": `${base}/server/email/`,
+    "/self-hosting/backup-and-upgrade": `${base}/server/backup-and-upgrade/`,
+    "/self-hosting/logs-and-troubleshooting": `${base}/server/logs-and-troubleshooting/`,
+  },
   markdown: {
     rehypePlugins: [[rehypeRelativeMarkdownLinks, { collectionBase: false, base }]],
   },
@@ -61,9 +68,9 @@ export default defineConfig({
       plugins: [starlightLinksValidator()],
       sidebar: [
         { label: "Get started", items: [{ autogenerate: { directory: "getting-started" } }] },
-        { label: "Sign-in (SSO)", items: [{ autogenerate: { directory: "sign-in" } }] },
+        { label: "Sign-in guides", items: [{ autogenerate: { directory: "sign-in" } }] },
         { label: "Use DeckView", items: [{ autogenerate: { directory: "use" } }] },
-        { label: "Self-hosting", items: [{ autogenerate: { directory: "self-hosting" } }] },
+        { label: "Run your server", items: [{ autogenerate: { directory: "server" } }] },
         { label: "Reference", items: [{ autogenerate: { directory: "reference" } }] },
         { label: "Contributing", items: [{ autogenerate: { directory: "contributing" } }] },
       ],
