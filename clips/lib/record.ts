@@ -2,6 +2,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Page } from "@playwright/test";
 import { type Human, makeHuman } from "./human";
+import { installPointer } from "./pointer";
 
 export const OUT = join(process.cwd(), "clips/out");
 export const RAW = join(OUT, "raw");
@@ -9,7 +10,10 @@ const SIZE = { width: 1280, height: 720 };
 const TOUCH_DOT =
   "width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.7)";
 
-/** Records `run` as clips/out/raw/<name>.webm, with a gliding pointer and no text labels. */
+/**
+ * Records `run` as clips/out/raw/<name>.webm. A desktop page draws its own pointer
+ * (pointer.ts); a phone shows a soft dot where the finger lands.
+ */
 export async function recordClip(
   page: Page,
   name: string,
@@ -18,28 +22,28 @@ export async function recordClip(
 ): Promise<string> {
   const path = join(RAW, `${name}.webm`);
   mkdirSync(dirname(path), { recursive: true });
-  const human = makeHuman(page, opts.seed ?? 1);
+  const human = makeHuman(page, opts.seed ?? 1, { touch: opts.touch });
+  if (!opts.touch) await installPointer(page);
   await page.screencast.start({
     path,
     size: page.viewportSize() ?? SIZE,
     fps: 30,
   });
-  // On a phone, a soft dot where the finger lands instead of a mouse pointer.
-  await page.screencast.showActions({
-    cursor: opts.touch ? "none" : "pointer",
-    duration: 750,
-    style: {
-      title: "display:none",
-      ...(opts.touch ? { point: TOUCH_DOT } : {}),
-    },
-  });
+  // Only on a phone: Playwright's action overlay waits about 0.75 s on every action.
+  if (opts.touch) {
+    await page.screencast.showActions({
+      cursor: "none",
+      duration: 750,
+      style: { title: "display:none", point: TOUCH_DOT },
+    });
+  }
   let done = false;
   try {
     await run(human);
     await human.hold();
     done = true;
   } finally {
-    await page.screencast.hideActions();
+    if (opts.touch) await page.screencast.hideActions();
     await page.screencast.stop();
     // A half clip must never be encoded over the good one in the docs.
     if (!done) rmSync(path, { force: true });

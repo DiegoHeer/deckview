@@ -50,7 +50,7 @@ test("main: upload, share, open on a phone", async ({ page, browser }) => {
       await h.swipeLeft();
       await h.swipeLeft();
     },
-    { seed: 12 },
+    { seed: 12, touch: true },
   );
   await phone.context().close();
 

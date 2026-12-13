@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import type { Locator, Page } from "@playwright/test";
+import { type Point, planMove } from "./pointer-path";
 import { between, mulberry32 } from "./rng";
 
 // Timing from studies of real screen recordings: a short look before a click,
@@ -13,6 +14,9 @@ const ENTER = [300, 500] as const;
 const HOLD = [1000, 1500] as const;
 const SCROLL_SETTLE = 700;
 const FLIP = 280;
+const PRESS = [120, 260] as const;
+// How far from a target's centre a click may land, as a share of its size.
+const AIM = 0.15;
 
 /** One delay in ms per character; a trailing "\n" is the Enter press. */
 export function typingDelays(text: string, rng: () => number): number[] {
@@ -23,20 +27,8 @@ export function typingDelays(text: string, rng: () => number): number[] {
   });
 }
 
-type Point = { x: number; y: number };
-
-const easeInOut = (t: number) =>
-  t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-
-/** The pointer positions of a drag, after `from`: slow to start and stop, like a hand. */
-export function dragPath(from: Point, to: Point, steps: number): Point[] {
-  return Array.from({ length: steps }, (_, i) => {
-    const t = easeInOut((i + 1) / steps);
-    return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
-  });
-}
-
 export type Human = {
+  moveTo(point: Point): Promise<void>;
   click(target: Locator): Promise<void>;
   type(
     target: Locator,
@@ -58,7 +50,23 @@ const MIME: Record<string, string> = {
   pdf: "application/pdf",
 };
 
-export function makeHuman(page: Page, seed: number): Human {
+type DvWindow = {
+  __dvWhere(): Point | null;
+  __dvPoint(x: number, y: number): void;
+  __dvPress(): void;
+  __dvCarry(label: string | null): void;
+};
+
+/**
+ * Seeded human actions. On a desktop the mouse moves along planned hand-like paths and
+ * the page draws the pointer (see pointer.ts); with touch, Playwright clicks and its
+ * action overlay shows a finger dot.
+ */
+export function makeHuman(
+  page: Page,
+  seed: number,
+  opts: { touch?: boolean } = {},
+): Human {
   const rng = mulberry32(seed);
   const wait = (range: readonly [number, number]) =>
     page.waitForTimeout(between(rng, ...range));
@@ -66,10 +74,66 @@ export function makeHuman(page: Page, seed: number): Human {
   const pause = (kind: "look" | "result") =>
     wait(kind === "look" ? LOOK : RESULT);
 
-  // A rest, then the click: showActions glides the pointer to the target.
+  const size = () => page.viewportSize() ?? { width: 1280, height: 720 };
+  let pos: Point | null = null;
+
+  // A page that is loading has no pointer to draw yet; the next page restores it.
+  const show = (p: Point) =>
+    page
+      .evaluate(
+        ([x, y]) => (window as unknown as DvWindow).__dvPoint(x, y),
+        [p.x, p.y],
+      )
+      .catch(() => {});
+
+  // The first move of a page that never showed the pointer comes in from the bottom edge.
+  const where = async () => {
+    pos ??= await page.evaluate(() =>
+      (window as unknown as DvWindow).__dvWhere(),
+    );
+    pos ??= { x: Math.round(size().width * 0.6), y: size().height + 12 };
+    return pos;
+  };
+
+  const moveTo = async (point: Point) => {
+    const { points, stepMs } = planMove(await where(), point, rng);
+    const start = Date.now();
+    for (const [i, p] of points.entries()) {
+      await page.mouse.move(p.x, p.y);
+      await show(p);
+      const late = Date.now() - start - (i + 1) * stepMs;
+      if (late < 0) await page.waitForTimeout(-late);
+    }
+    pos = point;
+  };
+
+  // A spot near the middle of the target, never the exact centre.
+  const aim = async (target: Locator): Promise<Point> => {
+    await target.scrollIntoViewIfNeeded();
+    const box = await target.boundingBox();
+    if (!box) throw new Error("click target is not visible");
+    const off = () => (rng() * 2 - 1) * AIM;
+    return {
+      x: Math.round(box.x + box.width * (0.5 + off())),
+      y: Math.round(box.y + box.height * (0.5 + off())),
+    };
+  };
+
+  const press = async () => {
+    await wait(PRESS);
+    await page.evaluate(() => (window as unknown as DvWindow).__dvPress());
+    await page.mouse.down();
+  };
+
   const click = async (target: Locator) => {
     await pause("look");
-    await target.click();
+    if (opts.touch) {
+      await target.click();
+    } else {
+      await moveTo(await aim(target));
+      await press();
+      await page.mouse.up();
+    }
     await pause("result");
   };
 
@@ -94,10 +158,9 @@ export function makeHuman(page: Page, seed: number): Human {
     await cdp.detach();
   };
 
-  // A real drag from the desktop cannot be scripted, so the drop events carry real files.
+  // A real drag from the desktop cannot be scripted, so the drop events carry real
+  // files, and the drawn pointer carries a card of the first one in from the corner.
   const drop = async (files: string[], target: Locator) => {
-    await target.hover();
-    await pause("look");
     const payload = files.map((path) => {
       const name = basename(path);
       const ext = name.split(".").pop() ?? "";
@@ -115,11 +178,19 @@ export function makeHuman(page: Page, seed: number): Human {
       }
       return dt;
     }, payload);
+    const { width, height } = size();
+    pos = { x: width + 20, y: height + 20 };
+    await page.evaluate(
+      (label) => (window as unknown as DvWindow).__dvCarry(label),
+      payload[0].name,
+    );
+    await moveTo(await aim(target));
     for (const event of ["dragenter", "dragover"]) {
       await target.dispatchEvent(event, { dataTransfer });
     }
     await pause("look");
     await target.dispatchEvent("drop", { dataTransfer });
+    await page.evaluate(() => (window as unknown as DvWindow).__dvCarry(null));
     await pause("result");
   };
 
@@ -178,23 +249,19 @@ export function makeHuman(page: Page, seed: number): Human {
     await pause("result");
   };
 
-  // Press on `target`, draw to `to`, let go. Points are page pixels. The recorder glides
-  // the pointer for about 0.75 s on each mouse action, so a few moves look smooth and
-  // more only slow the clip down.
+  // Press on `target` at `from`, draw to `to`, let go. Points are page pixels.
   const drag = async (target: Locator, from: Point, to: Point) => {
-    const box = await target.boundingBox();
-    if (!box) throw new Error("drag target is not visible");
-    await target.hover({ position: { x: from.x - box.x, y: from.y - box.y } });
+    await target.waitFor();
+    await moveTo(from);
     await pause("look");
-    await page.mouse.down();
-    for (const point of dragPath(from, to, 3)) {
-      await page.mouse.move(point.x, point.y);
-    }
+    await press();
+    await moveTo(to);
     await page.mouse.up();
     await pause("result");
   };
 
   return {
+    moveTo,
     click,
     drag,
     type,
