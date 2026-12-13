@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sideBySideArgs, webpArgs } from "./encode";
+import { concatArgs, sideBySideArgs, webpArgs } from "./encode";
 
 const flagValue = (args: string[], flag: string) =>
   args[args.indexOf(flag) + 1];
@@ -41,5 +41,16 @@ describe("sideBySideArgs", () => {
       "-filter_complex",
     );
     expect(filter).toContain("[1:v]tpad=start_duration=9.5:color=0x09090b");
+  });
+});
+
+describe("concatArgs", () => {
+  it("plays the second recording after the first, both 1280x720", () => {
+    const args = concatArgs("a.webm", "b.webm", "ab.webm");
+    const filter = flagValue(args, "-filter_complex");
+    expect(filter).toContain("scale=1280:720");
+    expect(filter).toContain("concat=n=2:v=1:a=0");
+    expect(args.filter((a) => a === "-i")).toHaveLength(2);
+    expect(args.at(-1)).toBe("ab.webm");
   });
 });
