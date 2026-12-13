@@ -77,6 +77,27 @@ const goTo = (page: Page, key: string, index?: number) =>
 
 const deckLogOf = (frame: Frame) =>
   frame.evaluate(() => (window as unknown as TestWindow).log);
+// A finger moves from x 400 to x 100 across the deck.
+const swipeLeft = (frame: Frame) =>
+  frame.evaluate(() => {
+    const touch = (x: number) =>
+      new Touch({
+        identifier: 1,
+        target: document.body,
+        clientX: x,
+        clientY: 200,
+      });
+    document.dispatchEvent(
+      new TouchEvent("touchstart", { touches: [touch(400)], bubbles: true }),
+    );
+    document.dispatchEvent(
+      new TouchEvent("touchend", {
+        changedTouches: [touch(100)],
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
 const keyMessages = (page: Page) =>
   page.evaluate(() =>
     (window as unknown as TestWindow).messages.filter(
@@ -497,29 +518,97 @@ test.describe("touch", () => {
     await expect.poll(() => deckLogOf(frame)).toEqual(["ArrowRight:39"]);
   });
 
+  test("a swipe moves one slide", async ({ page }) => {
+    const frame = await openDeck(page, "<p>deck</p>");
+    await swipeLeft(frame);
+    await expect.poll(() => deckLogOf(frame)).toEqual(["ArrowRight:39"]);
+  });
+
+  test("a swipe on a deck that swipes on its own moves one slide", async ({
+    page,
+  }) => {
+    const ownSwipe = `
+      let x0 = 0;
+      document.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; });
+      document.addEventListener("touchend", (e) => {
+        if (x0 - e.changedTouches[0].clientX > 40) {
+          location.hash = "#" + (Number(location.hash.slice(1) || 1) + 1);
+        }
+      });`;
+    const frame = await openDeck(
+      page,
+      '<section id="1">one</section><section id="2">two</section><section id="3">three</section>',
+      ownSwipe,
+    );
+    await swipeLeft(frame);
+    await frame.waitForTimeout(500);
+    expect(await frame.evaluate(() => location.hash)).toBe("#2");
+    expect(await deckLogOf(frame)).toEqual([]);
+  });
+
+  test("two quick swipes move two slides", async ({ page }) => {
+    const arrows = `
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") {
+          location.hash = "#" + (Number(location.hash.slice(1) || 1) + 1);
+        }
+      });`;
+    const frame = await openDeck(
+      page,
+      '<section id="1">one</section><section id="2">two</section><section id="3">three</section>',
+      arrows,
+    );
+    await swipeLeft(frame);
+    await swipeLeft(frame);
+    await expect.poll(() => frame.evaluate(() => location.hash)).toBe("#3");
+  });
+
+  test("a swipe on a deck that moves on touchstart moves one slide", async ({
+    page,
+  }) => {
+    const moveOnTouch = `
+      document.addEventListener("touchstart", () => {
+        location.hash = "#" + (Number(location.hash.slice(1) || 1) + 1);
+      });`;
+    const frame = await openDeck(
+      page,
+      '<section id="1">one</section><section id="2">two</section><section id="3">three</section>',
+      moveOnTouch,
+    );
+    await swipeLeft(frame);
+    await frame.waitForTimeout(500);
+    expect(await deckLogOf(frame)).toEqual([]);
+  });
+
+  test("a swipe on a deck with a slow slide animation moves one slide", async ({
+    page,
+  }) => {
+    const slider = `
+      let at = 0;
+      document.addEventListener("touchend", () => {
+        at += 1;
+        const track = document.getElementById("track");
+        track.style.transform = "translateX(" + -600 * at + "px)";
+      });`;
+    const slides = ["one", "two", "three"]
+      .map((t) => `<section style="flex:0 0 600px;height:400px">${t}</section>`)
+      .join("");
+    const frame = await openDeck(
+      page,
+      `<div style="overflow:hidden;width:600px"><div id="track" style="display:flex;transition:transform 400ms linear">${slides}</div></div>`,
+      slider,
+    );
+    await swipeLeft(frame);
+    await frame.waitForTimeout(800);
+    expect(await deckLogOf(frame)).toEqual([]);
+  });
+
   test("a swipe on a reveal.js deck is left to reveal.js", async ({ page }) => {
     const reveal = `window.Reveal = { calls: [], next() { this.calls.push("next"); },
       prev() { this.calls.push("prev"); }, on() {} };`;
     const frame = await openDeck(page, "<p>deck</p>", reveal);
-    await frame.evaluate(() => {
-      const touch = (x: number) =>
-        new Touch({
-          identifier: 1,
-          target: document.body,
-          clientX: x,
-          clientY: 200,
-        });
-      document.dispatchEvent(
-        new TouchEvent("touchstart", { touches: [touch(400)], bubbles: true }),
-      );
-      document.dispatchEvent(
-        new TouchEvent("touchend", {
-          changedTouches: [touch(100)],
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-    });
+    await swipeLeft(frame);
+    await frame.waitForTimeout(500);
     expect(
       await frame.evaluate(
         () => (window as unknown as TestWindow).Reveal.calls,

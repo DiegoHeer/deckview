@@ -342,23 +342,57 @@ export const NAV_SCRIPT = `(() => {
     "video", "audio", "canvas", "iframe", "[onclick]", "[tabindex]",
     "[role=button]", "[role=link]", "[contenteditable]",
   ].join(", ");
+  // Many decks swipe on their own. Move only when the deck did not move by itself.
+  const SWIPE_SETTLE_MS = 100;
+  const slideKey = () => attempt(currentSlide)?.key;
+  const SWIPE_MAX_WAIT_MS = 600;
+  // A slide animation still running may not show its new slide yet: wait for
+  // it, but not for endless ones and not longer than SWIPE_MAX_WAIT_MS.
+  const animationsDone = () => {
+    const running = attempt(() =>
+      document.getAnimations().filter(
+        (a) => a.playState === "running" && a.effect &&
+          a.effect.getComputedTiming().iterations !== Infinity,
+      ),
+    ) || [];
+    const cap = new Promise((done) => setTimeout(done, SWIPE_MAX_WAIT_MS));
+    return Promise.race([Promise.allSettled(running.map((a) => a.finished)), cap]);
+  };
+  let pendingSwipe = null;
+  const swipe = (move, before) => {
+    const check = () => {
+      if (pendingSwipe !== check) return;
+      pendingSwipe = null;
+      if (slideKey() === before) move();
+    };
+    pendingSwipe = check;
+    setTimeout(() => animationsDone().then(check), SWIPE_SETTLE_MS);
+  };
   let start = null;
-  document.addEventListener("touchstart", (event) => {
+  // Capture on window: the slide is read before any deck handler can move it.
+  window.addEventListener("touchstart", (event) => {
+    // A quick second swipe first settles the one before it.
+    if (pendingSwipe) pendingSwipe();
     const touch = event.touches.length === 1 ? event.touches[0] : null;
-    start = touch && { x: touch.clientX, y: touch.clientY, target: event.target };
-  }, { passive: true });
+    start = touch && {
+      x: touch.clientX,
+      y: touch.clientY,
+      target: event.target,
+      slide: slideKey(),
+    };
+  }, { capture: true, passive: true });
   document.addEventListener("touchend", (event) => {
     if (!start || event.changedTouches.length !== 1) return;
     const touch = event.changedTouches[0];
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
-    const target = start.target;
+    const { target, slide } = start;
     start = null;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
       // reveal.js swipes on its own; a second move here would skip a slide.
       if (reveal()) return;
       event.preventDefault();
-      dx < 0 ? next() : prev();
+      swipe(dx < 0 ? next : prev, slide);
       return;
     }
     if (Math.abs(dx) >= 10 || Math.abs(dy) >= 10) return;
