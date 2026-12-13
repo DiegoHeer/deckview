@@ -21,6 +21,34 @@ export function createFirstAdminClaim(db: Db): () => boolean {
   };
 }
 
+type UserInfoCheck = {
+  user: { emailVerified?: boolean };
+  source: { action: string };
+};
+
+const NOT_INVITED = {
+  error: "not_invited",
+  errorDescription: "This email has not been invited",
+};
+
+const EMAIL_NOT_VERIFIED = {
+  error: "email_not_verified",
+  errorDescription: "The sign-in provider has not verified this email",
+};
+
+// Better Auth's validateUserInfo: a login may only create the very first user,
+// and with requireVerifiedEmail every login needs a provider-verified email.
+export function createUserInfoGate(
+  db: Db,
+  { requireVerifiedEmail }: { requireVerifiedEmail: boolean },
+) {
+  return ({ user, source }: UserInfoCheck) => {
+    if (requireVerifiedEmail && !user.emailVerified) return EMAIL_NOT_VERIFIED;
+    if (source.action === "create-user" && !isUserTableEmpty(db))
+      return NOT_INVITED;
+  };
+}
+
 export function activateInvited(db: Db, userId: string): void {
   db.update(user)
     .set({ status: "active" })

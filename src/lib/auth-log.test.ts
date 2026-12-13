@@ -108,6 +108,7 @@ describe("logSignInFailure", () => {
       clientSecret: "secret",
       scopes: ["openid", "email"],
       providerName: "Test",
+      requireVerifiedEmail: false,
     });
     const spy = vi.spyOn(logger("auth"), "warn");
     const request = new Request(`${CALLBACK}?error=access_denied`);

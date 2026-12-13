@@ -14,6 +14,13 @@ describe("signInFailureCopy", () => {
     });
   });
 
+  it("explains an unverified email", () => {
+    expect(signInFailureCopy("email_not_verified")).toEqual({
+      title: "Your email is not verified",
+      body: "Verify your email at your sign-in provider, then try again.",
+    });
+  });
+
   it.each(["state_mismatch", "account_not_linked", undefined])(
     "shows a generic failure for %s",
     (error) => {

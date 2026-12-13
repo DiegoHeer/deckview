@@ -9,6 +9,7 @@ export type AuthEnv = {
   scopes: string[];
   logoutUrl?: string;
   providerName: string;
+  requireVerifiedEmail: boolean;
 };
 
 export type EnvVars = Record<string, string | undefined>;
@@ -30,6 +31,7 @@ const schema = z.object({
   OIDC_SCOPES: optional(z.string()),
   OIDC_LOGOUT_URL: optional(httpUrl()),
   OIDC_PROVIDER_NAME: optional(z.string()),
+  OIDC_REQUIRE_VERIFIED_EMAIL: optional(z.enum(["true", "false"])),
 });
 
 const varOrder = Object.keys(schema.shape);
@@ -64,5 +66,6 @@ export function readAuthEnv(env: EnvVars = process.env): AuthEnv {
       .filter(Boolean),
     logoutUrl: e.OIDC_LOGOUT_URL,
     providerName: e.OIDC_PROVIDER_NAME || "SSO",
+    requireVerifiedEmail: e.OIDC_REQUIRE_VERIFIED_EMAIL === "true",
   };
 }
