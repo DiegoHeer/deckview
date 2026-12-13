@@ -1,0 +1,66 @@
+# DeckView with Caddy, which gets and renews the HTTPS certificate for you.
+# Before you start:
+#   1. Point a DNS record (A or AAAA) for your DeckView domain at this host.
+#   2. Open ports 80 and 443 to this host (port 80 is needed to get the certificate).
+#   How Caddy gets the certificate: https://caddyserver.com/docs/automatic-https
+# Copy this file and the Caddyfile into a new folder. Put the values in a `.env` file next to
+# them, the secrets in single quotes:
+#   DECKVIEW_DOMAIN=deck.example.com
+#   OIDC_CLIENT_SECRET='<the client secret from your OIDC provider>'
+#   AUTH_SECRET='<optional: 32+ characters; without it, DeckView keeps one in /data/auth-secret>'
+# In this file, set OIDC_ISSUER and OIDC_CLIENT_ID to the values from your OIDC provider.
+# Then run `docker compose up -d`.
+# Every setting: https://diegoheer.github.io/deckview/reference/environment-variables/
+
+services:
+  deckview:
+    image: ghcr.io/diegoheer/deckview:1
+    restart: unless-stopped
+    volumes:
+      - deckview-data:/data
+    environment:
+      APP_URL: https://${DECKVIEW_DOMAIN:?set DECKVIEW_DOMAIN in .env}
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      OIDC_ISSUER: https://auth.example.com
+      OIDC_CLIENT_ID: deckview
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?set OIDC_CLIENT_SECRET in .env}
+      # Optional email (invites, shares, comments). Leave out to send no email.
+      # SMTP_HOST: smtp.example.com
+      # SMTP_PORT: 587
+      # SMTP_USER: deckview@example.com
+      # SMTP_PASSWORD: ${SMTP_PASSWORD:?set SMTP_PASSWORD in .env}
+      # SMTP_FROM: DeckView <deckview@example.com>
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    depends_on:
+      - deckview
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    environment:
+      DECKVIEW_DOMAIN: ${DECKVIEW_DOMAIN:?set DECKVIEW_DOMAIN in .env}
+
+volumes:
+  deckview-data:
+    name: deckview-data
+  caddy-data:
+    name: deckview-caddy-data
+  caddy-config:
+    name: deckview-caddy-config
