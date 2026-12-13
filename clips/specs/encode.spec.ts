@@ -7,7 +7,8 @@ import { RAW } from "../lib/record";
 
 // Runs after the clip specs (file order): every recording becomes a WebP in the docs.
 const CLIPS = join(process.cwd(), "docs/public/clips");
-const SIDE_BY_SIDE = new Set(["main", "present"]);
+// The main clip is one composed 1280-wide scene; present shows two screens side by side.
+const WIDTH: Record<string, number> = { main: 1280, present: 1100 };
 
 const webms = (dir: string) =>
   readdirSync(dir).filter((f) => f.endsWith(".webm"));
@@ -16,7 +17,7 @@ test("encode the clips and keep them within budget", async () => {
   mkdirSync(CLIPS, { recursive: true });
   for (const file of webms(RAW)) {
     const name = basename(file, ".webm");
-    const width = SIDE_BY_SIDE.has(name) ? 1100 : 960;
+    const width = WIDTH[name] ?? 960;
     await encode(
       webpArgs(join(RAW, file), join(CLIPS, `${name}.webp`), {
         fps: 15,

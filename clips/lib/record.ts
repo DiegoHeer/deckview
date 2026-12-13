@@ -10,7 +10,13 @@ const SIZE = { width: 1280, height: 720 };
 const TOUCH_DOT =
   "width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.7)";
 
-type RecordOptions = { seed?: number; touch?: boolean; brisk?: boolean };
+type RecordOptions = {
+  seed?: number;
+  touch?: boolean;
+  brisk?: boolean;
+  // The page draws its own pointer and end hold (the main-clip director).
+  bare?: boolean;
+};
 
 /** Records `run` as clips/out/raw/<name>.webm; see recordTimed. */
 export async function recordClip(
@@ -37,7 +43,7 @@ export async function recordTimed(
   const path = join(RAW, `${name}.webm`);
   mkdirSync(dirname(path), { recursive: true });
   const human = makeHuman(page, opts.seed ?? 1, opts);
-  if (!opts.touch) await installPointer(page);
+  if (!opts.touch && !opts.bare) await installPointer(page);
   const startedAt = Date.now();
   const at = () => (Date.now() - startedAt) / 1000;
   await page.screencast.start({
@@ -56,7 +62,7 @@ export async function recordTimed(
   let done = false;
   try {
     await run(human, at);
-    await human.hold();
+    if (!opts.bare) await human.hold();
     done = true;
   } finally {
     if (opts.touch) await page.screencast.hideActions();

@@ -1,7 +1,8 @@
-import { copyFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { card, deckList, phonePage } from "../lib/app";
+import { directMain } from "../lib/director";
 import { encode, keepArgs } from "../lib/encode";
 import { DECK, LINK_NAME, TITLE } from "../lib/files";
 import {
@@ -140,6 +141,5 @@ test("main: laptop, meeting-room TV and phone remote", async ({
     qrBox,
   };
   writeFileSync(join(PARTS, "main.json"), JSON.stringify(manifest, null, 2));
-  // Until the director page puts the three screens together.
-  copyFileSync(laptopFile, join(RAW, "main.webm"));
+  await directMain(browser, manifest);
 });
