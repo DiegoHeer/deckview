@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { missingAuthEnv, readAuthEnv } from "./env";
 
 const valid = {
@@ -13,7 +13,6 @@ describe("missingAuthEnv", () => {
   it("lists every required var when none are set", () => {
     expect(missingAuthEnv({})).toEqual([
       "APP_URL",
-      "AUTH_SECRET",
       "OIDC_ISSUER",
       "OIDC_CLIENT_ID",
       "OIDC_CLIENT_SECRET",
@@ -22,6 +21,10 @@ describe("missingAuthEnv", () => {
 
   it("is empty for a valid config", () => {
     expect(missingAuthEnv(valid)).toEqual([]);
+  });
+
+  it("is empty without AUTH_SECRET", () => {
+    expect(missingAuthEnv({ ...valid, AUTH_SECRET: undefined })).toEqual([]);
   });
 
   it("rejects a secret shorter than 32 characters", () => {
@@ -94,6 +97,22 @@ describe("readAuthEnv", () => {
     expect(env.scopes).toEqual(["openid", "email", "profile"]);
     expect(env.logoutUrl).toBeUndefined();
     expect(env.providerName).toBe("SSO");
+  });
+
+  it.each([undefined, "  "])(
+    "uses the stored secret when AUTH_SECRET is %j",
+    (value) => {
+      const env = readAuthEnv({ ...valid, AUTH_SECRET: value }, () =>
+        "z".repeat(64),
+      );
+      expect(env.secret).toBe("z".repeat(64));
+    },
+  );
+
+  it("prefers AUTH_SECRET over the stored secret", () => {
+    const stored = vi.fn(() => "z".repeat(64));
+    expect(readAuthEnv(valid, stored).secret).toBe("x".repeat(32));
+    expect(stored).not.toHaveBeenCalled();
   });
 
   it("throws and names the missing vars", () => {

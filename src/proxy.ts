@@ -1,5 +1,6 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
+import { authSecretProblem } from "@/lib/auth-secret";
 import { missingAuthEnv } from "@/lib/env";
 import { clientIp, isLinkLimited } from "@/lib/link-limit";
 import { isPublicPath } from "@/lib/route-access";
@@ -16,6 +17,13 @@ export function proxy(request: NextRequest) {
       `DeckView is not configured. Missing or invalid: ${missing.join(", ")}. See https://diegoheer.github.io/deckview/.\n`,
       { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } },
     );
+  }
+  const secretProblem = authSecretProblem();
+  if (secretProblem) {
+    return new Response(`DeckView cannot start. ${secretProblem}\n`, {
+      status: 503,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
   }
 
   if (pathname.startsWith("/s/") && isLinkLimited(clientIp(request.headers))) {

@@ -4,7 +4,7 @@ export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   const { getDb } = await import("./db/client");
   const { migrateDb } = await import("./db/migrate");
-  const { missingAuthEnv } = await import("./lib/env");
+  const { missingAuthEnv, readAuthEnv } = await import("./lib/env");
   const { clearStaging } = await import("./lib/upload/store");
   const { fillThumbStamps } = await import("./lib/thumbnail/stamps");
   const { smtpEnvIssues } = await import("./lib/mail/config");
@@ -20,6 +20,12 @@ export async function register(): Promise<void> {
     log.error(
       `DeckView is not configured. Missing or invalid: ${missing.join(", ")}`,
     );
+  } else {
+    try {
+      readAuthEnv();
+    } catch (err) {
+      log.error({ err }, "Cannot read or create the sign-in secret");
+    }
   }
   const smtpIssues = smtpEnvIssues();
   if (smtpIssues.length > 0) {

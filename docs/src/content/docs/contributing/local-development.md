@@ -9,7 +9,7 @@ typing any email:
 docker run -d --name oidc -p 8080:8080 -e JSON_CONFIG="$(cat e2e/mock-oidc.json)" \
   ghcr.io/navikt/mock-oauth2-server:7.0.2
 pnpm install
-DATA_DIR=./data APP_URL=http://localhost:3000 AUTH_SECRET=$(openssl rand -hex 32) \
+DATA_DIR=./data APP_URL=http://localhost:3000 \
   OIDC_ISSUER=http://localhost:8080/default OIDC_CLIENT_ID=deckview OIDC_CLIENT_SECRET=dev \
   pnpm dev
 ```

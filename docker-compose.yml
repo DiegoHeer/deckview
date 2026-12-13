@@ -1,8 +1,8 @@
 # Example DeckView setup. Copy this file, fill in the values, then run `docker compose up -d`.
 # Put the secrets in a `.env` file next to this file, in single quotes:
-#   AUTH_SECRET='<output of `openssl rand -hex 32`>'
 #   OIDC_CLIENT_SECRET='<the client secret from your OIDC provider>'
 #   SMTP_PASSWORD='<only when you turn on email>'
+#   AUTH_SECRET='<optional: 32+ characters; without it, DeckView keeps one in /data/auth-secret>'
 # Every setting: https://github.com/DiegoHeer/deckview/blob/main/docs/src/content/docs/reference/environment-variables.md
 
 services:
@@ -16,7 +16,7 @@ services:
       - ./data:/data
     environment:
       APP_URL: https://deck.example.com
-      AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in .env}
+      AUTH_SECRET: ${AUTH_SECRET:-}
       OIDC_ISSUER: https://auth.example.com
       OIDC_CLIENT_ID: deckview
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?set OIDC_CLIENT_SECRET in .env}

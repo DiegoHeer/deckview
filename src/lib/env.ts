@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { storedAuthSecret } from "./auth-secret";
 
 export type AuthEnv = {
   appUrl: string;
@@ -24,7 +25,7 @@ const httpUrl = () => z.url({ protocol: /^https?$/ });
 
 const schema = z.object({
   APP_URL: httpUrl(),
-  AUTH_SECRET: z.string().min(32),
+  AUTH_SECRET: optional(z.string().min(32)),
   OIDC_ISSUER: httpUrl(),
   OIDC_CLIENT_ID: z.string().min(1),
   OIDC_CLIENT_SECRET: z.string().min(1),
@@ -47,7 +48,10 @@ export function missingAuthEnv(env: EnvVars = process.env): string[] {
   return varOrder.filter((name) => names.has(name));
 }
 
-export function readAuthEnv(env: EnvVars = process.env): AuthEnv {
+export function readAuthEnv(
+  env: EnvVars = process.env,
+  fallbackSecret: () => string = storedAuthSecret,
+): AuthEnv {
   const result = parse(env);
   if (!result.success) {
     throw new Error(
@@ -57,7 +61,7 @@ export function readAuthEnv(env: EnvVars = process.env): AuthEnv {
   const e = result.data;
   return {
     appUrl: e.APP_URL.replace(/\/$/, ""),
-    secret: e.AUTH_SECRET,
+    secret: e.AUTH_SECRET ?? fallbackSecret(),
     issuer: e.OIDC_ISSUER.replace(/\/$/, ""),
     clientId: e.OIDC_CLIENT_ID,
     clientSecret: e.OIDC_CLIENT_SECRET,
