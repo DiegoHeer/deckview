@@ -11,6 +11,7 @@ import { readAuthEnv } from "@/lib/env";
 import { GATE_COOKIE } from "@/lib/link-gate";
 import { clientIp, recordLinkMiss } from "@/lib/link-limit";
 import { type GateAsk, loadPublicView } from "@/lib/public-view";
+import { slideParam } from "@/lib/slide-param";
 import { VISITOR_COOKIE } from "@/lib/visit-cookies";
 import { GateForm } from "./gate-form";
 
@@ -37,7 +38,7 @@ export default async function PublicLinkPage({
   searchParams,
 }: PageProps<"/s/[name]">) {
   const { name } = await params;
-  const { v, comment } = await searchParams;
+  const { v, comment, slide } = await searchParams;
   const page = await load(name, {
     requested: typeof v === "string" ? v : undefined,
     comment: typeof comment === "string" ? comment : undefined,
@@ -67,7 +68,7 @@ export default async function PublicLinkPage({
   // The viewer starts the visit itself (POST /s/<name>/visit).
   return (
     <ToastProvider>
-      <Viewer data={page.data} track={name} />
+      <Viewer data={page.data} track={name} startSlide={slideParam(slide)} />
     </ToastProvider>
   );
 }
