@@ -25,7 +25,7 @@ accounts, and you see which slides they read.
 - **Versions:** drop a new file on the deck; links show the newest. Switch versions on the same slide. [Versions](https://diegoheer.github.io/deckview/use/versions/)
 - **Comments:** pin a question to a spot on a slide. Visitors on a public link can comment too. [Comments](https://diegoheer.github.io/deckview/use/comments/)
 - **Analytics:** who opened the link, and how long each slide held them. [Analytics](https://diegoheer.github.io/deckview/use/analytics/)
-- **Your own sign-in:** any OIDC provider (Authelia, Pocket ID, Authentik, Keycloak, Zitadel, …). The first person is the admin; everyone after that is invited. [Connect an OIDC provider](https://diegoheer.github.io/deckview/sign-in/oidc/)
+- **Your own sign-in:** any OIDC provider (Authelia, Pocket ID, Authentik, Keycloak, Zitadel, Tinyauth, …). The first person is the admin; everyone after that is invited. [Connect an OIDC provider](https://diegoheer.github.io/deckview/sign-in/oidc/)
 - **Safe by default:** decks run sandboxed, with no access to cookies or the app.
 
 ## Quickstart
