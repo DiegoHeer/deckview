@@ -3,7 +3,7 @@
 Show and share HTML, PowerPoint and PDF decks from a short link or QR code.
 Self-hosted, one Docker container, sign-in with your own SSO.
 
-![Upload a deck, make a short link, and open it on a phone](docs/public/clips/main.webp)
+![Share a deck from a laptop, open the link on the meeting-room TV, and use a phone as the remote](docs/public/clips/main.webp)
 
 Presenting to a client should not start with a fight. The attachment is blocked by their mail
 filter. USB sticks are not allowed. The HDMI cable does not fit, the remote clicker will not
