@@ -1,0 +1,10 @@
+# TLS for the demo app, so the clips show https://decks.example.com.
+{
+	admin off
+	auto_https disable_redirects
+}
+
+decks.example.com {
+	tls internal
+	reverse_proxy localhost:3927
+}
