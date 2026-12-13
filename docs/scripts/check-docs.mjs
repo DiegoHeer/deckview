@@ -1,4 +1,5 @@
 // Checks facts about the built docs pages that the build itself does not.
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { attrValues, cssText, externalResources, readPage } from "./check-lib.mjs";
 
@@ -13,6 +14,21 @@ const groupLabel = (html) =>
   html.match(/<[a-z]+\b[^>]*data-group-label[^>]*>([^<]*)<\/[a-z]+>[\s\S]*?<h1\b/)?.[1].trim().replace(/&#41;/g, ")").replace(/&#40;/g, "(");
 const headerOf = (html) => html.match(/<header\b[\s\S]*?<\/header>/)?.[0] ?? "";
 const inlineScripts = (html) => attrValues(html, /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g);
+
+// Each feature page opens with its demo clip (recorded by `pnpm clips` in the repo root).
+const CLIP_PAGES = {
+  "use/upload": "upload",
+  "use/viewer": "present",
+  "use/share-links": "share",
+  "use/team-share": "team",
+  "use/versions": "versions",
+};
+const showsClip = (page, clip) => {
+  const file = `${dist}${page}/index.html`;
+  if (!existsSync(file) || !existsSync(`${dist}clips/${clip}.webp`)) return false;
+  const src = `/deckview/clips/${clip}.webp`.replace(/\./g, "\\.");
+  return new RegExp(`<img\\b(?=[^>]*\\bsrc="${src}")(?=[^>]*\\balt="[^"]+")`).test(readFileSync(file, "utf8"));
+};
 
 const checks = [
   [
@@ -72,6 +88,11 @@ const checks = [
   [
     "docs menu button",
     () => /<button\b[^>]*aria-controls="starlight__sidebar"[^>]*>[\s\S]*?Docs menu[\s\S]*?<\/button>/.test(quickstart),
+  ],
+  [
+    "use pages show their clip",
+    () => Object.entries(CLIP_PAGES).filter(([page, clip]) => !showsClip(page, clip)).map(([page]) => page),
+    true,
   ],
 ];
 

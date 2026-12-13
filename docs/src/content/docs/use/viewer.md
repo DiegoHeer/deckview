@@ -1,6 +1,10 @@
 ---
 title: Viewer
+sidebar:
+  order: 2
 ---
+
+![The deck goes full screen and shows a QR code; a phone opens it, gets Back and Next buttons, and each tap on Next moves the big screen one slide](/deckview/clips/present.webp)
 
 - Click a card to open its deck. Keys: `→`, `PageDown` or `Space` for next; `←` or
   `PageUp` for back; `F` for full screen; `Esc` to leave it. On a phone, swipe, or tap the
