@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { typingDelays } from "./human";
+import { dragPath, typingDelays } from "./human";
 import { mulberry32 } from "./rng";
 
 describe("typingDelays", () => {
@@ -29,5 +29,23 @@ describe("typingDelays", () => {
     expect(typingDelays(text, mulberry32(7))).not.toEqual(
       typingDelays(text, mulberry32(8)),
     );
+  });
+});
+
+describe("dragPath", () => {
+  const from = { x: 100, y: 200 };
+  const to = { x: 300, y: 300 };
+
+  it("ends on the target, one point per step", () => {
+    const path = dragPath(from, to, 10);
+    expect(path).toHaveLength(10);
+    expect(path.at(-1)).toEqual(to);
+  });
+
+  it("moves slowly at the start and the end, fast in the middle", () => {
+    const path = [from, ...dragPath(from, to, 10)];
+    const stepX = (i: number) => path[i + 1].x - path[i].x;
+    expect(stepX(0)).toBeLessThan(stepX(4));
+    expect(stepX(9)).toBeLessThan(stepX(4));
   });
 });

@@ -1,5 +1,5 @@
 ---
-title: Views
+title: Analytics
 sidebar:
   order: 7
 ---

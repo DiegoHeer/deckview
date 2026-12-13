@@ -128,6 +128,11 @@ body {
 .sl-markdown-content :is(th, td):not(:where(.not-content *)) {
   border-bottom-color: var(--bd);
 }
+/* Clips share the page's background colour, so a thin frame shows where they start and end. */
+.sl-markdown-content img[src*="/clips/"] {
+  border: 1px solid var(--bd2);
+  border-radius: 8px;
+}
 
 /* Code blocks. Starlight's code theme sets these per theme, so set them on the frame, which wins. */
 .expressive-code .frame {
