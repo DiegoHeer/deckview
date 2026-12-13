@@ -11,6 +11,7 @@ OpenID Connect (OIDC). Any OIDC provider works. Step-by-step guides:
 - [Pocket ID](./pocket-id.md)
 - [Authentik](./authentik.md)
 - [Keycloak](./keycloak.md)
+- [Zitadel](./zitadel.md)
 
 ## What every provider needs
 
