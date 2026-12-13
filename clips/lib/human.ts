@@ -8,6 +8,8 @@ import { between, mulberry32 } from "./rng";
 // a beat to see the result, uneven typing with longer gaps at word breaks.
 const LOOK = [500, 800] as const;
 const RESULT = [600, 800] as const;
+// Someone who knows the app: the main clip tells a whole story in about 25 s.
+const BRISK = [300, 450] as const;
 const KEY = [60, 140] as const;
 const BREAK = [150, 300] as const;
 const ENTER = [300, 500] as const;
@@ -65,14 +67,14 @@ type DvWindow = {
 export function makeHuman(
   page: Page,
   seed: number,
-  opts: { touch?: boolean } = {},
+  opts: { touch?: boolean; brisk?: boolean } = {},
 ): Human {
   const rng = mulberry32(seed);
   const wait = (range: readonly [number, number]) =>
     page.waitForTimeout(between(rng, ...range));
 
   const pause = (kind: "look" | "result") =>
-    wait(kind === "look" ? LOOK : RESULT);
+    wait(opts.brisk ? BRISK : kind === "look" ? LOOK : RESULT);
 
   const size = () => page.viewportSize() ?? { width: 1280, height: 720 };
   let pos: Point | null = null;
