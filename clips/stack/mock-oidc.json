@@ -1,0 +1,60 @@
+{
+  "interactiveLogin": true,
+  "tokenCallbacks": [
+    {
+      "issuerId": "default",
+      "requestMappings": [
+        {
+          "requestParam": "subject",
+          "match": "maya@halftone\\.example",
+          "claims": {
+            "sub": "${subject}",
+            "email": "${subject}",
+            "email_verified": true,
+            "name": "Maya Lindqvist"
+          }
+        },
+        {
+          "requestParam": "subject",
+          "match": "jonas@halftone\\.example",
+          "claims": {
+            "sub": "${subject}",
+            "email": "${subject}",
+            "email_verified": true,
+            "name": "Jonas Weber"
+          }
+        },
+        {
+          "requestParam": "subject",
+          "match": "sam@northwind\\.example",
+          "claims": {
+            "sub": "${subject}",
+            "email": "${subject}",
+            "email_verified": true,
+            "name": "Sam Okafor"
+          }
+        },
+        {
+          "requestParam": "subject",
+          "match": "priya@northwind\\.example",
+          "claims": {
+            "sub": "${subject}",
+            "email": "${subject}",
+            "email_verified": true,
+            "name": "Priya Raman"
+          }
+        },
+        {
+          "requestParam": "subject",
+          "match": ".*",
+          "claims": {
+            "sub": "${subject}",
+            "email": "${subject}",
+            "email_verified": true,
+            "name": "${subject}"
+          }
+        }
+      ]
+    }
+  ]
+}

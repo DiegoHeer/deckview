@@ -4,6 +4,7 @@
 node_modules
 .next
 e2e
+clips
 test-results
 playwright-report
 coverage

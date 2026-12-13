@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { sideBySideArgs, webpArgs } from "./encode";
+
+const flagValue = (args: string[], flag: string) =>
+  args[args.indexOf(flag) + 1];
+
+describe("webpArgs", () => {
+  const args = webpArgs("in.webm", "out.webp", {
+    fps: 15,
+    width: 960,
+    quality: 70,
+  });
+
+  it("makes a looping lossy animated WebP without sound", () => {
+    expect(flagValue(args, "-c:v")).toBe("libwebp_anim");
+    expect(flagValue(args, "-q:v")).toBe("70");
+    expect(flagValue(args, "-loop")).toBe("0");
+    expect(args).toContain("-an");
+    expect(flagValue(args, "-i")).toBe("in.webm");
+    expect(args.at(-1)).toBe("out.webp");
+  });
+
+  it("drops the frame rate and scales to the width", () => {
+    const vf = flagValue(args, "-vf");
+    expect(vf).toContain("fps=15");
+    expect(vf).toContain("scale=960:-2:flags=lanczos");
+  });
+});
+
+describe("sideBySideArgs", () => {
+  it("stacks the two recordings side by side", () => {
+    const args = sideBySideArgs("a.webm", "b.webm", "ab.webm");
+    expect(flagValue(args, "-filter_complex")).toContain("hstack");
+    expect(args.filter((a) => a === "-i")).toHaveLength(2);
+    expect(args.at(-1)).toBe("ab.webm");
+  });
+
+  it("starts the right side later when asked, on a dark frame", () => {
+    const filter = flagValue(
+      sideBySideArgs("a.webm", "b.webm", "ab.webm", { delayRight: 9.5 }),
+      "-filter_complex",
+    );
+    expect(filter).toContain("[1:v]tpad=start_duration=9.5:color=0x09090b");
+  });
+});
