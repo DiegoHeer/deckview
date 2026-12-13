@@ -3,6 +3,7 @@
 # Put the secrets in a `.env` file next to this file, in single quotes:
 #   OIDC_CLIENT_SECRET='<the client secret from your OIDC provider>'
 #   SMTP_PASSWORD='<only when you turn on email>'
+#   AUTH_SECRET='<optional: 32+ characters; without it, DeckView keeps one in /data/auth-secret>'
 # The data lives in the Docker volume `deckview-data`. Docker sets its owner, so no chown.
 # Every setting: https://diegoheer.github.io/deckview/reference/environment-variables/
 
@@ -16,6 +17,7 @@ services:
       - deckview-data:/data
     environment:
       APP_URL: https://deck.example.com
+      AUTH_SECRET: ${AUTH_SECRET:-}
       OIDC_ISSUER: https://auth.example.com
       OIDC_CLIENT_ID: deckview
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?set OIDC_CLIENT_SECRET in .env}
