@@ -67,6 +67,34 @@ export function sideBySideArgs(
   ];
 }
 
+/** ffmpeg arguments that play the second recording right after the first. */
+export function concatArgs(
+  first: string,
+  second: string,
+  output: string,
+): string[] {
+  const fit = "scale=1280:720,setsar=1";
+  return [
+    "-y",
+    "-i",
+    first,
+    "-i",
+    second,
+    "-filter_complex",
+    `[0:v]${fit}[a];[1:v]${fit}[b];[a][b]concat=n=2:v=1:a=0[v]`,
+    "-map",
+    "[v]",
+    "-c:v",
+    "libvpx-vp9",
+    "-crf",
+    "18",
+    "-b:v",
+    "0",
+    "-an",
+    output,
+  ];
+}
+
 /** Runs ffmpeg; fails with the end of its output when it fails. */
 export function encode(args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {

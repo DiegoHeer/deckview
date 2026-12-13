@@ -22,6 +22,8 @@ const CLIP_PAGES = {
   "use/share-links": "share",
   "use/team-share": "team",
   "use/versions": "versions",
+  "use/comments": "comments",
+  "use/views": "views",
 };
 const showsClip = (page, clip) => {
   const file = `${dist}${page}/index.html`;
