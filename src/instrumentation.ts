@@ -1,4 +1,5 @@
 import type { Instrumentation } from "next";
+import type { Logger } from "pino";
 
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
@@ -22,7 +23,7 @@ export async function register(): Promise<void> {
     );
   } else {
     try {
-      readAuthEnv();
+      void logIssuerCheck(readAuthEnv().issuer, log);
     } catch (err) {
       log.error({ err }, "Cannot read or create the sign-in secret");
     }
@@ -31,6 +32,20 @@ export async function register(): Promise<void> {
   if (smtpIssues.length > 0) {
     log.error(
       `Email is off. SMTP is not configured right. Missing or invalid: ${smtpIssues.join(", ")}`,
+    );
+  }
+}
+
+async function logIssuerCheck(issuer: string, log: Logger): Promise<void> {
+  const { checkIssuer, issuerMismatch, issuerProblemText } = await import(
+    "./lib/oidc-check"
+  );
+  const check = await checkIssuer(issuer);
+  if (!check.ok) {
+    log.error(issuerProblemText(issuer, check));
+  } else if (issuerMismatch(issuer, check.issuer)) {
+    log.warn(
+      `The OIDC provider calls itself ${check.issuer}, not ${issuer} (OIDC_ISSUER). Sign-in uses ${check.issuer}.`,
     );
   }
 }
