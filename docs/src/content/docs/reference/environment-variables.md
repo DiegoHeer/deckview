@@ -11,14 +11,14 @@ title: Environment variables
 | `OIDC_SCOPES`                           | no       | Default `openid email profile`                                                           |
 | `OIDC_LOGOUT_URL`                       | no       | Where to send the browser after logout (Authelia: `https://auth.<domain>/logout`)        |
 | `OIDC_PROVIDER_NAME`                    | no       | Sign-in button label, default "SSO"                                                      |
-| `OIDC_REQUIRE_VERIFIED_EMAIL`           | no       | `true` or `false` (default). With `true`, sign-in needs `email_verified: true` from the provider. See [Connect an OIDC provider](../sign-in/oidc.md#users-must-not-change-their-own-email) |
+| `OIDC_REQUIRE_VERIFIED_EMAIL`           | no       | `true` or `false` (default). With `true`, sign-in needs `email_verified: true` from the provider. See [Connect an OIDC provider](../getting-started/oidc.md#users-must-not-change-their-own-email) |
 | `DATA_DIR`                              | no       | Default `/data`                                                                          |
 | `PORT`                                  | no       | Default `3000`                                                                           |
-| `LOG_LEVEL`                             | no       | `fatal`, `error`, `warn`, `info` (default), `debug`, `trace` or `silent`. Above `info`, the audit lines of admin actions are not written. See [Logs](../self-hosting/logs-and-troubleshooting.md) |
+| `LOG_LEVEL`                             | no       | `fatal`, `error`, `warn`, `info` (default), `debug`, `trace` or `silent`. Above `info`, the audit lines of admin actions are not written. See [Logs](../server/logs-and-troubleshooting.md) |
 | `LOG_FORMAT`                            | no       | `pretty` (default): readable lines; `json`: one JSON object per line, for log tools      |
 | `OFFICE2PDF_BIN`                        | no       | PowerPoint converter, default `office2pdf` (found on `PATH`)                             |
 | `OFFICE2PDF_FONTS`                      | no       | Font folder for the converter, default `/usr/share/fonts/truetype/crosextra`             |
-| `SMTP_HOST`                             | no       | SMTP server; email is on only when this is set (see [Email](../self-hosting/email.md))       |
+| `SMTP_HOST`                             | no       | SMTP server; email is on only when this is set (see [Email](../server/email.md))       |
 | `SMTP_PORT`                             | no       | Default `587` (STARTTLS); `465` means implicit TLS                                       |
 | `SMTP_USER` / `SMTP_PASSWORD`           | no       | SMTP login; a user needs a password                                                      |
 | `SMTP_FROM`                             | no       | Sender, e.g. `DeckView <deckview@example.com>`; required with `SMTP_HOST`                |

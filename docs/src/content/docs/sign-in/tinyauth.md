@@ -6,7 +6,7 @@ sidebar:
 
 This guide connects DeckView to [Tinyauth](https://tinyauth.app/), version 5.1 or later. It
 uses `https://auth.example.com` for Tinyauth and `https://deck.example.com` for DeckView.
-Read [Connect an OIDC provider](./oidc.md) first for what every provider needs.
+Read [Connect an OIDC provider](../getting-started/oidc.md) first for what every provider needs.
 
 Tinyauth's OIDC server needs Tinyauth on `https` (`TINYAUTH_APPURL`) and its `/data` folder on
 a volume: it keeps its keys and sessions there.

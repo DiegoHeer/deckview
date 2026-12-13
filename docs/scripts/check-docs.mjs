@@ -7,8 +7,8 @@ const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const landing = readPage(dist, "index.html");
 const quickstart = readPage(dist, "getting-started/quickstart/index.html");
 
-const deepPage = readPage(dist, "self-hosting/email/index.html");
-const oidc = readPage(dist, "sign-in/oidc/index.html");
+const deepPage = readPage(dist, "server/email/index.html");
+const signInGuide = readPage(dist, "sign-in/authelia/index.html");
 const docsPages = [quickstart, deepPage];
 const groupLabel = (html) =>
   html.match(/<[a-z]+\b[^>]*data-group-label[^>]*>([^<]*)<\/[a-z]+>[\s\S]*?<h1\b/)?.[1].trim().replace(/&#41;/g, ")").replace(/&#40;/g, "(");
@@ -86,7 +86,7 @@ const checks = [
       quickstart.includes('<span class="title">bash</span>') &&
       !/<span class="title">(text|txt|plaintext)<\/span>/.test(quickstart + deepPage),
   ],
-  ["group label", () => groupLabel(quickstart) === "Get started" && groupLabel(oidc) === "Sign-in (SSO)"],
+  ["group label", () => groupLabel(quickstart) === "Get started" && groupLabel(signInGuide) === "Sign-in guides" && groupLabel(deepPage) === "Run your server"],
   [
     "docs menu button",
     () => /<button\b[^>]*aria-controls="starlight__sidebar"[^>]*>[\s\S]*?Docs menu[\s\S]*?<\/button>/.test(quickstart),

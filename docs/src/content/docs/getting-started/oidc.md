@@ -1,18 +1,18 @@
 ---
 title: Connect an OIDC provider
 sidebar:
-  order: 1
+  order: 3
 ---
 
 DeckView has no passwords of its own. People sign in through your identity provider with
 OpenID Connect (OIDC). Any OIDC provider works. Step-by-step guides:
 
-- [Authelia](./authelia.md)
-- [Pocket ID](./pocket-id.md)
-- [Authentik](./authentik.md)
-- [Keycloak](./keycloak.md)
-- [Zitadel](./zitadel.md)
-- [Tinyauth](./tinyauth.md)
+- [Authelia](../sign-in/authelia.md)
+- [Pocket ID](../sign-in/pocket-id.md)
+- [Authentik](../sign-in/authentik.md)
+- [Keycloak](../sign-in/keycloak.md)
+- [Zitadel](../sign-in/zitadel.md)
+- [Tinyauth](../sign-in/tinyauth.md)
 
 ## What every provider needs
 
@@ -75,7 +75,7 @@ provider's logout page. Each guide gives the URL.
 - DeckView shows "Your email is not verified": `OIDC_REQUIRE_VERIFIED_EMAIL` is `true`, and
   the provider sends `email_verified: false`. Verify the email at the provider.
 - DeckView shows "Sign-in failed": read the DeckView log (`docker compose logs deckview`).
-  [Logs and troubleshooting](../self-hosting/logs-and-troubleshooting.md#sign-in) explains
+  [Logs and troubleshooting](../server/logs-and-troubleshooting.md#sign-in) explains
   the `Sign-in failed` line.
 
 ## DeckView cannot reach your provider

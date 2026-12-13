@@ -6,7 +6,7 @@ sidebar:
 
 This guide connects DeckView to [Pocket ID](https://pocket-id.org/), a small provider that
 signs people in with passkeys. It uses `https://id.example.com` for Pocket ID and
-`https://deck.example.com` for DeckView. Read [Connect an OIDC provider](./oidc.md) first
+`https://deck.example.com` for DeckView. Read [Connect an OIDC provider](../getting-started/oidc.md) first
 for what every provider needs.
 
 1. In Pocket ID, open **Administration → Clients** and click **Add client**.

@@ -1,5 +1,7 @@
 ---
 title: Send email (SMTP)
+sidebar:
+  order: 1
 ---
 
 Email is optional. Without `SMTP_HOST`, DeckView sends nothing and works as before. With it,

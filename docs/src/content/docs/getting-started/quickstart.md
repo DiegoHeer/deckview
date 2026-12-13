@@ -1,5 +1,7 @@
 ---
 title: Quickstart
+sidebar:
+  order: 1
 ---
 
 ## Before you start
@@ -12,18 +14,18 @@ DeckView needs four things. Get them ready in this order:
    `deck.example.com`, with a DNS record. A sub-path such as `example.com/deckview` does not
    work (see [Limits](../reference/limits.md)).
 3. **A way to serve it over HTTPS.** Pick one of the setups under [Install](#install), or
-   your own reverse proxy. See [Reverse proxy](../self-hosting/reverse-proxy.md), Caddy's
+   your own reverse proxy. See [Reverse proxy](./reverse-proxy.md), Caddy's
    [automatic HTTPS](https://caddyserver.com/docs/automatic-https) and
    [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/).
 4. **An OIDC provider with a client for DeckView.** This is the sign-in (SSO) service, such
    as Authentik, Keycloak or Pocket ID. The client needs DeckView's redirect URL, so set it up
-   after the domain. See [OIDC](../sign-in/oidc.md).
+   after the domain. See [OIDC](./oidc.md).
 
 Every setup needs the client secret from step 4, so start DeckView only when all four are
 ready.
 
-Optional: [email](../self-hosting/email.md) for invites and notices. Your job:
-[backups](../self-hosting/backup-and-upgrade.md).
+Optional: [email](../server/email.md) for invites and notices. Your job:
+[backups](../server/backup-and-upgrade.md).
 
 DeckView also works on a LAN or over a VPN, but then public links do not reach people
 outside it.
@@ -46,7 +48,7 @@ docker compose up -d
 ```
 
 Then point your proxy at port `3000`: see
-[Your own proxy](../self-hosting/reverse-proxy.md#your-own-proxy).
+[Your own proxy](./reverse-proxy.md#your-own-proxy).
 
 ### Caddy (`deploy/caddy/`)
 
@@ -103,7 +105,7 @@ The data lives in the Docker volume `deckview-data`. Docker gives it the right o
 do not need `chown`. It holds the SQLite database (`app.db`), the uploaded decks and the
 sign-in secret (`auth-secret`). DeckView makes that secret at the first start. Delete the
 file to sign everyone out. To back up the volume, see
-[Back up and upgrade](../self-hosting/backup-and-upgrade.md).
+[Back up and upgrade](../server/backup-and-upgrade.md).
 
 An older install with a host folder (`./data`, from the root `docker-compose.yml`) keeps
 working as it is.
@@ -113,6 +115,6 @@ vars. `/api/health` always answers. See [Environment variables](../reference/env
 for every setting.
 
 Open `APP_URL`. The first visit shows the onboarding page; whoever signs in first becomes
-the admin and can invite people right away. With [email](../self-hosting/email.md) set up, an
+the admin and can invite people right away. With [email](../server/email.md) set up, an
 invite is emailed; without it, use "Copy sign-in link" on the Users page and send the link
 yourself.

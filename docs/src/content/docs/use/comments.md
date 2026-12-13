@@ -22,6 +22,6 @@ sidebar:
 - The team sees guest threads in the viewer, next to their own, and can reply there.
 - A guest comment also shows as a mark on the [Analytics](analytics.md) page: on the person, on the
   visit and on the slide. The slide mark opens the viewer on that thread.
-- With [email](../self-hosting/email.md) set up, a new comment or reply emails the deck owner
+- With [email](../server/email.md) set up, a new comment or reply emails the deck owner
   and the other people in the thread, never the writer. Each person gets at most one comment
   email per deck every 15 minutes.

@@ -1,5 +1,7 @@
 ---
 title: Reverse proxy
+sidebar:
+  order: 2
 ---
 
 DeckView needs an HTTPS address. Put it behind a reverse proxy or a tunnel. A reverse proxy

@@ -34,13 +34,13 @@ choose DeckView.
 - Run one copy only. Phone remotes and the guards that count tries live in the memory of that
   copy. A restart ends every phone remote.
 - DeckView needs its own domain or subdomain. It cannot run under a sub-path such as
-  `https://example.com/deckview`. See [Reverse proxy](../self-hosting/reverse-proxy.md).
+  `https://example.com/deckview`. See [Reverse proxy](../getting-started/reverse-proxy.md).
 - Behind more than one proxy (for example Cloudflare, then Caddy), DeckView sees the
   outer proxy's address, not the visitor's. Many visitors then share one address for the
   guards on wrong link names, wrong link passwords and email codes. See
-  [Reverse proxy](../self-hosting/reverse-proxy.md#more-than-one-proxy).
+  [Reverse proxy](../getting-started/reverse-proxy.md#more-than-one-proxy).
 - There is no backup button. Back up the data folder yourself: see
-  [Back up and upgrade](../self-hosting/backup-and-upgrade.md).
+  [Back up and upgrade](../server/backup-and-upgrade.md).
 
 ## Not planned
 
