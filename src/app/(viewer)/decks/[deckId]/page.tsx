@@ -4,6 +4,7 @@ import { cache } from "react";
 import { getDb } from "@/db/client";
 import { readAuthEnv } from "@/lib/env";
 import { requireUser } from "@/lib/session";
+import { slideParam } from "@/lib/slide-param";
 import { loadViewer } from "./load";
 import { Viewer } from "./viewer";
 
@@ -44,5 +45,6 @@ export async function generateMetadata(
 export default async function ViewerPage(props: PageProps<"/decks/[deckId]">) {
   const data = await viewerData(props);
   if (!data) notFound();
-  return <Viewer data={data} />;
+  const { slide } = await props.searchParams;
+  return <Viewer data={data} startSlide={slideParam(slide)} />;
 }

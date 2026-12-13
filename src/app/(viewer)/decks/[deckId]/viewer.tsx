@@ -17,6 +17,7 @@ import { DECK_LINK_REFRESH_MS } from "@/lib/deck-token-ttl";
 import { isNavDir, type NavDir } from "@/lib/nav-dir";
 import type { TouchAction } from "@/lib/pdf-nav";
 import { pageIndex } from "@/lib/slide-ends";
+import { versionHref } from "@/lib/slide-param";
 import type { ViewerKeyAction } from "@/lib/viewer-keys";
 import { deckSubtitle } from "@/lib/viewer-messages";
 import { CommentPopover } from "./comment-popover";
@@ -35,12 +36,22 @@ import { useFullscreen } from "./use-fullscreen";
 import { useRemote } from "./use-remote";
 import { useRunChange } from "./use-run-change";
 import { useSlideTracking } from "./use-slide-tracking";
+import { slideNumber, useStartSlide } from "./use-start-slide";
 import { useViewerKeys } from "./use-viewer-keys";
-import { VersionMenu, versionHref } from "./version-menu";
+import { VersionMenu } from "./version-menu";
 import { type SlideInfo, ViewerFooter } from "./viewer-footer";
 
 // track: the public link name; set only on /s/<name>, where visits count.
-export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
+// startSlide: the 1-based slide to open on (?slide=), kept across version switches.
+export function Viewer({
+  data,
+  track,
+  startSlide = null,
+}: {
+  data: ViewerData;
+  track?: string;
+  startSlide?: number | null;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const stageWrap = useRef<HTMLElement>(null);
@@ -125,6 +136,7 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
     if (!paged) return slide;
     return page.count > 0 ? { key: String(page.index), ...page } : null;
   }, [paged, slide, page]);
+  useStartSlide(startSlide, shownSlide, goTo);
   const comments = useComments({
     access: data.comments,
     deckId: data.deckId,
@@ -222,7 +234,14 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
       onClose={ui.close}
       onSelect={ui.select}
       onOlderVersion={(v) =>
-        router.push(versionHref(data.links.home, v, data.current))
+        router.push(
+          versionHref(
+            data.links.home,
+            v,
+            data.current,
+            slideNumber(shownSlide),
+          ),
+        )
       }
     />
   );
@@ -252,7 +271,13 @@ export function Viewer({ data, track }: { data: ViewerData; track?: string }) {
               : `Shared by ${publicBy}`}
           </small>
         </span>
-        {versions && <VersionMenu data={data} menu={menu} />}
+        {versions && (
+          <VersionMenu
+            data={data}
+            menu={menu}
+            slide={slideNumber(shownSlide)}
+          />
+        )}
         {download && (
           <a
             href={download}

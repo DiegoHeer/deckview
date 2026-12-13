@@ -5,19 +5,19 @@ import { Icon } from "@/components/icon";
 import { LocalTime } from "@/components/local-time";
 import type { usePopupMenu } from "@/components/use-popup-menu";
 import { formatMb } from "@/lib/format";
+import { versionHref } from "@/lib/slide-param";
 import { versionLabel } from "@/lib/viewer-messages";
 import type { ViewerData } from "./load";
 
-export function versionHref(home: string, number: number, current: number) {
-  return number === current ? home : `${home}?v=${number}`;
-}
-
+// slide: the shown 1-based slide number, kept when switching versions.
 export function VersionMenu({
   data,
   menu,
+  slide,
 }: {
   data: ViewerData;
   menu: ReturnType<typeof usePopupMenu>;
+  slide: number | null;
 }) {
   const router = useRouter();
   const { links, versions, current, shown } = data;
@@ -46,7 +46,7 @@ export function VersionMenu({
               className="vver"
               onClick={() => {
                 menu.setOpen(false);
-                router.push(versionHref(links.home, v.number, current));
+                router.push(versionHref(links.home, v.number, current, slide));
               }}
             >
               <span className="w-8 flex-none font-mono text-[13px] text-ac">
