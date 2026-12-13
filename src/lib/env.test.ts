@@ -45,6 +45,12 @@ describe("missingAuthEnv", () => {
     },
   );
 
+  it("rejects an OIDC_REQUIRE_VERIFIED_EMAIL other than true or false", () => {
+    expect(
+      missingAuthEnv({ ...valid, OIDC_REQUIRE_VERIFIED_EMAIL: "yes" }),
+    ).toEqual(["OIDC_REQUIRE_VERIFIED_EMAIL"]);
+  });
+
   it("rejects an OIDC_LOGOUT_URL that is not a URL", () => {
     expect(missingAuthEnv({ ...valid, OIDC_LOGOUT_URL: "nope" })).toEqual([
       "OIDC_LOGOUT_URL",
@@ -59,6 +65,17 @@ describe("readAuthEnv", () => {
     expect(env.providerName).toBe("SSO");
     expect(env.logoutUrl).toBeUndefined();
     expect(env.appUrl).toBe("https://deck.example.com");
+    expect(env.requireVerifiedEmail).toBe(false);
+  });
+
+  it.each([
+    ["true", true],
+    ["false", false],
+  ])("reads OIDC_REQUIRE_VERIFIED_EMAIL=%s", (value, expected) => {
+    expect(
+      readAuthEnv({ ...valid, OIDC_REQUIRE_VERIFIED_EMAIL: value })
+        .requireVerifiedEmail,
+    ).toBe(expected);
   });
 
   it("splits OIDC_SCOPES on spaces", () => {

@@ -5,6 +5,7 @@ import { createTestDb } from "@/db/test-db";
 import {
   activateInvited,
   createFirstAdminClaim,
+  createUserInfoGate,
   firstUserFields,
   isUserTableEmpty,
   safeNextPath,
@@ -49,6 +50,55 @@ describe("activateInvited", () => {
         .all()
         .map((r) => r.status),
     ).toEqual(["active"]);
+  });
+});
+
+describe("createUserInfoGate", () => {
+  const notInvited = {
+    error: "not_invited",
+    errorDescription: "This email has not been invited",
+  };
+  const notVerified = {
+    error: "email_not_verified",
+    errorDescription: "The sign-in provider has not verified this email",
+  };
+  const check = (action: string, emailVerified: boolean) => ({
+    user: { email: "a@example.com", emailVerified },
+    source: { action },
+  });
+
+  it("lets the first user in and refuses a new user after that", () => {
+    const db = createTestDb();
+    const gate = createUserInfoGate(db, { requireVerifiedEmail: false });
+    expect(gate(check("create-user", false))).toBeUndefined();
+    addUser(db, "a@example.com", "active");
+    expect(gate(check("create-user", true))).toEqual(notInvited);
+  });
+
+  it("ignores email_verified while the setting is off", () => {
+    const gate = createUserInfoGate(createTestDb(), {
+      requireVerifiedEmail: false,
+    });
+    expect(gate(check("link-account", false))).toBeUndefined();
+    expect(gate(check("sign-in", false))).toBeUndefined();
+  });
+
+  it.each(["create-user", "link-account", "sign-in"])(
+    "refuses an unverified email on %s while the setting is on",
+    (action) => {
+      const gate = createUserInfoGate(createTestDb(), {
+        requireVerifiedEmail: true,
+      });
+      expect(gate(check(action, false))).toEqual(notVerified);
+    },
+  );
+
+  it("lets a verified email link and sign in while the setting is on", () => {
+    const db = createTestDb();
+    addUser(db, "a@example.com", "invited");
+    const gate = createUserInfoGate(db, { requireVerifiedEmail: true });
+    expect(gate(check("link-account", true))).toBeUndefined();
+    expect(gate(check("sign-in", true))).toBeUndefined();
   });
 });
 

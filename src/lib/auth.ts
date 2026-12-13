@@ -7,8 +7,8 @@ import { account, session, user, verification } from "@/db/schema";
 import {
   activateInvited,
   createFirstAdminClaim,
+  createUserInfoGate,
   firstUserFields,
-  isUserTableEmpty,
 } from "./auth-gate";
 import { authLogger } from "./auth-log";
 import { type AuthEnv, readAuthEnv } from "./env";
@@ -53,14 +53,7 @@ export function createAuth(db: Db, env: AuthEnv) {
         },
         invitedBy: { type: "string", required: false, input: false },
       },
-      // Only the very first user may be created by a login; everyone else must be invited.
-      validateUserInfo: async ({ source }) =>
-        source.action === "create-user" && !isUserTableEmpty(db)
-          ? {
-              error: "not_invited",
-              errorDescription: "This email has not been invited",
-            }
-          : undefined,
+      validateUserInfo: createUserInfoGate(db, env),
     },
     account: {
       accountLinking: { enabled: true, trustedProviders: [OIDC_PROVIDER_ID] },
