@@ -10,7 +10,7 @@ const SIZE = { width: 1280, height: 720 };
 const TOUCH_DOT =
   "width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.7)";
 
-type RecordOptions = { seed?: number; touch?: boolean };
+type RecordOptions = { seed?: number; touch?: boolean; brisk?: boolean };
 
 /** Records `run` as clips/out/raw/<name>.webm; see recordTimed. */
 export async function recordClip(
@@ -36,7 +36,7 @@ export async function recordTimed(
 ): Promise<{ path: string; startedAt: number }> {
   const path = join(RAW, `${name}.webm`);
   mkdirSync(dirname(path), { recursive: true });
-  const human = makeHuman(page, opts.seed ?? 1, { touch: opts.touch });
+  const human = makeHuman(page, opts.seed ?? 1, opts);
   if (!opts.touch) await installPointer(page);
   const startedAt = Date.now();
   const at = () => (Date.now() - startedAt) / 1000;
