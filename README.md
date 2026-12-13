@@ -3,15 +3,30 @@
 Show and share HTML, PowerPoint and PDF decks from a short link or QR code.
 Self-hosted, one Docker container, sign-in with your own SSO.
 
-**Status:** early. You can sign in with OIDC: the first person becomes the admin, and
-everyone after that must be invited. The admin invites people, changes roles and removes
-people on the Users page. You can upload decks (button or drag and drop), add versions,
-rename and delete them; the admin gives the decks of a removed person to someone else.
-You open decks in the viewer, and share a deck with your team in DeckView: they can view it,
-or also upload versions. The owner can make a public link with a two-word name, a QR code,
-options and an expiry date. Visitors open it at `/s/<name>` without an account; the
-owner can ask for their email first, and allow downloads and older versions. Controls
-have tooltips and work by keyboard, and the app fits a phone screen.
+![Upload a deck, make a short link, and open it on a phone](docs/public/clips/main.webp)
+
+Presenting to a client should not start with a fight. The attachment is blocked by their mail
+filter. USB sticks are not allowed. The HDMI cable does not fit, the remote clicker will not
+pair, and the laptop battery is at 4%. Their IT blocks the `.html` deck you made with an AI
+tool.
+
+With DeckView the deck is a link. Open it on any screen in the room, or send it before the
+meeting. Your phone is the remote. Clients comment on the slides without Office or Google
+accounts, and you see which slides they read.
+
+## Features
+
+- **Any deck:** HTML (also AI-made decks and zipped sites), PowerPoint, PDF and pictures. [Upload decks](https://diegoheer.github.io/deckview/use/upload/)
+- **Phone as remote:** scan a QR code and your phone moves the slides. No app, no pairing.
+
+  ![A phone scans the QR code and moves the slides on the big screen](docs/public/clips/present.webp)
+- **Public links:** a short name like `/s/brave-otter`, a QR code, an optional email or password, downloads and an expiry date. [Share links](https://diegoheer.github.io/deckview/use/share-links/)
+- **Team share:** share a deck with a teammate, to view or to upload versions. [Team share](https://diegoheer.github.io/deckview/use/team-share/)
+- **Versions:** drop a new file on the deck; links show the newest. Switch versions on the same slide. [Versions](https://diegoheer.github.io/deckview/use/versions/)
+- **Comments:** pin a question to a spot on a slide. Visitors on a public link can comment too. [Comments](https://diegoheer.github.io/deckview/use/comments/)
+- **Views:** who opened the link, and how long each slide held them. [Views](https://diegoheer.github.io/deckview/use/views/)
+- **Your own sign-in:** any OIDC provider (Authelia, Pocket ID, Authentik, …). The first person is the admin; everyone after that is invited. [Connect an OIDC provider](https://diegoheer.github.io/deckview/sign-in/oidc/)
+- **Safe by default:** decks run sandboxed, with no access to cookies or the app.
 
 ## Quickstart
 
@@ -26,22 +41,13 @@ docker compose up -d
 
 Then open `APP_URL`: whoever signs in first becomes the admin. Plain `docker run`, image
 tags and the first sign-in: see the full
-[Quickstart](docs/src/content/docs/getting-started/quickstart.md).
+[Quickstart](https://diegoheer.github.io/deckview/getting-started/quickstart/).
 
 ## Docs
 
-Read the docs at **https://diegoheer.github.io/deckview/**. The source is in `docs/`:
-
-- [Quickstart](docs/src/content/docs/getting-started/quickstart.md): compose, Docker, image tags, first sign-in
-- [Connect an OIDC provider](docs/src/content/docs/sign-in/oidc.md): what every provider needs, with guides for Authelia, Pocket ID and Authentik
-- [Upload decks](docs/src/content/docs/use/upload.md): file types, limits, where versions are stored
-- [Viewer](docs/src/content/docs/use/viewer.md): keys, versions, sandbox, phone remote
-- [Send email (SMTP)](docs/src/content/docs/self-hosting/email.md): set up with Gmail or another account, what it sends
-- [Reverse proxy](docs/src/content/docs/self-hosting/reverse-proxy.md): Caddy, Traefik and nginx examples
-- [Back up and upgrade](docs/src/content/docs/self-hosting/backup-and-upgrade.md): what to back up, restore, upgrade
-- [Environment variables](docs/src/content/docs/reference/environment-variables.md): every setting
-- [Limits](docs/src/content/docs/reference/limits.md): what DeckView does not do
-- [Local development](docs/src/content/docs/contributing/local-development.md): run the app and the docs locally
+Read the docs at **https://diegoheer.github.io/deckview/**: setup, sign-in providers, every
+feature, email, reverse proxy, backups, every setting and the limits. The source is in
+[`docs/`](docs/).
 
 ## Contributing
 
