@@ -1,7 +1,13 @@
-# DeckView
+<p align="center">
+  <img src="src/app/icon.svg" width="96" alt="">
+</p>
 
-Show and share HTML, PowerPoint and PDF decks from a short link or QR code.
-Self-hosted, one Docker container, sign-in with your own SSO.
+<h1 align="center">DeckView</h1>
+
+<p align="center">
+  Show and share HTML, PowerPoint and PDF decks from a short link or QR code.<br>
+  Self-hosted, one Docker container, sign-in with your own SSO.
+</p>
 
 ![Share a deck from a laptop, open the link on the meeting-room TV, and use a phone as the remote](docs/public/clips/main.webp)
 
