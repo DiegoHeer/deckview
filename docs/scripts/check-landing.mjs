@@ -21,7 +21,7 @@ function brokenInternal(text) {
 const INSTALL = [
   "curl -O https://raw.githubusercontent.com/DiegoHeer/deckview/main/docker-compose.yml",
   "# set APP_URL, OIDC_ISSUER and OIDC_CLIENT_ID in docker-compose.yml",
-  `printf "AUTH_SECRET='%s'\\nOIDC_CLIENT_SECRET='%s'\\n" "$(openssl rand -hex 32)" 'your-client-secret' > .env`,
+  `echo "OIDC_CLIENT_SECRET='your-client-secret'" > .env`,
   "mkdir -p data && sudo chown 1000:1000 data",
   "docker compose up -d",
 ].join("\n");

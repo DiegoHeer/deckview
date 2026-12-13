@@ -5,7 +5,7 @@ title: Environment variables
 | Var                                     | Required | Notes                                                                                    |
 | --------------------------------------- | -------- | ---------------------------------------------------------------------------------------- |
 | `APP_URL`                               | yes      | Public base URL, used for the OIDC redirect and short links                              |
-| `AUTH_SECRET`                           | yes      | At least 32 characters; signs sessions, cookies and deck tokens                          |
+| `AUTH_SECRET`                           | no       | At least 32 characters; signs sessions, cookies and deck tokens. When unset, DeckView makes one and keeps it in `<DATA_DIR>/auth-secret` |
 | `OIDC_ISSUER`                           | yes      | Discovery at `/.well-known/openid-configuration`                                         |
 | `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | yes      |                                                                                          |
 | `OIDC_SCOPES`                           | no       | Default `openid email profile`                                                           |
