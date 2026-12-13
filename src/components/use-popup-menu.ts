@@ -15,7 +15,7 @@ export function usePopupMenu() {
     if (!open) return;
     const items = () => [
       ...(root.current?.querySelectorAll<HTMLElement>(
-        '[role="menuitem"]:not(:disabled)',
+        ':is([role="menuitem"], [role="menuitemradio"]):not(:disabled)',
       ) ?? []),
     ];
     items()[0]?.focus();
