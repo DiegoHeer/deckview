@@ -1,6 +1,7 @@
 import {
   chmodSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -8,8 +9,12 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { AUTH_SECRET_FILE, loadAuthSecret } from "./auth-secret";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  AUTH_SECRET_FILE,
+  authSecretProblem,
+  loadAuthSecret,
+} from "./auth-secret";
 
 let dir: string;
 const file = () => join(dir, AUTH_SECRET_FILE);
@@ -51,4 +56,37 @@ describe("loadAuthSecret", () => {
       expect(() => loadAuthSecret(dir)).toThrow(dir);
     },
   );
+
+  it("leaves only the secret file behind", () => {
+    loadAuthSecret(dir);
+    expect(readdirSync(dir)).toEqual([AUTH_SECRET_FILE]);
+  });
+
+  it("tightens a stored file that others can read to mode 600", () => {
+    writeFileSync(file(), "y".repeat(40), { mode: 0o644 });
+    chmodSync(file(), 0o644);
+    loadAuthSecret(dir);
+    expect(statSync(file()).mode & 0o777).toBe(0o600);
+  });
+});
+
+describe("authSecretProblem", () => {
+  it("is null when AUTH_SECRET is set", () => {
+    const load = vi.fn(() => "z".repeat(64));
+    expect(authSecretProblem({ AUTH_SECRET: "x".repeat(32) }, load)).toBeNull();
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("is null when the stored secret loads", () => {
+    expect(authSecretProblem({}, () => "z".repeat(64))).toBeNull();
+  });
+
+  it("is the error message when the stored secret cannot load", () => {
+    const load = () => {
+      throw new Error("Cannot create the sign-in secret /data/auth-secret.");
+    };
+    expect(authSecretProblem({ AUTH_SECRET: " " }, load)).toBe(
+      "Cannot create the sign-in secret /data/auth-secret.",
+    );
+  });
 });
