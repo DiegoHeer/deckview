@@ -12,6 +12,7 @@ const BREAK = [150, 300] as const;
 const ENTER = [300, 500] as const;
 const HOLD = [1000, 1500] as const;
 const SCROLL_SETTLE = 700;
+const FLIP = 280;
 
 /** One delay in ms per character; a trailing "\n" is the Enter press. */
 export function typingDelays(text: string, rng: () => number): number[] {
@@ -19,6 +20,19 @@ export function typingDelays(text: string, rng: () => number): number[] {
     if (ch === "\n" && i === text.length - 1) return between(rng, ...ENTER);
     const key = between(rng, ...KEY);
     return /[\s.,;:!?@-]/.test(ch) ? key + between(rng, ...BREAK) : key;
+  });
+}
+
+type Point = { x: number; y: number };
+
+const easeInOut = (t: number) =>
+  t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+
+/** The pointer positions of a drag, after `from`: slow to start and stop, like a hand. */
+export function dragPath(from: Point, to: Point, steps: number): Point[] {
+  return Array.from({ length: steps }, (_, i) => {
+    const t = easeInOut((i + 1) / steps);
+    return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
   });
 }
 
@@ -30,6 +44,8 @@ export type Human = {
     opts?: { replace?: boolean },
   ): Promise<void>;
   swipeLeft(): Promise<void>;
+  nextSlides(count: number): Promise<void>;
+  drag(target: Locator, from: Point, to: Point): Promise<void>;
   drop(files: string[], target: Locator): Promise<void>;
   scrollTo(target: Locator): Promise<void>;
   pause(kind: "look" | "result"): Promise<void>;
@@ -114,6 +130,23 @@ export function makeHuman(page: Page, seed: number): Human {
     await page.waitForTimeout(SCROLL_SETTLE);
   };
 
+  // Arrow Right through CDP: a Playwright key press waits for the action highlight, and
+  // a key press shows nothing on screen anyway.
+  const nextSlides = async (count: number) => {
+    const cdp = await page.context().newCDPSession(page);
+    const key = {
+      key: "ArrowRight",
+      code: "ArrowRight",
+      windowsVirtualKeyCode: 39,
+    };
+    for (let i = 0; i < count; i++) {
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", ...key });
+      await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...key });
+      await page.waitForTimeout(FLIP);
+    }
+    await cdp.detach();
+  };
+
   // A thumb swipe from right to left across the middle of the screen, as real touch
   // events, so the deck under the finger gets them.
   const swipeLeft = async () => {
@@ -145,12 +178,30 @@ export function makeHuman(page: Page, seed: number): Human {
     await pause("result");
   };
 
+  // Press on `target`, draw to `to`, let go. Points are page pixels. The recorder glides
+  // the pointer for about 0.75 s on each mouse action, so a few moves look smooth and
+  // more only slow the clip down.
+  const drag = async (target: Locator, from: Point, to: Point) => {
+    const box = await target.boundingBox();
+    if (!box) throw new Error("drag target is not visible");
+    await target.hover({ position: { x: from.x - box.x, y: from.y - box.y } });
+    await pause("look");
+    await page.mouse.down();
+    for (const point of dragPath(from, to, 3)) {
+      await page.mouse.move(point.x, point.y);
+    }
+    await page.mouse.up();
+    await pause("result");
+  };
+
   return {
     click,
+    drag,
     type,
     drop,
     scrollTo,
     swipeLeft,
+    nextSlides,
     pause,
     hold: () => wait(HOLD),
   };
