@@ -29,12 +29,23 @@ export function webpArgs(
   ];
 }
 
-/** ffmpeg arguments that put two recordings side by side, both 720 px high. */
+// The app's dark background, so a side that has not started yet looks empty.
+const DARK = "0x09090b";
+
+/**
+ * ffmpeg arguments that put two recordings side by side, both 720 px high. With
+ * delayRight, the right side starts that many seconds later; the left keeps its
+ * last frame until the right ends.
+ */
 export function sideBySideArgs(
   left: string,
   right: string,
   output: string,
+  opts: { delayRight?: number } = {},
 ): string[] {
+  const delay = opts.delayRight
+    ? `tpad=start_duration=${opts.delayRight}:color=${DARK},`
+    : "";
   return [
     "-y",
     "-i",
@@ -42,7 +53,7 @@ export function sideBySideArgs(
     "-i",
     right,
     "-filter_complex",
-    "[0:v]scale=-2:720[a];[1:v]scale=-2:720[b];[a][b]hstack=inputs=2[v]",
+    `[0:v]scale=-2:720[a];[1:v]${delay}scale=-2:720[b];[a][b]hstack=inputs=2[v]`,
     "-map",
     "[v]",
     "-c:v",

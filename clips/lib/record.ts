@@ -1,5 +1,5 @@
 import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { Page } from "@playwright/test";
 import { type Human, makeHuman } from "./human";
 
@@ -14,8 +14,8 @@ export async function recordClip(
   run: (h: Human) => Promise<void>,
   opts: { seed?: number } = {},
 ): Promise<string> {
-  mkdirSync(RAW, { recursive: true });
   const path = join(RAW, `${name}.webm`);
+  mkdirSync(dirname(path), { recursive: true });
   const human = makeHuman(page, opts.seed ?? 1);
   await page.screencast.start({
     path,

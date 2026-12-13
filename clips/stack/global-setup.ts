@@ -3,6 +3,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deckHtml } from "../deck/deck";
 import { makePptx } from "../deck/make-pptx";
+import { DECK } from "../lib/files";
 import { busyPorts } from "../lib/ports";
 import { OUT } from "../lib/record";
 
@@ -66,9 +67,9 @@ const answers = (url: string) => () => fetch(url).then((res) => res.ok);
 
 function writeDecks() {
   mkdirSync(OUT, { recursive: true });
-  writeFileSync(join(OUT, "halftone-v1.html"), deckHtml(1));
-  writeFileSync(join(OUT, "halftone-v2.html"), deckHtml(2));
-  return makePptx(join(OUT, "halftone.pptx"));
+  writeFileSync(DECK.html, deckHtml(1));
+  writeFileSync(DECK.v2, deckHtml(2));
+  return makePptx(DECK.pptx);
 }
 
 export default async function globalSetup() {

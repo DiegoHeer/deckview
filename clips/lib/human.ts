@@ -24,7 +24,12 @@ export function typingDelays(text: string, rng: () => number): number[] {
 
 export type Human = {
   click(target: Locator): Promise<void>;
-  type(target: Locator, text: string): Promise<void>;
+  type(
+    target: Locator,
+    text: string,
+    opts?: { replace?: boolean },
+  ): Promise<void>;
+  swipeLeft(): Promise<void>;
   drop(files: string[], target: Locator): Promise<void>;
   scrollTo(target: Locator): Promise<void>;
   pause(kind: "look" | "result"): Promise<void>;
@@ -45,22 +50,32 @@ export function makeHuman(page: Page, seed: number): Human {
   const pause = (kind: "look" | "result") =>
     wait(kind === "look" ? LOOK : RESULT);
 
-  // The pointer glides to the target first, rests, then clicks.
+  // A rest, then the click: showActions glides the pointer to the target.
   const click = async (target: Locator) => {
-    await target.hover();
     await pause("look");
     await target.click();
     await pause("result");
   };
 
-  const type = async (target: Locator, text: string) => {
+  const type = async (
+    target: Locator,
+    text: string,
+    opts: { replace?: boolean } = {},
+  ) => {
     await click(target);
+    if (opts.replace) {
+      await target.evaluate((el) => (el as HTMLInputElement).select());
+      await pause("look");
+    }
+    // Keys go through CDP: each Playwright key press would wait for the action highlight.
+    const cdp = await page.context().newCDPSession(page);
     const delays = typingDelays(text, rng);
     for (const [i, ch] of [...text].entries()) {
       await page.waitForTimeout(delays[i]);
       if (ch === "\n") await page.keyboard.press("Enter");
-      else await page.keyboard.type(ch);
+      else await cdp.send("Input.insertText", { text: ch });
     }
+    await cdp.detach();
   };
 
   // A real drag from the desktop cannot be scripted, so the drop events carry real files.
@@ -99,5 +114,44 @@ export function makeHuman(page: Page, seed: number): Human {
     await page.waitForTimeout(SCROLL_SETTLE);
   };
 
-  return { click, type, drop, scrollTo, pause, hold: () => wait(HOLD) };
+  // A thumb swipe from right to left across the middle of the screen, as real touch
+  // events, so the deck under the finger gets them.
+  const swipeLeft = async () => {
+    const { width, height } = page.viewportSize() ?? {
+      width: 390,
+      height: 844,
+    };
+    const cdp = await page.context().newCDPSession(page);
+    const y = Math.round(height * 0.45);
+    const point = (x: number) => [{ x: Math.round(x), y }];
+    await pause("look");
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: point(width * 0.8),
+    });
+    for (let step = 1; step <= 8; step++) {
+      await page.waitForTimeout(18);
+      const x = width * (0.8 - (0.55 * step) / 8);
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: point(x),
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await cdp.detach();
+    await pause("result");
+  };
+
+  return {
+    click,
+    type,
+    drop,
+    scrollTo,
+    swipeLeft,
+    pause,
+    hold: () => wait(HOLD),
+  };
 }

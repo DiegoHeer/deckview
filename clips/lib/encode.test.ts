@@ -34,4 +34,12 @@ describe("sideBySideArgs", () => {
     expect(args.filter((a) => a === "-i")).toHaveLength(2);
     expect(args.at(-1)).toBe("ab.webm");
   });
+
+  it("starts the right side later when asked, on a dark frame", () => {
+    const filter = flagValue(
+      sideBySideArgs("a.webm", "b.webm", "ab.webm", { delayRight: 9.5 }),
+      "-filter_complex",
+    );
+    expect(filter).toContain("[1:v]tpad=start_duration=9.5:color=0x09090b");
+  });
 });
