@@ -1,3 +1,5 @@
+# Kept for installs that keep their data in a host folder (./data).
+# New installs: use a setup in deploy/, such as deploy/basic/compose.yml.
 # Example DeckView setup. Copy this file, fill in the values, then run `docker compose up -d`.
 # Put the secrets in a `.env` file next to this file, in single quotes:
 #   OIDC_CLIENT_SECRET='<the client secret from your OIDC provider>'
