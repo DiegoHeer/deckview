@@ -6,7 +6,7 @@ sidebar:
 
 This guide connects DeckView to [Authentik](https://goauthentik.io/). It uses
 `https://authentik.example.com` for Authentik and `https://deck.example.com` for DeckView.
-Read [Connect an OIDC provider](./oidc.md) first for what every provider needs.
+Read [Connect an OIDC provider](../getting-started/oidc.md) first for what every provider needs.
 
 1. In the Authentik admin interface, open **Applications → Applications** and click
    **New Application** (with a new provider).

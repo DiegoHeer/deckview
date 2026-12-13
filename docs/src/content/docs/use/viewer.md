@@ -24,4 +24,4 @@ sidebar:
   opens the code gets the remote, and the code works once. The phone gets big Back and Next buttons. "Remote on" in the bar pairs another phone or
   ends the remote. Rooms live in memory: a restart or a reload of the screen ends the remote.
   The remote uses server-sent events under `/api/remote/`; a reverse proxy must not buffer
-  them (see [Reverse proxy](../self-hosting/reverse-proxy.md)).
+  them (see [Reverse proxy](../getting-started/reverse-proxy.md)).

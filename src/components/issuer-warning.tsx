@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { cachedIssuerCheck, issuerProblemText } from "@/lib/oidc-check";
 
 const FIX_URL =
-  "https://diegoheer.github.io/deckview/sign-in/oidc/#deckview-cannot-reach-your-provider";
+  "https://diegoheer.github.io/deckview/getting-started/oidc/#deckview-cannot-reach-your-provider";
 
 // Streams in after the page, so a slow provider never holds back the sign-in button.
 export function IssuerWarning({ issuer }: { issuer: string }) {

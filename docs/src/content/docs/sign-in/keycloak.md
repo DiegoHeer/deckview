@@ -6,7 +6,7 @@ sidebar:
 
 This guide connects DeckView to [Keycloak](https://www.keycloak.org/). It uses
 `https://keycloak.example.com` for Keycloak, a realm named `team` and
-`https://deck.example.com` for DeckView. Read [Connect an OIDC provider](./oidc.md) first
+`https://deck.example.com` for DeckView. Read [Connect an OIDC provider](../getting-started/oidc.md) first
 for what every provider needs.
 
 1. In the Keycloak admin console, pick the realm of your users in the realm list. To make

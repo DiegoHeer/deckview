@@ -1,5 +1,7 @@
 ---
 title: Logs and troubleshooting
+sidebar:
+  order: 3
 ---
 
 When something goes wrong, the DeckView log tells you why. This page shows how to read the
@@ -86,7 +88,7 @@ An error page without a code is a browser error. See
 | `access_denied`      | The user, or the provider, said no at the provider's page                    |
 
 Other codes and other `[auth]` lines come from the sign-in library itself. For provider problems, such as
-a wrong client secret, see [When sign-in fails](../sign-in/oidc.md#when-sign-in-fails).
+a wrong client secret, see [When sign-in fails](../getting-started/oidc.md#when-sign-in-fails).
 
 ### Uploads
 
