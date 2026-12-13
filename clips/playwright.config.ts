@@ -10,7 +10,6 @@ export default defineConfig({
   timeout: 5 * 60_000,
   reporter: "list",
   globalSetup: "./stack/global-setup.ts",
-  globalTeardown: "./stack/global-teardown.ts",
   use: {
     baseURL: APP,
     ignoreHTTPSErrors: true,

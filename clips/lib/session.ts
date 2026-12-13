@@ -6,8 +6,10 @@ import type { Person } from "./people";
 export async function signInAs(page: Page, person: Person) {
   await signIn(page, person.email);
   const skip = page.getByRole("link", { name: "Skip" });
+  const decks = page.getByRole("heading", { name: "Your decks" });
+  await decks.or(skip).first().waitFor();
   if (await skip.isVisible()) {
     await skip.click();
-    await page.waitForURL((url) => url.pathname === "/");
+    await decks.waitFor();
   }
 }

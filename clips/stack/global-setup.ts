@@ -5,23 +5,18 @@ import { deckHtml } from "../deck/deck";
 import { makePptx } from "../deck/make-pptx";
 import { DECK } from "../lib/files";
 import { busyPorts } from "../lib/ports";
-import { OUT } from "../lib/record";
+import { OUT, RAW } from "../lib/record";
 
 // A throwaway copy of the app for the clips: this branch's image on :3927, a mock
 // sign-in on :8927 and Caddy on :443, all on the host network. It never touches
 // any other container.
 
-export const CONTAINERS = [
-  "deckview-clips-proxy",
-  "deckview-clips-app",
-  "deckview-clips-oidc",
-];
 const PORTS = [3927, 8927, 443];
 const IMAGE = "deckview:clips";
 const OIDC_IMAGE = "ghcr.io/navikt/mock-oauth2-server:7.0.2";
 const CADDY_IMAGE = "caddy:2";
 const STACK = join(process.cwd(), "clips/stack");
-export const DATA = join(OUT, "data");
+const DATA = join(OUT, "data");
 
 const docker = (...args: string[]) =>
   execFileSync("docker", args, {
@@ -72,13 +67,59 @@ function writeDecks() {
   return makePptx(DECK.pptx);
 }
 
+// The app runs as uid 1000 and owns what it writes: change the data folder as root.
+const asRoot = (command: string) =>
+  docker(
+    "run",
+    "--rm",
+    "--user",
+    "0",
+    "--entrypoint",
+    "sh",
+    "-v",
+    `${OUT}:/out:Z`,
+    IMAGE,
+    "-c",
+    command,
+  );
+
+const freshData = () => {
+  mkdirSync(OUT, { recursive: true });
+  asRoot("rm -rf /out/data && mkdir /out/data && chown 1000:1000 /out/data");
+};
+
+// Removes only what this run started, by name, and its database.
+function cleanUp(started: string[]) {
+  for (const name of started) {
+    try {
+      docker("rm", "-f", name);
+    } catch {
+      // Already gone.
+    }
+  }
+  if (started.includes("deckview-clips-app")) asRoot("rm -rf /out/data");
+}
+
+// Playwright runs the returned function as the teardown: never after a refused start.
 export default async function globalSetup() {
   await refuseIfBusy();
   docker("build", "-q", "-t", IMAGE, process.cwd());
+  rmSync(RAW, { recursive: true, force: true });
+  freshData();
 
-  rmSync(DATA, { recursive: true, force: true });
-  mkdirSync(DATA, { recursive: true });
+  const started: string[] = [];
+  try {
+    await startStack(started);
+    await writeDecks();
+  } catch (err) {
+    cleanUp(started);
+    throw err;
+  }
+  return () => cleanUp(started);
+}
 
+async function startStack(started: string[]) {
+  started.push("deckview-clips-oidc");
   docker(
     "run",
     "-d",
@@ -99,6 +140,7 @@ export default async function globalSetup() {
     answers("http://localhost:8927/default/.well-known/openid-configuration"),
   );
 
+  started.push("deckview-clips-app");
   docker(
     "run",
     "-d",
@@ -126,6 +168,7 @@ export default async function globalSetup() {
   );
   await waitUntil("The app", answers("http://localhost:3927/api/health"));
 
+  started.push("deckview-clips-proxy");
   docker(
     "run",
     "-d",
@@ -138,6 +181,4 @@ export default async function globalSetup() {
     CADDY_IMAGE,
   );
   await waitUntil("Caddy", async () => (await busyPorts([443])).length === 1);
-
-  await writeDecks();
 }

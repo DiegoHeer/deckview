@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Page } from "@playwright/test";
 import { type Human, makeHuman } from "./human";
@@ -27,12 +27,16 @@ export async function recordClip(
     duration: 750,
     style: { title: "display:none" },
   });
+  let done = false;
   try {
     await run(human);
     await human.hold();
+    done = true;
   } finally {
     await page.screencast.hideActions();
     await page.screencast.stop();
+    // A half clip must never be encoded over the good one in the docs.
+    if (!done) rmSync(path, { force: true });
   }
   return path;
 }
