@@ -31,17 +31,17 @@
             "sub": "${subject}",
             "email": "${subject}",
             "email_verified": true,
-            "name": "Sam Okafor"
+            "name": "Sam Carter"
           }
         },
         {
           "requestParam": "subject",
-          "match": "priya@northwind\\.example",
+          "match": "emma@northwind\\.example",
           "claims": {
             "sub": "${subject}",
             "email": "${subject}",
             "email_verified": true,
-            "name": "Priya Raman"
+            "name": "Emma Fischer"
           }
         },
         {

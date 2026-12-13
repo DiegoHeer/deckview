@@ -192,7 +192,7 @@ export async function makePptx(outFile: string): Promise<void> {
     valign: "bottom",
   });
   cover.addText(
-    "Website redesign proposal for Sam Okafor, Head of Digital, Northwind Bikes\n14 January 2027",
+    "Website redesign proposal for Sam Carter, Head of Digital, Northwind Bikes\n14 January 2027",
     {
       x: 0.7,
       y: 5.6,
@@ -211,7 +211,7 @@ export async function makePptx(outFile: string): Promise<void> {
     [
       [
         "“People find us on Instagram, then give up on the site.”",
-        "Sam Okafor, Head of Digital",
+        "Sam Carter, Head of Digital",
       ],
       [
         "“Customers walk in with a screenshot of last year’s model.”",
@@ -219,7 +219,7 @@ export async function makePptx(outFile: string): Promise<void> {
       ],
       [
         "“A price change still needs a ticket to the agency.”",
-        "Priya Raman, E-commerce lead",
+        "Emma Fischer, E-commerce lead",
       ],
     ],
     3.6,

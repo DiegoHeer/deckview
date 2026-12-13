@@ -7,7 +7,7 @@ import { signInAs } from "../lib/session";
 
 // Seconds on each slide. Both linger on slide 3, the numbers slide.
 const SAM = [4, 5, 20, 6, 3, 4, 8, 4, 3, 5, 9, 4];
-const PRIYA = [3, 4, 16, 5, 3, 3, 6, 3];
+const EMMA = [3, 4, 16, 5, 3, 3, 6, 3];
 
 /** A real visit to the public link, off camera: the times are measured, not made up. */
 async function visit(browser: Browser, person: Person, seconds: number[]) {
@@ -37,7 +37,7 @@ test("views: who read the deck, slide by slide", async ({ page, browser }) => {
   test.setTimeout(240_000);
   await Promise.all([
     visit(browser, PEOPLE.sam, SAM),
-    visit(browser, PEOPLE.priya, PRIYA),
+    visit(browser, PEOPLE.emma, EMMA),
   ]);
   await signInAs(page, PEOPLE.maya);
 

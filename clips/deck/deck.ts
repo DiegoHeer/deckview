@@ -132,14 +132,14 @@ function slides(version: DeckVersion): string[] {
     `<div class="top"><span class="mark">${MARK}Halftone</span><span>Proposal</span></div>
 ${coverDots()}
 <h2>A Northwind site that sells on a phone</h2>
-<p class="meta"><b>Website redesign proposal</b> for Sam Okafor, Head of Digital, Northwind Bikes<br>14 January 2027</p>`,
+<p class="meta"><b>Website redesign proposal</b> for Sam Carter, Head of Digital, Northwind Bikes<br>14 January 2027</p>`,
 
     `${top("What we heard")}
 <h2>What we heard on our first call</h2>
 <div class="quotes">
-<blockquote><p>“People find us on Instagram, then give up on the site.”</p><cite>Sam Okafor, Head of Digital</cite></blockquote>
+<blockquote><p>“People find us on Instagram, then give up on the site.”</p><cite>Sam Carter, Head of Digital</cite></blockquote>
 <blockquote><p>“Customers walk in with a screenshot of last year’s model.”</p><cite>Lotte de Vries, Dealer manager</cite></blockquote>
-<blockquote><p>“A price change still needs a ticket to the agency.”</p><cite>Priya Raman, E-commerce lead</cite></blockquote>
+<blockquote><p>“A price change still needs a ticket to the agency.”</p><cite>Emma Fischer, E-commerce lead</cite></blockquote>
 </div>`,
 
     `${top("Where things stand")}
