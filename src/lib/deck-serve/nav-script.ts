@@ -345,14 +345,34 @@ export const NAV_SCRIPT = `(() => {
   // Many decks swipe on their own. Move only when the deck did not move by itself.
   const SWIPE_SETTLE_MS = 100;
   const slideKey = () => attempt(currentSlide)?.key;
-  // The slide is read at touchstart: the deck's own touchend may run before ours.
+  const SWIPE_MAX_WAIT_MS = 600;
+  // A slide animation still running may not show its new slide yet: wait for
+  // it, but not for endless ones and not longer than SWIPE_MAX_WAIT_MS.
+  const animationsDone = () => {
+    const running = attempt(() =>
+      document.getAnimations().filter(
+        (a) => a.playState === "running" && a.effect &&
+          a.effect.getComputedTiming().iterations !== Infinity,
+      ),
+    ) || [];
+    const cap = new Promise((done) => setTimeout(done, SWIPE_MAX_WAIT_MS));
+    return Promise.race([Promise.allSettled(running.map((a) => a.finished)), cap]);
+  };
+  let pendingSwipe = null;
   const swipe = (move, before) => {
-    setTimeout(() => {
+    const check = () => {
+      if (pendingSwipe !== check) return;
+      pendingSwipe = null;
       if (slideKey() === before) move();
-    }, SWIPE_SETTLE_MS);
+    };
+    pendingSwipe = check;
+    setTimeout(() => animationsDone().then(check), SWIPE_SETTLE_MS);
   };
   let start = null;
-  document.addEventListener("touchstart", (event) => {
+  // Capture on window: the slide is read before any deck handler can move it.
+  window.addEventListener("touchstart", (event) => {
+    // A quick second swipe first settles the one before it.
+    if (pendingSwipe) pendingSwipe();
     const touch = event.touches.length === 1 ? event.touches[0] : null;
     start = touch && {
       x: touch.clientX,
@@ -360,7 +380,7 @@ export const NAV_SCRIPT = `(() => {
       target: event.target,
       slide: slideKey(),
     };
-  }, { passive: true });
+  }, { capture: true, passive: true });
   document.addEventListener("touchend", (event) => {
     if (!start || event.changedTouches.length !== 1) return;
     const touch = event.changedTouches[0];

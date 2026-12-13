@@ -546,6 +546,63 @@ test.describe("touch", () => {
     expect(await deckLogOf(frame)).toEqual([]);
   });
 
+  test("two quick swipes move two slides", async ({ page }) => {
+    const arrows = `
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") {
+          location.hash = "#" + (Number(location.hash.slice(1) || 1) + 1);
+        }
+      });`;
+    const frame = await openDeck(
+      page,
+      '<section id="1">one</section><section id="2">two</section><section id="3">three</section>',
+      arrows,
+    );
+    await swipeLeft(frame);
+    await swipeLeft(frame);
+    await expect.poll(() => frame.evaluate(() => location.hash)).toBe("#3");
+  });
+
+  test("a swipe on a deck that moves on touchstart moves one slide", async ({
+    page,
+  }) => {
+    const moveOnTouch = `
+      document.addEventListener("touchstart", () => {
+        location.hash = "#" + (Number(location.hash.slice(1) || 1) + 1);
+      });`;
+    const frame = await openDeck(
+      page,
+      '<section id="1">one</section><section id="2">two</section><section id="3">three</section>',
+      moveOnTouch,
+    );
+    await swipeLeft(frame);
+    await frame.waitForTimeout(500);
+    expect(await deckLogOf(frame)).toEqual([]);
+  });
+
+  test("a swipe on a deck with a slow slide animation moves one slide", async ({
+    page,
+  }) => {
+    const slider = `
+      let at = 0;
+      document.addEventListener("touchend", () => {
+        at += 1;
+        const track = document.getElementById("track");
+        track.style.transform = "translateX(" + -600 * at + "px)";
+      });`;
+    const slides = ["one", "two", "three"]
+      .map((t) => `<section style="flex:0 0 600px;height:400px">${t}</section>`)
+      .join("");
+    const frame = await openDeck(
+      page,
+      `<div style="overflow:hidden;width:600px"><div id="track" style="display:flex;transition:transform 400ms linear">${slides}</div></div>`,
+      slider,
+    );
+    await swipeLeft(frame);
+    await frame.waitForTimeout(800);
+    expect(await deckLogOf(frame)).toEqual([]);
+  });
+
   test("a swipe on a reveal.js deck is left to reveal.js", async ({ page }) => {
     const reveal = `window.Reveal = { calls: [], next() { this.calls.push("next"); },
       prev() { this.calls.push("prev"); }, on() {} };`;
