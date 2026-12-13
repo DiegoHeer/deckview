@@ -41,6 +41,10 @@ take over an invite with an email they do not own.
 So every DeckView user needs a verified email in Zitadel. When you create a user, tick
 **Email Verified**, or let Zitadel send the invitation email, which verifies it.
 
+If you add identity providers (sign in with Google, GitHub or another OIDC provider), Zitadel
+takes a new user's email from that provider and can mark it as verified. Add only providers
+that you trust to send the correct email.
+
 Also turn off sign-up by strangers. In the organization's **Settings**, open **Login Behavior
 and Security**, clear **User Registration allowed** and click **Save**. The login page can
 show the old setting until you restart the Zitadel login container.
