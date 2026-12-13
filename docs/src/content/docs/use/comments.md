@@ -4,7 +4,7 @@ sidebar:
   order: 6
 ---
 
-![A client types an email on the public link, goes to the timeline slide and pins a question to it; the owner opens the same slide, sees the question and replies](/deckview/clips/comments.webp)
+![A client types an email on the public link, goes to the timeline slide, draws a box around the launch bar and asks a question about it; the owner opens the same slide, sees the question and replies](/deckview/clips/comments.webp)
 
 - Press `C`, or the comments button in the viewer bar, to open the comments panel. Click a
   spot on the slide to drop a pin there, or drag to mark an area. Then write the comment and

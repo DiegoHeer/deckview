@@ -7,9 +7,8 @@ import { APP, PEOPLE } from "../lib/people";
 import { RAW, recordClip } from "../lib/record";
 import { signInAs } from "../lib/session";
 
-const QUESTION =
-  "Could launch move up a week, before the spring sale on 19 April?";
-const ANSWER = "Yes, with design sign-off by 6 March.";
+const QUESTION = "Can this go live a week earlier?";
+const ANSWER = "Yes, with sign-off by 12 March.";
 
 const panelOn = (page: Page) =>
   page.getByRole("complementary", { name: "Comments" });
@@ -28,6 +27,17 @@ async function allowComments(owner: Page) {
   await dialog.getByRole("button", { name: "Done" }).click();
 }
 
+// A box around the "Launch and tune" bar, with some room on each side, in page pixels.
+async function launchBox(page: Page) {
+  const bar = page.frameLocator(".stage iframe").locator(".track i.hot");
+  const box = await bar.boundingBox();
+  if (!box) throw new Error("the launch bar is not visible");
+  return {
+    from: { x: box.x - 24, y: box.y - 14 },
+    to: { x: box.x + box.width + 24, y: box.y + box.height + 14 },
+  };
+}
+
 async function guestPage(browser: Browser) {
   const context = await browser.newContext({
     baseURL: APP,
@@ -36,7 +46,7 @@ async function guestPage(browser: Browser) {
   return context.newPage();
 }
 
-// The comments clip: Sam asks a question on slide 7 of the public link; Maya answers it.
+// The comments clip: on slide 7 of the public link, Sam boxes the launch bar and asks about it; Maya answers.
 test("comments: a client asks on a slide, the team answers", async ({
   page,
   browser,
@@ -59,15 +69,12 @@ test("comments: a client asks on a slide, the team answers", async ({
       const count = sam.locator(".vcount");
       await expect(count).toHaveText("1 / 12");
       await h.pause("look");
-      for (let slide = 2; slide <= 7; slide++) {
-        await sam.keyboard.press("ArrowRight");
-        await expect(count).toHaveText(`${slide} / 12`);
-        await sam.waitForTimeout(260);
-      }
-      await h.pause("look");
+      await h.nextSlides(6);
+      await expect(count).toHaveText("7 / 12");
       await sam.keyboard.press("c");
       await expect(panelOn(sam)).toBeVisible();
-      await h.click(sam.locator(".pins.placing"));
+      const { from, to } = await launchBox(sam);
+      await h.drag(sam.locator(".pins.placing"), from, to);
       const box = sam.getByRole("dialog", { name: "New comment" });
       await h.type(box.getByPlaceholder("Write a comment…"), QUESTION);
       await h.click(box.getByRole("button", { name: "Post", exact: true }));
@@ -87,7 +94,6 @@ test("comments: a client asks on a slide, the team answers", async ({
       await page.keyboard.press("c");
       const panel = panelOn(page);
       await expect(panel.getByText(QUESTION)).toBeVisible();
-      await h.pause("result");
       await h.click(panel.getByRole("button", { name: "Reply", exact: true }));
       await h.type(panel.getByPlaceholder("Write a reply…"), ANSWER);
       await h.click(panel.getByRole("button", { name: "Reply", exact: true }));
