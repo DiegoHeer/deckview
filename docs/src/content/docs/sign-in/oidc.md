@@ -77,3 +77,32 @@ provider's logout page. Each guide gives the URL.
 - DeckView shows "Sign-in failed": read the DeckView log (`docker compose logs deckview`).
   [Logs and troubleshooting](../self-hosting/logs-and-troubleshooting.md#sign-in) explains
   the `Sign-in failed` line.
+
+## DeckView cannot reach your provider
+
+The onboarding and sign-in pages say "DeckView cannot reach `<OIDC_ISSUER>` from inside its
+container", and the log has the same line. Your browser may reach the provider, but the
+DeckView container must reach it too: it fetches the provider's settings and tokens itself.
+
+Test it from inside the container:
+
+```bash
+docker compose exec deckview node -e "fetch('<OIDC_ISSUER>/.well-known/openid-configuration').then(r=>console.log(r.status),e=>console.log(e.cause?.code??e.message))"
+```
+
+`200` means it works. The common causes of an error:
+
+- `ENOTFOUND`: the container cannot look up the name. A name in the host's `/etc/hosts` is
+  not seen inside Docker, and a container may not use the same DNS server as your laptop.
+  Use a name the host's DNS server knows, or add the name to the service with
+  [`extra_hosts`](https://docs.docker.com/reference/compose-file/services/#extra_hosts).
+- `ECONNREFUSED` or no answer within 5 seconds: the name points to an address the container
+  cannot reach. With the provider on the same host, the public address often loops back
+  through your router, and many routers do not allow that (hairpin NAT). Point the name to
+  the host's local address with `extra_hosts`, or put both on one Docker network.
+- `HTTP 404`: `OIDC_ISSUER` is not the issuer. Check it as shown under
+  [What every provider needs](#what-every-provider-needs).
+
+When the provider calls itself by another address than `OIDC_ISSUER` (for example an inside
+and an outside address), the log says so at start. Sign-in still works: DeckView uses the
+address the provider gives.
