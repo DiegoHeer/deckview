@@ -37,7 +37,8 @@ export function ThemePicker() {
             type="button"
             aria-label={OPTIONS[option].label}
             data-tip={OPTIONS[option].label}
-            aria-pressed={theme === option}
+            role="menuitemradio"
+            aria-checked={theme === option}
             onClick={() => pick(option)}
             className="grid h-6 w-7 place-items-center p-0 hover:text-ink"
           >
