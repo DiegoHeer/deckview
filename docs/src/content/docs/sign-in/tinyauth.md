@@ -40,7 +40,7 @@ a volume: it keeps its keys and sessions there.
    ```
 
    The issuer is the Tinyauth address, with no path. Put `OIDC_CLIENT_SECRET` in the `.env`
-   file, not in `docker-compose.yml`.
+   file, not in `compose.yml`.
 
 At the first sign-in, Tinyauth asks "Continue to DeckView?". The person clicks **Authorize**.
 

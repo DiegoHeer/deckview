@@ -51,7 +51,7 @@ Read [Connect an OIDC provider](./oidc.md) first for what every provider needs.
    OIDC_LOGOUT_URL=https://auth.example.com/logout
    ```
 
-   Put `OIDC_CLIENT_SECRET` in the `.env` file, not in `docker-compose.yml`.
+   Put `OIDC_CLIENT_SECRET` in the `.env` file, not in `compose.yml`.
 
 ## Email
 

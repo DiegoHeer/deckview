@@ -35,7 +35,7 @@ for what every provider needs.
    ```
 
    Each realm has its own issuer: `/realms/<realm>`. Put `OIDC_CLIENT_SECRET` in the `.env`
-   file, not in `docker-compose.yml`.
+   file, not in `compose.yml`.
 
 Every user who signs in needs an email in Keycloak. Without one, DeckView cannot match the
 person to an invite.

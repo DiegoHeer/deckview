@@ -30,12 +30,13 @@ accounts, and you see which slides they read.
 
 ## Quickstart
 
-Docker Compose: copy [`docker-compose.yml`](docker-compose.yml) into a new folder and set
-`APP_URL`, `OIDC_ISSUER` and `OIDC_CLIENT_ID` in it. Then:
+Docker Compose: in a new folder, download [`deploy/basic/compose.yml`](deploy/basic/compose.yml)
+and set `APP_URL`, `OIDC_ISSUER` and `OIDC_CLIENT_ID` in it. Then:
 
 ```bash
+curl -O https://raw.githubusercontent.com/DiegoHeer/deckview/main/deploy/basic/compose.yml
+# set APP_URL, OIDC_ISSUER and OIDC_CLIENT_ID in compose.yml
 echo "OIDC_CLIENT_SECRET='your-client-secret'" > .env
-mkdir -p data && sudo chown 1000:1000 data
 docker compose up -d
 ```
 

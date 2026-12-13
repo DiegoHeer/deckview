@@ -13,12 +13,11 @@ const value = (text: string) => `<span class="value">${escape(text)}</span>`;
 const comment = (text: string) => `<span class="comment">${text}</span>`;
 
 const lines = [
-  escape("curl -O https://raw.githubusercontent.com/DiegoHeer/deckview/main/docker-compose.yml"),
+  escape("curl -O https://raw.githubusercontent.com/DiegoHeer/deckview/main/deploy/basic/compose.yml"),
   comment(
-    `# set ${value("APP_URL")}, ${value("OIDC_ISSUER")} and ${value("OIDC_CLIENT_ID")} in docker-compose.yml`,
+    `# set ${value("APP_URL")}, ${value("OIDC_ISSUER")} and ${value("OIDC_CLIENT_ID")} in compose.yml`,
   ),
   escape(`echo "OIDC_CLIENT_SECRET=`) + value("'your-client-secret'") + escape(`" > .env`),
-  escape("mkdir -p data && sudo chown 1000:1000 data"),
   escape("docker compose up -d"),
 ];
 
@@ -45,7 +44,7 @@ const bullets = [
       </div>
       <pre class="mono" data-copy-source set:html={lines.join("\n")} />
       <p class="note">
-        Before the last line, set the three values in docker-compose.yml and put your real client
+        Before the last line, set the three values in compose.yml and put your real client
         secret in .env.
       </p>
       <a class="more" href={sitePath("getting-started/quickstart/")}>Full steps in the Quickstart</a>

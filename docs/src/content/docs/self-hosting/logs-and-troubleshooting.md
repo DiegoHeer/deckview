@@ -5,8 +5,8 @@ title: Logs and troubleshooting
 When something goes wrong, the DeckView log tells you why. This page shows how to read the
 log, how to find the line behind an error, and what the common lines mean.
 
-The commands use the [`docker-compose.yml`](https://github.com/DiegoHeer/deckview/blob/main/docker-compose.yml)
-setup: a service named `deckview`. Run them in the folder that holds `docker-compose.yml`.
+The commands use the [`compose.yml`](https://github.com/DiegoHeer/deckview/blob/main/deploy/basic/compose.yml)
+setup: a service named `deckview`. Run them in the folder that holds `compose.yml` (or `docker-compose.yml` for an older install).
 
 ## Read the log
 
