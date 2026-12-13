@@ -33,7 +33,7 @@ Read [Connect an OIDC provider](./oidc.md) first for what every provider needs.
    ```
 
    Each Authentik application has its own issuer: `/application/o/<slug>/`. Put
-   `OIDC_CLIENT_SECRET` in the `.env` file, not in `docker-compose.yml`.
+   `OIDC_CLIENT_SECRET` in the `.env` file, not in `compose.yml`.
 
 Authentik sends `email_verified: false` by default. That is fine: DeckView does not read it.
 

@@ -16,7 +16,7 @@ a Gmail address. Most providers do not accept your normal password from an app. 
 you an app password instead: a separate password for one app, which you can delete at any
 time.
 
-These steps use Gmail and the [`docker-compose.yml`](https://github.com/DiegoHeer/deckview/blob/main/docker-compose.yml)
+These steps use Gmail and the [`compose.yml`](https://github.com/DiegoHeer/deckview/blob/main/deploy/basic/compose.yml)
 setup. For other providers, see the table below.
 
 1. Turn on 2-Step Verification for the Google account. Google gives app passwords only to
@@ -30,7 +30,7 @@ setup. For other providers, see the table below.
    SMTP_PASSWORD='abcdefghijklmnop'
    ```
 
-4. In `docker-compose.yml`, remove the `#` in front of the SMTP lines and fill them in:
+4. In `compose.yml`, remove the `#` in front of the SMTP lines and fill them in:
 
    ```yaml
    SMTP_HOST: smtp.gmail.com

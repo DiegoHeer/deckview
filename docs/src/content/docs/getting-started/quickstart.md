@@ -2,19 +2,21 @@
 title: Quickstart
 ---
 
-Docker Compose: copy [`docker-compose.yml`](https://github.com/DiegoHeer/deckview/blob/main/docker-compose.yml)
-into a new folder and set `APP_URL`, `OIDC_ISSUER` and `OIDC_CLIENT_ID` in it. Then:
+Docker Compose: in a new folder, download
+[`deploy/basic/compose.yml`](https://github.com/DiegoHeer/deckview/blob/main/deploy/basic/compose.yml)
+and set `APP_URL`, `OIDC_ISSUER` and `OIDC_CLIENT_ID` in it. Then:
 
 ```bash
+curl -O https://raw.githubusercontent.com/DiegoHeer/deckview/main/deploy/basic/compose.yml
+# set APP_URL, OIDC_ISSUER and OIDC_CLIENT_ID in compose.yml
 echo "OIDC_CLIENT_SECRET='your-client-secret'" > .env
-mkdir -p data && sudo chown 1000:1000 data
 docker compose up -d
 ```
 
 Or plain Docker:
 
 ```bash
-docker run -p 3000:3000 -v ./data:/data \
+docker run -p 3000:3000 -v deckview-data:/data \
   -e APP_URL=https://deck.example.com \
   -e OIDC_ISSUER=https://auth.example.com \
   -e OIDC_CLIENT_ID=deckview -e OIDC_CLIENT_SECRET=... \
@@ -30,9 +32,14 @@ Image tags:
   breaking changes; `:1.0` gets fixes only.
 - `:edge`: the newest build of `main`, which may not be released yet.
 
-The host `./data` folder must be owned by uid 1000, the user the app runs as. It holds the
-SQLite database (`app.db`), the uploaded decks and the sign-in secret (`auth-secret`).
-DeckView makes that secret at the first start. Delete the file to sign everyone out.
+The data lives in the Docker volume `deckview-data`. Docker gives it the right owner, so you
+do not need `chown`. It holds the SQLite database (`app.db`), the uploaded decks and the
+sign-in secret (`auth-secret`). DeckView makes that secret at the first start. Delete the
+file to sign everyone out. To back up the volume, see
+[Back up and upgrade](../self-hosting/backup-and-upgrade.md).
+
+An older install with a host folder (`./data`, from the root `docker-compose.yml`) keeps
+working as it is.
 
 Until the required vars are set, every page answers `503` with the names of the missing
 vars. `/api/health` always answers. See [Environment variables](../reference/environment-variables.md)
