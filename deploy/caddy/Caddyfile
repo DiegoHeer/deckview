@@ -1,0 +1,3 @@
+{$DECKVIEW_DOMAIN} {
+	reverse_proxy deckview:3000
+}

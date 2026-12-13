@@ -36,10 +36,15 @@ jobs:
       - name: Deploy files are valid
         env:
           OIDC_CLIENT_SECRET: ci
+          DECKVIEW_DOMAIN: deck.example.com
+          TUNNEL_TOKEN: ci
         run: |
           for f in docker-compose.yml deploy/*/compose.yml; do
             docker compose -f "$f" config -q
           done
+          docker run --rm -v "$PWD/deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            -e DECKVIEW_DOMAIN caddy:2.11.9-alpine \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
   docs:
     if: github.event_name == 'pull_request'
