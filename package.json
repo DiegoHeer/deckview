@@ -17,7 +17,6 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "clips": "playwright test -c clips/playwright.config.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },
@@ -52,7 +51,6 @@
     "@types/yauzl": "^3.4.0",
     "drizzle-kit": "0.31.11",
     "esbuild": "0.28.2",
-    "pptxgenjs": "4.0.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"

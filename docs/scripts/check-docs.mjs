@@ -15,7 +15,7 @@ const groupLabel = (html) =>
 const headerOf = (html) => html.match(/<header\b[\s\S]*?<\/header>/)?.[0] ?? "";
 const inlineScripts = (html) => attrValues(html, /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g);
 
-// Each feature page opens with its demo clip (recorded by `pnpm clips` in the repo root).
+// Each feature page opens with its demo clip.
 const CLIP_PAGES = {
   "use/upload": "upload",
   "use/viewer": "present",
