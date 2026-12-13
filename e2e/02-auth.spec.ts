@@ -50,7 +50,9 @@ test("onboarding is closed once someone has signed in", async ({ page }) => {
 test("the account menu closes with Escape", async ({ page }) => {
   await signIn(page, ADMIN);
   const menu = await openAccountMenu(page);
-  await expect(menu.getByRole("menuitem", { name: "Settings" })).toBeFocused();
+  await expect(
+    menu.getByRole("menuitemradio", { name: "System" }),
+  ).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await expect(page.getByRole("button", { name: "Account" })).toBeFocused();

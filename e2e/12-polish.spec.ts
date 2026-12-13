@@ -84,12 +84,20 @@ test("tabs and menus work by keyboard", async () => {
   const menu = page.getByRole("menu");
   const settings = menu.getByRole("menuitem", { name: "Settings" });
   const signOut = menu.getByRole("menuitem", { name: "Sign out" });
-  await expect(settings).toBeFocused();
+  const system = menu.getByRole("menuitemradio", { name: "System" });
+  await expect(system).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(signOut).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await expect(settings).toBeFocused();
+  await expect(
+    menu.getByRole("menuitemradio", { name: "Light" }),
+  ).toBeFocused();
   await page.keyboard.press("End");
+  await expect(signOut).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(settings).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(system).toBeFocused();
+  await page.keyboard.press("ArrowUp");
   await expect(signOut).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(menu).toHaveCount(0);
