@@ -181,6 +181,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  https: '-'
+
 importers:
 
   .:
@@ -1863,9 +1866,6 @@ packages:
   help-me@5.0.0:
     resolution: {integrity: sha512-7xgomUX6ADmcYzFik0HzAxh/73YlKR9bmFzf51CZwR+b6YtzU2m0u49hQCqV6SvlqIqsaxovfwdvbnsw3b/zpg==}
 
-  https@1.0.0:
-    resolution: {integrity: sha512-4EC57ddXrkaF0x83Oj8sM6SLQHAWXw90Skqu2M4AEWENZ3F02dFJE/GARA8igO79tcgYqGrD7ae4f5L3um2lgg==}
-
   image-size@1.2.1:
     resolution: {integrity: sha512-rH+46sQJ2dlwfjfhCyNx5thzrv+dtmBIhPHk0zgRUukHzZ/kRueTJXoYYsclBaKcSMBWuGbOFXtioLpzTb5euw==}
     engines: {node: '>=16.x'}
@@ -3508,8 +3508,6 @@ snapshots:
 
   help-me@5.0.0: {}
 
-  https@1.0.0: {}
-
   image-size@1.2.1:
     dependencies:
       queue: 6.0.2
@@ -3783,7 +3781,6 @@ snapshots:
   pptxgenjs@4.0.1:
     dependencies:
       '@types/node': 22.20.8
-      https: 1.0.0
       image-size: 1.2.1
       jszip: 3.10.2
 
