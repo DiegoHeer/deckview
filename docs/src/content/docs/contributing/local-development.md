@@ -28,20 +28,3 @@ cd docs
 pnpm install
 pnpm dev
 ```
-
-## Demo clips
-
-The clips in the README and on the user guide pages are recorded by a script. It is not
-part of CI. You need Docker, `ffmpeg` with `libwebp_anim`, and free ports 443, 3927 and
-8927.
-
-```bash
-pnpm clips
-```
-
-It builds the app image from your branch and starts a throwaway copy at
-`https://decks.example.com`, with a mock sign-in and a Caddy TLS proxy. The browser maps
-that name to your machine; nothing changes in your system settings. The example deck is in
-`clips/deck/`, and the people in it are made up. The script writes the clips to
-`docs/public/clips/` and fails when a clip is over its size budget. At the end it removes
-its own containers (`deckview-clips-*`) and its database.
