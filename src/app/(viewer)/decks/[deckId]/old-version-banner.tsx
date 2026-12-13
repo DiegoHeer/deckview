@@ -3,16 +3,25 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useNotify } from "@/components/toast";
+import { versionHref } from "@/lib/slide-param";
 import { oldVersionText } from "@/lib/viewer-messages";
 import { restoreVersionAction } from "./actions";
 import type { ViewerData } from "./load";
 
-export function OldVersionBanner({ data }: { data: ViewerData }) {
+export function OldVersionBanner({
+  data,
+  slide,
+}: {
+  data: ViewerData;
+  slide: number | null;
+}) {
   const router = useRouter();
   const notify = useNotify();
   const [pending, startTransition] = useTransition();
   const { deckId, shown, current, access, links } = data;
   if (shown === current) return null;
+  // The newest version, after a restore too, opened on the slide on screen.
+  const newest = versionHref(links.home, current, current, slide);
 
   const restore = () =>
     startTransition(async () => {
@@ -22,7 +31,7 @@ export function OldVersionBanner({ data }: { data: ViewerData }) {
         return;
       }
       notify(result.message);
-      router.push(links.home);
+      router.push(newest);
     });
 
   return (
@@ -38,7 +47,7 @@ export function OldVersionBanner({ data }: { data: ViewerData }) {
             {" · "}
           </>
         )}
-        <button type="button" onClick={() => router.push(links.home)}>
+        <button type="button" onClick={() => router.push(newest)}>
           Back to v{current}
         </button>
       </span>

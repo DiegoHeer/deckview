@@ -314,7 +314,7 @@ export function Viewer({
           <Icon name="full" />
         </button>
       </header>
-      <OldVersionBanner data={data} />
+      <OldVersionBanner data={data} slide={slideNumber(shownSlide)} />
       <div className="vbody">
         <main className="stagewrap" ref={stageWrap}>
           {stage.src && stage.show === "site" ? (
