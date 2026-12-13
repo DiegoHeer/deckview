@@ -78,16 +78,22 @@ export function makeHuman(
   let pos: Point | null = null;
 
   // A page that is loading has no pointer to draw yet; the next page restores it.
+  const quiet = (drawing: Promise<void>) => drawing.catch(() => {});
   const show = (p: Point) =>
-    page
-      .evaluate(
+    quiet(
+      page.evaluate(
         ([x, y]) => (window as unknown as DvWindow).__dvPoint(x, y),
         [p.x, p.y],
-      )
-      .catch(() => {});
+      ),
+    );
+  const carry = (label: string | null) =>
+    quiet(
+      page.evaluate((l) => (window as unknown as DvWindow).__dvCarry(l), label),
+    );
 
   // The first move of a page that never showed the pointer comes in from the bottom edge.
   const where = async () => {
+    if (opts.touch) throw new Error("mouse moves are for desktop clips only");
     pos ??= await page.evaluate(() =>
       (window as unknown as DvWindow).__dvWhere(),
     );
@@ -107,21 +113,30 @@ export function makeHuman(
     pos = point;
   };
 
-  // A spot near the middle of the target, never the exact centre.
+  // A spot near the middle of the target's visible part, never the exact centre. The
+  // trial click runs Playwright's checks (visible, enabled, not covered) and clicks nothing.
   const aim = async (target: Locator): Promise<Point> => {
-    await target.scrollIntoViewIfNeeded();
+    await target.click({ trial: true });
     const box = await target.boundingBox();
     if (!box) throw new Error("click target is not visible");
-    const off = () => (rng() * 2 - 1) * AIM;
+    const { width, height } = size();
+    const spot = (start: number, length: number, screen: number) => {
+      const lo = Math.max(start, 8);
+      const hi = Math.min(start + length, screen - 8);
+      const share = 0.5 + (rng() * 2 - 1) * AIM;
+      return Math.round(lo + (hi - lo) * share);
+    };
     return {
-      x: Math.round(box.x + box.width * (0.5 + off())),
-      y: Math.round(box.y + box.height * (0.5 + off())),
+      x: spot(box.x, box.width, width),
+      y: spot(box.y, box.height, height),
     };
   };
 
   const press = async () => {
     await wait(PRESS);
-    await page.evaluate(() => (window as unknown as DvWindow).__dvPress());
+    await quiet(
+      page.evaluate(() => (window as unknown as DvWindow).__dvPress()),
+    );
     await page.mouse.down();
   };
 
@@ -178,19 +193,18 @@ export function makeHuman(
       }
       return dt;
     }, payload);
+    const spot = await aim(target);
     const { width, height } = size();
     pos = { x: width + 20, y: height + 20 };
-    await page.evaluate(
-      (label) => (window as unknown as DvWindow).__dvCarry(label),
-      payload[0].name,
-    );
-    await moveTo(await aim(target));
+    await show(pos);
+    await carry(payload[0].name);
+    await moveTo(spot);
     for (const event of ["dragenter", "dragover"]) {
       await target.dispatchEvent(event, { dataTransfer });
     }
     await pause("look");
     await target.dispatchEvent("drop", { dataTransfer });
-    await page.evaluate(() => (window as unknown as DvWindow).__dvCarry(null));
+    await carry(null);
     await pause("result");
   };
 
@@ -251,7 +265,7 @@ export function makeHuman(
 
   // Press on `target` at `from`, draw to `to`, let go. Points are page pixels.
   const drag = async (target: Locator, from: Point, to: Point) => {
-    await target.waitFor();
+    await target.scrollIntoViewIfNeeded();
     await moveTo(from);
     await pause("look");
     await press();
