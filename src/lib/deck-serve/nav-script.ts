@@ -342,23 +342,37 @@ export const NAV_SCRIPT = `(() => {
     "video", "audio", "canvas", "iframe", "[onclick]", "[tabindex]",
     "[role=button]", "[role=link]", "[contenteditable]",
   ].join(", ");
+  // Many decks swipe on their own. Move only when the deck did not move by itself.
+  const SWIPE_SETTLE_MS = 100;
+  const slideKey = () => attempt(currentSlide)?.key;
+  // The slide is read at touchstart: the deck's own touchend may run before ours.
+  const swipe = (move, before) => {
+    setTimeout(() => {
+      if (slideKey() === before) move();
+    }, SWIPE_SETTLE_MS);
+  };
   let start = null;
   document.addEventListener("touchstart", (event) => {
     const touch = event.touches.length === 1 ? event.touches[0] : null;
-    start = touch && { x: touch.clientX, y: touch.clientY, target: event.target };
+    start = touch && {
+      x: touch.clientX,
+      y: touch.clientY,
+      target: event.target,
+      slide: slideKey(),
+    };
   }, { passive: true });
   document.addEventListener("touchend", (event) => {
     if (!start || event.changedTouches.length !== 1) return;
     const touch = event.changedTouches[0];
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
-    const target = start.target;
+    const { target, slide } = start;
     start = null;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
       // reveal.js swipes on its own; a second move here would skip a slide.
       if (reveal()) return;
       event.preventDefault();
-      dx < 0 ? next() : prev();
+      swipe(dx < 0 ? next : prev, slide);
       return;
     }
     if (Math.abs(dx) >= 10 || Math.abs(dy) >= 10) return;
