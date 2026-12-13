@@ -13,10 +13,15 @@ export default defineConfig({
   use: {
     baseURL: APP,
     ignoreHTTPSErrors: true,
+    permissions: ["clipboard-read", "clipboard-write"],
     viewport: { width: 1280, height: 720 },
+    screen: { width: 1280, height: 720 },
     colorScheme: "dark",
     launchOptions: {
-      args: ["--host-resolver-rules=MAP decks.example.com 127.0.0.1"],
+      args: [
+        "--host-resolver-rules=MAP decks.example.com 127.0.0.1",
+        "--window-size=1280,720",
+      ],
     },
   },
 });
