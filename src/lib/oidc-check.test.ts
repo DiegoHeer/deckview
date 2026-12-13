@@ -67,7 +67,7 @@ describe("checkIssuer", () => {
     ).toEqual({
       ok: false,
       reason: "not-json",
-      detail: "not an OpenID configuration",
+      detail: "the answer is not JSON",
     });
   });
 });
@@ -114,6 +114,15 @@ describe("issuerProblemText", () => {
     };
     expect(issuerProblemText(ISSUER, check)).toBe(
       "DeckView cannot reach https://auth.example.com from inside its container: ENOTFOUND.",
+    );
+  });
+
+  it.each([
+    ["bad-status", "HTTP 404"],
+    ["not-json", "the answer is not JSON"],
+  ] as const)("says the provider answered wrong for %s", (reason, detail) => {
+    expect(issuerProblemText(ISSUER, { ok: false, reason, detail })).toBe(
+      `https://auth.example.com answered, but not with an OpenID configuration (${detail}). Check OIDC_ISSUER.`,
     );
   });
 });

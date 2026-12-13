@@ -23,7 +23,9 @@ export async function register(): Promise<void> {
     );
   } else {
     try {
-      void logIssuerCheck(readAuthEnv().issuer, log);
+      logIssuerCheck(readAuthEnv().issuer, log).catch((err) =>
+        log.error({ err }, "Cannot check the OIDC provider"),
+      );
     } catch (err) {
       log.error({ err }, "Cannot read or create the sign-in secret");
     }

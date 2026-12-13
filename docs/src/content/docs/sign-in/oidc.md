@@ -100,7 +100,9 @@ docker compose exec deckview node -e "fetch('<OIDC_ISSUER>/.well-known/openid-co
   cannot reach. With the provider on the same host, the public address often loops back
   through your router, and many routers do not allow that (hairpin NAT). Point the name to
   the host's local address with `extra_hosts`, or put both on one Docker network.
-- `HTTP 404`: `OIDC_ISSUER` is not the issuer. Check it as shown under
+- "`<OIDC_ISSUER>` answered, but not with an OpenID configuration": DeckView reached the
+  address, so the network is fine, but `OIDC_ISSUER` is not the issuer (for example
+  `HTTP 404`). Check it as shown under
   [What every provider needs](#what-every-provider-needs).
 
 When the provider calls itself by another address than `OIDC_ISSUER` (for example an inside

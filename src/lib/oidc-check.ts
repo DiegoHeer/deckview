@@ -39,7 +39,7 @@ export async function checkIssuer(
     return {
       ok: false,
       reason: "not-json",
-      detail: "not an OpenID configuration",
+      detail: "the answer is not JSON",
     };
   }
 }
@@ -83,5 +83,8 @@ export function issuerProblemText(
   check: IssuerCheck,
 ): string | null {
   if (check.ok) return null;
-  return `DeckView cannot reach ${issuer} from inside its container: ${check.detail}.`;
+  if (check.reason === "unreachable") {
+    return `DeckView cannot reach ${issuer} from inside its container: ${check.detail}.`;
+  }
+  return `${issuer} answered, but not with an OpenID configuration (${check.detail}). Check OIDC_ISSUER.`;
 }
