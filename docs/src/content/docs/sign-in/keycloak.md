@@ -47,9 +47,17 @@ By default, Keycloak users can change their own email in the account console. Tu
 1. Open **Realm settings → User profile** and click the `email` attribute.
 2. Under **Who can edit?**, clear **User** and keep **Admin**. Click **Save**.
 
-Also check **Realm settings → Login**. If **User registration** is on, a stranger can make
-an account with the email of an invited person who has no Keycloak account yet. Keep it off,
-or turn on **Verify email**. Keep **Duplicate emails** off.
+Also check **Realm settings → Login**:
+
+- Keep **User registration** off. With it on, a stranger can make an account with the email
+  of an invited person who has no Keycloak account yet. If you need it on, also turn on
+  **Verify email**: then the stranger cannot sign in with that email. But the invited person
+  cannot make their account until an admin deletes the stranger's account.
+- Keep **Duplicate emails** off.
+
+If the realm has identity providers (sign in with Google, GitHub or another OIDC provider),
+Keycloak takes a new user's email from that provider. Add only providers that you trust to
+send the correct email.
 
 ## Sign out
 
