@@ -95,6 +95,31 @@ test("keeps the slide when switching versions", async () => {
   await expect(page.locator(".vcount")).toHaveText("4 / 5");
 });
 
+test("Make current keeps the slide", async () => {
+  const id = await html("Restore slide", 5);
+  await html("Restore slide", 5, id);
+  await page.goto(`/decks/${id}?v=1&slide=4`);
+  await expect(stageOf(page)).toHaveAttribute("data-slide-key", "slide-4");
+
+  await page.getByRole("button", { name: "Make current" }).click();
+  await expect(page).toHaveURL(new RegExp(`/decks/${id}\\?slide=4$`));
+  await expect(
+    page.getByRole("button", { name: "v3, switch version" }),
+  ).toBeVisible();
+  await expect(stageOf(page)).toHaveAttribute("data-slide-key", "slide-4");
+});
+
+test("Back to the newest version keeps the slide", async () => {
+  const id = await html("Back slide", 5);
+  await html("Back slide", 5, id);
+  await page.goto(`/decks/${id}?v=1&slide=3`);
+  await expect(stageOf(page)).toHaveAttribute("data-slide-key", "slide-3");
+
+  await page.getByRole("button", { name: "Back to v2" }).click();
+  await expect(page).toHaveURL(new RegExp(`/decks/${id}\\?slide=3$`));
+  await expect(stageOf(page)).toHaveAttribute("data-slide-key", "slide-3");
+});
+
 test("fewer slides lands on the last one", async () => {
   const id = await html("Shrinks", 5);
   await html("Shrinks", 3, id);
