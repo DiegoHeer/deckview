@@ -18,8 +18,6 @@ accounts, and you see which slides they read.
 
 - **Any deck:** HTML (also AI-made decks and zipped sites), PowerPoint, PDF and pictures. [Upload decks](https://diegoheer.github.io/deckview/use/upload/)
 - **Phone as remote:** scan a QR code and your phone moves the slides. No app, no pairing.
-
-  ![A phone scans the QR code and moves the slides on the big screen](docs/public/clips/present.webp)
 - **Public links:** a short name like `/s/brave-otter`, a QR code, an optional email or password, downloads and an expiry date. [Share links](https://diegoheer.github.io/deckview/use/share-links/)
 - **Team share:** share a deck with a teammate, to view or to upload versions. [Team share](https://diegoheer.github.io/deckview/use/team-share/)
 - **Versions:** drop a new file on the deck; links show the newest. Switch versions on the same slide. [Versions](https://diegoheer.github.io/deckview/use/versions/)
