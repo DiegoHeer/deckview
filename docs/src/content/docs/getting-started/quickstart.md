@@ -2,9 +2,41 @@
 title: Quickstart
 ---
 
-Docker Compose: in a new folder, download
-[`deploy/basic/compose.yml`](https://github.com/DiegoHeer/deckview/blob/main/deploy/basic/compose.yml)
-and set `APP_URL`, `OIDC_ISSUER` and `OIDC_CLIENT_ID` in it. Then:
+## Before you start
+
+DeckView needs four things. Get them ready in this order:
+
+1. **A machine with Docker.** A 64-bit machine (amd64 or arm64) that is always on, with
+   Docker and Docker Compose: [install Docker Engine](https://docs.docker.com/engine/install/).
+2. **A domain for DeckView.** A domain or subdomain only for DeckView, such as
+   `deck.example.com`, with a DNS record. A sub-path such as `example.com/deckview` does not
+   work (see [Limits](../reference/limits.md)).
+3. **A way to serve it over HTTPS.** Pick one of the setups under [Install](#install), or
+   your own reverse proxy. See [Reverse proxy](../self-hosting/reverse-proxy.md), Caddy's
+   [automatic HTTPS](https://caddyserver.com/docs/automatic-https) and
+   [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/).
+4. **An OIDC provider with a client for DeckView.** This is the sign-in (SSO) service, such
+   as Authentik, Keycloak or Pocket ID. The client needs DeckView's redirect URL, so set it up
+   after the domain. See [OIDC](../sign-in/oidc.md).
+
+Every setup needs the client secret from step 4, so start DeckView only when all four are
+ready.
+
+Optional: [email](../self-hosting/email.md) for invites and notices. Your job:
+[backups](../self-hosting/backup-and-upgrade.md).
+
+DeckView also works on a LAN or over a VPN, but then public links do not reach people
+outside it.
+
+## Install
+
+Pick one setup from [`deploy/`](https://github.com/DiegoHeer/deckview/tree/main/deploy) and
+run its lines in a new, empty folder. The comments at the top of each `compose.yml` say the
+same.
+
+### Your own proxy (`deploy/basic/`)
+
+DeckView on port `3000`, for the proxy you already run.
 
 ```bash
 curl -O https://raw.githubusercontent.com/DiegoHeer/deckview/main/deploy/basic/compose.yml
@@ -13,7 +45,42 @@ echo "OIDC_CLIENT_SECRET='your-client-secret'" > .env
 docker compose up -d
 ```
 
-Or plain Docker:
+Then point your proxy at port `3000`: see
+[Your own proxy](../self-hosting/reverse-proxy.md#your-own-proxy).
+
+### Caddy (`deploy/caddy/`)
+
+Caddy gets the HTTPS certificate. Point the domain's DNS record at this machine and open
+ports 80 and 443 to it.
+
+```bash
+curl -O https://raw.githubusercontent.com/DiegoHeer/deckview/main/deploy/caddy/compose.yml
+curl -O https://raw.githubusercontent.com/DiegoHeer/deckview/main/deploy/caddy/Caddyfile
+# set OIDC_ISSUER and OIDC_CLIENT_ID in compose.yml
+echo "DECKVIEW_DOMAIN=deck.example.com" > .env
+echo "OIDC_CLIENT_SECRET='your-client-secret'" >> .env
+docker compose up -d
+```
+
+### Cloudflare Tunnel (`deploy/cloudflare-tunnel/`)
+
+No open ports. Your domain must be on Cloudflare.
+[Create a tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/get-started/create-remote-tunnel/),
+copy its token, and give it a public hostname (your domain) with the service
+`http://deckview:3000`.
+
+```bash
+curl -O https://raw.githubusercontent.com/DiegoHeer/deckview/main/deploy/cloudflare-tunnel/compose.yml
+# set OIDC_ISSUER and OIDC_CLIENT_ID in compose.yml
+echo "DECKVIEW_DOMAIN=deck.example.com" > .env
+echo "TUNNEL_TOKEN='your-tunnel-token'" >> .env
+echo "OIDC_CLIENT_SECRET='your-client-secret'" >> .env
+docker compose up -d
+```
+
+### Plain Docker
+
+Behind your own proxy, without Compose:
 
 ```bash
 docker run -p 3000:3000 -v deckview-data:/data \

@@ -30,6 +30,10 @@ accounts, and you see which slides they read.
 
 ## Quickstart
 
+You need Docker, a domain with HTTPS and an OIDC provider: see
+[Before you start](https://diegoheer.github.io/deckview/getting-started/quickstart/#before-you-start).
+For HTTPS, [`deploy/`](deploy/) also has ready-made setups with Caddy or a Cloudflare Tunnel.
+
 Docker Compose: in a new folder, download [`deploy/basic/compose.yml`](deploy/basic/compose.yml)
 and set `APP_URL`, `OIDC_ISSUER` and `OIDC_CLIENT_ID` in it. Then:
 
