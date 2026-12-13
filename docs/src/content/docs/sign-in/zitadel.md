@@ -29,7 +29,7 @@ This guide connects DeckView to [Zitadel](https://zitadel.com/). It uses
    ```
 
    The issuer is the Zitadel address, with no path. Put `OIDC_CLIENT_SECRET` in the `.env`
-   file, not in `docker-compose.yml`.
+   file, not in `compose.yml`.
 
 ## Email
 

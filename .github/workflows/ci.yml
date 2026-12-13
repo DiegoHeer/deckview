@@ -33,6 +33,13 @@ jobs:
           pnpm db:generate
           test -z "$(git status --porcelain drizzle/)"
       - run: pnpm test
+      - name: Deploy files are valid
+        env:
+          OIDC_CLIENT_SECRET: ci
+        run: |
+          for f in docker-compose.yml deploy/*/compose.yml; do
+            docker compose -f "$f" config -q
+          done
 
   docs:
     if: github.event_name == 'pull_request'

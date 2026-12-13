@@ -32,7 +32,7 @@ deck.example.com {
 
 ## Traefik
 
-Labels on the DeckView service in `docker-compose.yml`. Remove its `ports:` lines: Traefik
+Labels on the DeckView service in `compose.yml`. Remove its `ports:` lines: Traefik
 reaches it on the Docker network.
 
 ```yaml

@@ -31,7 +31,7 @@ for what every provider needs.
    ```
 
    The issuer is the Pocket ID address, with no path. Put `OIDC_CLIENT_SECRET` in the `.env`
-   file, not in `docker-compose.yml`.
+   file, not in `compose.yml`.
 
 ## Email
 

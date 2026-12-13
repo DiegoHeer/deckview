@@ -84,8 +84,10 @@ cd docs && pnpm build  # build the docs; fails on a broken internal link
    `node -e "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"`.
 2. Standalone output does not include `.next/static` or `public/`. The Dockerfile copies them;
    drop those lines and the page loads unstyled.
-3. `/data` must be writable by uid 1000 (the `node` user). A bind-mounted host folder must be
-   owned by uid 1000.
+3. `/data` must be writable by uid 1000 (the `node` user). The `deploy/` setups use the named
+   volume `deckview-data` (fixed `name:`), which takes the owner of the image's `/data`, so
+   keep the Dockerfile's `chown node:node /data`. A bind-mounted host folder (the root
+   `docker-compose.yml`, kept for old installs) must be owned by uid 1000.
 4. `/api/health` must never import app config. It has to answer with no env vars set.
 5. Local Node may be newer than 24. CI and the image use 24.
 6. After a change to `src/db/schema.ts`, run `pnpm db:generate` and commit `drizzle/`. CI fails
