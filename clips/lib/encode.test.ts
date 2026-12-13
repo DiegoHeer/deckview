@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { concatArgs, sideBySideArgs, webpArgs } from "./encode";
+import { concatArgs, keepArgs, sideBySideArgs, webpArgs } from "./encode";
 
 const flagValue = (args: string[], flag: string) =>
   args[args.indexOf(flag) + 1];
@@ -52,5 +52,42 @@ describe("concatArgs", () => {
     expect(filter).toContain("concat=n=2:v=1:a=0");
     expect(args.filter((a) => a === "-i")).toHaveLength(2);
     expect(args.at(-1)).toBe("ab.webm");
+  });
+});
+
+describe("keepArgs", () => {
+  it("keeps each part and joins them with a short fade", () => {
+    const args = keepArgs("in.webm", "out.webm", [
+      [0, 3],
+      [6.5, 12],
+    ]);
+    const filter = flagValue(args, "-filter_complex");
+    expect(filter).toContain("trim=start=0:end=3");
+    expect(filter).toContain("trim=start=6.5:end=12");
+    expect(filter).toContain("xfade=transition=fade:duration=0.25:offset=2.75");
+    expect(args.at(-1)).toBe("out.webm");
+  });
+
+  it("chains the fades by the running length", () => {
+    const filter = flagValue(
+      keepArgs("in.webm", "out.webm", [
+        [0, 2],
+        [4, 7],
+        [9, 12],
+      ]),
+      "-filter_complex",
+    );
+    expect(filter).toContain("offset=1.75");
+    // 2 + 3 - 0.25 = 4.75 long after the first fade.
+    expect(filter).toContain("offset=4.5");
+  });
+
+  it("only trims a single part", () => {
+    const filter = flagValue(
+      keepArgs("in.webm", "out.webm", [[0, 12]]),
+      "-filter_complex",
+    );
+    expect(filter).toContain("trim=start=0:end=12");
+    expect(filter).not.toContain("xfade");
   });
 });

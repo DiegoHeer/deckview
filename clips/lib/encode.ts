@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import type { Span } from "./manifest";
 
 export type WebpOptions = { fps: number; width: number; quality: number };
 
@@ -84,6 +85,53 @@ export function concatArgs(
     `[0:v]${fit}[a];[1:v]${fit}[b];[a][b]concat=n=2:v=1:a=0[v]`,
     "-map",
     "[v]",
+    "-c:v",
+    "libvpx-vp9",
+    "-crf",
+    "18",
+    "-b:v",
+    "0",
+    "-an",
+    output,
+  ];
+}
+
+const seconds = (n: number) => Number(n.toFixed(3));
+
+/**
+ * ffmpeg arguments that keep only the given parts of a recording, joined by a short
+ * crossfade, so a cut over a loading wait does not jump.
+ */
+export function keepArgs(
+  input: string,
+  output: string,
+  keep: Span[],
+  fade = 0.25,
+): string[] {
+  // xfade needs a steady frame rate; screencasts are not.
+  const parts = keep.map(
+    ([start, end], i) =>
+      `[0:v]fps=30,trim=start=${start}:end=${end},setpts=PTS-STARTPTS[s${i}]`,
+  );
+  const fades: string[] = [];
+  let joined = "[s0]";
+  let length = keep[0][1] - keep[0][0];
+  for (let i = 1; i < keep.length; i++) {
+    const out = `[x${i}]`;
+    fades.push(
+      `${joined}[s${i}]xfade=transition=fade:duration=${fade}:offset=${seconds(length - fade)}${out}`,
+    );
+    joined = out;
+    length += keep[i][1] - keep[i][0] - fade;
+  }
+  return [
+    "-y",
+    "-i",
+    input,
+    "-filter_complex",
+    [...parts, ...fades].join(";"),
+    "-map",
+    joined,
     "-c:v",
     "libvpx-vp9",
     "-crf",
