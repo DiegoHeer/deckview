@@ -118,11 +118,14 @@ export function keepArgs(
   let length = keep[0][1] - keep[0][0];
   for (let i = 1; i < keep.length; i++) {
     const out = `[x${i}]`;
+    const part = keep[i][1] - keep[i][0];
+    // A fade longer than either side would start before the video does.
+    const f = seconds(Math.min(fade, length, part));
     fades.push(
-      `${joined}[s${i}]xfade=transition=fade:duration=${fade}:offset=${seconds(length - fade)}${out}`,
+      `${joined}[s${i}]xfade=transition=fade:duration=${f}:offset=${seconds(length - f)}${out}`,
     );
     joined = out;
-    length += keep[i][1] - keep[i][0] - fade;
+    length += part - f;
   }
   return [
     "-y",

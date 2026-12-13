@@ -44,13 +44,14 @@ export async function recordTimed(
   mkdirSync(dirname(path), { recursive: true });
   const human = makeHuman(page, opts.seed ?? 1, opts);
   if (!opts.touch && !opts.bare) await installPointer(page);
-  const startedAt = Date.now();
-  const at = () => (Date.now() - startedAt) / 1000;
   await page.screencast.start({
     path,
     size: page.viewportSize() ?? SIZE,
     fps: 30,
   });
+  // The video's first frame: every mark and cut counts from here.
+  const startedAt = Date.now();
+  const at = () => (Date.now() - startedAt) / 1000;
   // Only on a phone: Playwright's action overlay waits about 0.75 s on every action.
   if (opts.touch) {
     await page.screencast.showActions({

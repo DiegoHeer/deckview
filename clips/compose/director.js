@@ -174,7 +174,7 @@
     await fadeTo(f, 0, 160);
   }
 
-  async function phoneScans(tapAt) {
+  async function phoneScans() {
     const view = $("view");
     const cam = $("cam");
     const brk = $("brk");
@@ -205,21 +205,22 @@
       brk.style.borderColor = t > 0.6 ? "#4ade80" : "rgba(255,255,255,.85)";
     });
     await fadeTo($("pill"), 1, 220);
-    // The tap lands when the phone recording starts; a slow phone holds the banner.
-    await until(tvv, tapAt - 0.39);
+    // The tap lands as the TV pairs (its QR box closes); a slow phone holds the banner.
+    await until(tvv, M.tv.paired - 0.39);
     await tap(122, 404);
     fadeTo($("beam"), 0, 300);
     stop();
   }
 
-  // One clock from here: phone time = TV time - tapAt. If the scan scene ran late, the
+  // One clock: phone time = TV time - phoneStart. The phone recording starts a moment
+  // after pairing, so its first frame shows until then. If the scan scene ran late, the
   // phone starts a little into its recording instead of the TV going back.
-  async function phoneIsRemote(tapAt) {
-    await until(tvv, tapAt);
-    phv.currentTime = Math.max(0, tvv.currentTime - tapAt);
-    await phv.play();
+  async function phoneIsRemote(phoneStart) {
     await fadeTo(phv, 1, 200);
     $("view").style.display = "none";
+    await until(tvv, phoneStart);
+    phv.currentTime = Math.max(0, tvv.currentTime - phoneStart);
+    await phv.play();
     await until(phv, M.phone.next.at(-1) + 0.75);
   }
 
@@ -232,9 +233,8 @@
     await tvOpensLink();
     await until(tvv, M.tv.qr + 0.4);
     await phoneComesIn();
-    const tapAt = (M.phone.startedAt - M.tv.startedAt) / 1000;
-    await phoneScans(tapAt);
-    await phoneIsRemote(tapAt);
+    await phoneScans();
+    await phoneIsRemote((M.phone.startedAt - M.tv.startedAt) / 1000);
   }
 
   window.play = () =>

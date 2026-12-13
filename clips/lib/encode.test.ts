@@ -82,6 +82,21 @@ describe("keepArgs", () => {
     expect(filter).toContain("offset=4.5");
   });
 
+  it("shortens a fade so it never runs past a short part", () => {
+    const filter = flagValue(
+      keepArgs("in.webm", "out.webm", [
+        [0, 0.1],
+        [2, 2.15],
+        [4, 7],
+      ]),
+      "-filter_complex",
+    );
+    expect(filter).not.toMatch(/offset=-/);
+    expect(filter).toContain("duration=0.1:offset=0");
+    // 0.1 + 0.15 - 0.1 = 0.15 long; the next fade can only be 0.15.
+    expect(filter).toContain("duration=0.15:offset=0");
+  });
+
   it("only trims a single part", () => {
     const filter = flagValue(
       keepArgs("in.webm", "out.webm", [[0, 12]]),
