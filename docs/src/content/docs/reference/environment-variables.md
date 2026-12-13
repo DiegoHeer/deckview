@@ -11,6 +11,7 @@ title: Environment variables
 | `OIDC_SCOPES`                           | no       | Default `openid email profile`                                                           |
 | `OIDC_LOGOUT_URL`                       | no       | Where to send the browser after logout (Authelia: `https://auth.<domain>/logout`)        |
 | `OIDC_PROVIDER_NAME`                    | no       | Sign-in button label, default "SSO"                                                      |
+| `OIDC_REQUIRE_VERIFIED_EMAIL`           | no       | `true` or `false` (default). With `true`, sign-in needs `email_verified: true` from the provider. See [Connect an OIDC provider](../sign-in/oidc.md#users-must-not-change-their-own-email) |
 | `DATA_DIR`                              | no       | Default `/data`                                                                          |
 | `PORT`                                  | no       | Default `3000`                                                                           |
 | `LOG_LEVEL`                             | no       | `fatal`, `error`, `warn`, `info` (default), `debug`, `trace` or `silent`. Above `info`, the audit lines of admin actions are not written. See [Logs](../self-hosting/logs-and-troubleshooting.md) |
