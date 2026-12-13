@@ -20,7 +20,7 @@ sidebar:
 - A visitor sees only their own threads, and the team's replies to them. Another browser
   with the same email sees none of them.
 - The team sees guest threads in the viewer, next to their own, and can reply there.
-- A guest comment also shows as a mark on the [Views](views.md) page: on the person, on the
+- A guest comment also shows as a mark on the [Analytics](analytics.md) page: on the person, on the
   visit and on the slide. The slide mark opens the viewer on that thread.
 - With [email](../self-hosting/email.md) set up, a new comment or reply emails the deck owner
   and the other people in the thread, never the writer. Each person gets at most one comment

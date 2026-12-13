@@ -11,6 +11,8 @@ const base = "/deckview";
 export default defineConfig({
   site: "https://diegoheer.github.io",
   base,
+  // The Views page was renamed; keep its old address working.
+  redirects: { "/use/views": `${base}/use/analytics/` },
   markdown: {
     rehypePlugins: [[rehypeRelativeMarkdownLinks, { collectionBase: false, base }]],
   },
