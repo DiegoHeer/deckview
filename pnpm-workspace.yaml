@@ -1,3 +1,7 @@
+# pptxgenjs lists the empty npm package "https"; Node's built-in module is used anyway.
+overrides:
+  https: "-"
+
 allowBuilds:
   esbuild: false
   sharp: false

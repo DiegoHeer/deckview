@@ -7,7 +7,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "clips/**/*.test.ts"],
     env: { LOG_LEVEL: "silent" },
   },
 });
