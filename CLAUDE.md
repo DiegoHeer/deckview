@@ -15,7 +15,7 @@ the code.
 - Biome for lint and format, Vitest for unit tests, Playwright for smoke tests
 - SQLite through better-sqlite3 + Drizzle ORM, migrations by drizzle-kit
 - Better Auth 1.7 (`better-auth/minimal`) with its generic OAuth provider `oidc`, Drizzle adapter
-- PowerPoint: the `office2pdf` binary (v0.11.1, pinned by SHA-256 in the Dockerfile) turns a
+- PowerPoint: the `office2pdf` binary (v0.12.1, pinned by SHA-256 in the Dockerfile) turns a
   `.pptx` into a PDF at upload; fflate reads and writes the `.pptx` zip
 
 ## Layout
@@ -121,8 +121,8 @@ cd docs && pnpm build  # build the docs; fails on a broken internal link
     `node_modules`; the Dockerfile copies it, because the build trace leaves it out.
 18. The iframe `src` must end in `/index.html`. Next strips trailing slashes, so
     `/d/<token>/` would break the deck's relative asset paths.
-19. office2pdf reads the last extra colour scheme of a theme, not the main one; `sanitizePptx`
-    strips them (developer0hye/office2pdf#2508). Drop it when a fixed release is pinned.
+19. office2pdf gets the zip that `repackPptx` rebuilt, never the upload. A zip can lie about
+    its sizes; only fflate's copy keeps each entry within the checked limits.
 20. The image needs `office2pdf` and the crosextra fonts; the e2e pptx tests fail without them.
 21. Thumbnails are `thumb.webp` or `thumb.png` in `dirname(version.filePath)`; a restored version
     shares its source's picture.

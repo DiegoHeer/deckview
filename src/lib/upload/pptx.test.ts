@@ -8,14 +8,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { strToU8, unzipSync, zipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UploadError } from "./errors";
-import { makeConvertPptx, sanitizePptx } from "./pptx";
-
-const THEME_ELEMENTS =
-  '<a:themeElements><a:clrScheme name="Main"><a:dk2><a:srgbClr val="000000"/></a:dk2></a:clrScheme></a:themeElements>';
-const THEME = `<?xml version="1.0"?><a:theme>${THEME_ELEMENTS}<a:extraClrSchemeLst><a:extraClrScheme><a:clrScheme name="Extra"><a:dk2><a:srgbClr val="523E26"/></a:dk2></a:clrScheme></a:extraClrScheme></a:extraClrSchemeLst></a:theme>`;
+import { makeConvertPptx, repackPptx } from "./pptx";
 
 async function codeOf(run: () => unknown): Promise<string> {
   try {
@@ -27,36 +23,32 @@ async function codeOf(run: () => unknown): Promise<string> {
   return "no error";
 }
 
-describe("sanitizePptx", () => {
-  it("empties the extra colour schemes and keeps the rest", () => {
-    const slide = strToU8("<p:sld>slide</p:sld>");
-    const input = zipSync({
-      "[Content_Types].xml": strToU8("<Types/>"),
-      "ppt/theme/theme1.xml": strToU8(THEME),
-      "ppt/slides/slide1.xml": slide,
-    });
-    const out = unzipSync(sanitizePptx(input));
-    const theme = strFromU8(out["ppt/theme/theme1.xml"]);
-    expect(theme).toContain(THEME_ELEMENTS);
-    expect(theme).toContain("<a:extraClrSchemeLst/>");
-    expect(theme).not.toContain("523E26");
+describe("repackPptx", () => {
+  it("keeps the entries of a zip within the limits", () => {
+    const slide = strToU8("<p:sld/>");
+    const out = unzipSync(
+      repackPptx(zipSync({ "ppt/slides/slide1.xml": slide })),
+    );
     expect(out["ppt/slides/slide1.xml"]).toEqual(slide);
-    expect(Object.keys(out)).toEqual([
-      "[Content_Types].xml",
-      "ppt/theme/theme1.xml",
-      "ppt/slides/slide1.xml",
-    ]);
+  });
+
+  it("cuts an entry to the size the zip claims", () => {
+    const zip = zipSync({ "big.xml": new Uint8Array(5_000_000) }, { level: 9 });
+    const view = new DataView(zip.buffer);
+    const directory = view.getUint32(zip.length - 22 + 16, true);
+    view.setUint32(directory + 24, 10, true);
+    expect(unzipSync(repackPptx(zip))["big.xml"]).toHaveLength(10);
   });
 
   it("refuses a file that is not a zip", async () => {
     const junk = new TextEncoder().encode("not a zip");
-    expect(await codeOf(() => sanitizePptx(junk))).toBe("pptx_broken");
+    expect(await codeOf(() => repackPptx(junk))).toBe("pptx_broken");
   });
 
   it("refuses a zip with too many entries", async () => {
     const entries: Record<string, Uint8Array> = {};
     for (let i = 0; i < 2001; i++) entries[`f${i}.xml`] = strToU8("x");
-    expect(await codeOf(() => sanitizePptx(zipSync(entries)))).toBe(
+    expect(await codeOf(() => repackPptx(zipSync(entries)))).toBe(
       "pptx_broken",
     );
   });
@@ -64,7 +56,7 @@ describe("sanitizePptx", () => {
   it("refuses a zip that unpacks to more than 100 MB", async () => {
     const big = new Uint8Array(104_857_601);
     const bomb = zipSync({ "big.xml": big }, { level: 9 });
-    expect(await codeOf(() => sanitizePptx(bomb))).toBe("pptx_broken");
+    expect(await codeOf(() => repackPptx(bomb))).toBe("pptx_broken");
     // Packing 100 MB takes about 4 s on its own.
   }, 30_000);
 });

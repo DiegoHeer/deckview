@@ -14,8 +14,8 @@ DATA_DIR=./data APP_URL=http://localhost:3000 \
   pnpm dev
 ```
 
-PowerPoint uploads need the `office2pdf` binary (v0.11.1, from its
-[release page](https://github.com/developer0hye/office2pdf/releases/tag/v0.11.1)) and the
+PowerPoint uploads need the `office2pdf` binary (v0.12.1, from its
+[release page](https://github.com/developer0hye/office2pdf/releases/tag/v0.12.1)) and the
 Carlito and Caladea fonts. Put it on your `PATH` or set `OFFICE2PDF_BIN`. The Docker image
 has both.
 
