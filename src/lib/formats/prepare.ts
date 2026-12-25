@@ -7,7 +7,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { checkPdf } from "@/lib/upload/pdf";
-import { type ConvertPptx, sanitizePptx } from "@/lib/upload/pptx";
+import { type ConvertPptx, checkPptx } from "@/lib/upload/pptx";
 import { extractPictures, extractZip } from "@/lib/upload/zip";
 import type { DeckKind } from "./registry";
 
@@ -46,8 +46,9 @@ async function renderPptx(
   { convertPptx }: PrepareContext,
 ): Promise<void> {
   mkdirSync(dir);
+  checkPptx(bytes);
   const source = join(dir, "source.pptx");
-  writeFileSync(source, sanitizePptx(bytes));
+  writeFileSync(source, bytes);
   try {
     await convertPptx(source, join(dir, "deck.pdf"));
   } finally {
