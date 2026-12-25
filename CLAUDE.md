@@ -15,7 +15,7 @@ the code.
 - Biome for lint and format, Vitest for unit tests, Playwright for smoke tests
 - SQLite through better-sqlite3 + Drizzle ORM, migrations by drizzle-kit
 - Better Auth 1.7 (`better-auth/minimal`) with its generic OAuth provider `oidc`, Drizzle adapter
-- PowerPoint: the `office2pdf` binary (v0.11.1, pinned by SHA-256 in the Dockerfile) turns a
+- PowerPoint: the `office2pdf` binary (v0.12.1, pinned by SHA-256 in the Dockerfile) turns a
   `.pptx` into a PDF at upload; fflate reads and writes the `.pptx` zip
 
 ## Layout
