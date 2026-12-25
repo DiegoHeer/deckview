@@ -1,6 +1,6 @@
 import { type ExecFileException, execFile } from "node:child_process";
 import { statSync } from "node:fs";
-import { type UnzipFileInfo, unzipSync } from "fflate";
+import { type UnzipFileInfo, unzipSync, zipSync } from "fflate";
 import { logger } from "@/lib/log";
 import { UploadError } from "./errors";
 import { ZIP_LIMITS } from "./limits";
@@ -19,9 +19,11 @@ export type ConvertPptx = (
   outputPdf: string,
 ) => Promise<void>;
 
-export function checkPptx(bytes: Uint8Array): void {
+// fflate cuts each entry to the size the limits checked, so office2pdf gets
+// this copy, never the upload: a zip can lie about its sizes.
+export function repackPptx(bytes: Uint8Array): Uint8Array {
   try {
-    unzipSync(bytes, { filter: withinLimits() });
+    return zipSync(unzipSync(bytes, { filter: withinLimits() }), { level: 0 });
   } catch (error) {
     throw new UploadError("pptx_broken", { cause: error });
   }

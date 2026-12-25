@@ -8,10 +8,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { strToU8, zipSync } from "fflate";
+import { strToU8, unzipSync, zipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UploadError } from "./errors";
-import { checkPptx, makeConvertPptx } from "./pptx";
+import { makeConvertPptx, repackPptx } from "./pptx";
 
 async function codeOf(run: () => unknown): Promise<string> {
   try {
@@ -23,27 +23,40 @@ async function codeOf(run: () => unknown): Promise<string> {
   return "no error";
 }
 
-describe("checkPptx", () => {
-  it("accepts a zip within the limits", () => {
-    const input = zipSync({ "ppt/slides/slide1.xml": strToU8("<p:sld/>") });
-    expect(() => checkPptx(input)).not.toThrow();
+describe("repackPptx", () => {
+  it("keeps the entries of a zip within the limits", () => {
+    const slide = strToU8("<p:sld/>");
+    const out = unzipSync(
+      repackPptx(zipSync({ "ppt/slides/slide1.xml": slide })),
+    );
+    expect(out["ppt/slides/slide1.xml"]).toEqual(slide);
+  });
+
+  it("cuts an entry to the size the zip claims", () => {
+    const zip = zipSync({ "big.xml": new Uint8Array(5_000_000) }, { level: 9 });
+    const view = new DataView(zip.buffer);
+    const directory = view.getUint32(zip.length - 22 + 16, true);
+    view.setUint32(directory + 24, 10, true);
+    expect(unzipSync(repackPptx(zip))["big.xml"]).toHaveLength(10);
   });
 
   it("refuses a file that is not a zip", async () => {
     const junk = new TextEncoder().encode("not a zip");
-    expect(await codeOf(() => checkPptx(junk))).toBe("pptx_broken");
+    expect(await codeOf(() => repackPptx(junk))).toBe("pptx_broken");
   });
 
   it("refuses a zip with too many entries", async () => {
     const entries: Record<string, Uint8Array> = {};
     for (let i = 0; i < 2001; i++) entries[`f${i}.xml`] = strToU8("x");
-    expect(await codeOf(() => checkPptx(zipSync(entries)))).toBe("pptx_broken");
+    expect(await codeOf(() => repackPptx(zipSync(entries)))).toBe(
+      "pptx_broken",
+    );
   });
 
   it("refuses a zip that unpacks to more than 100 MB", async () => {
     const big = new Uint8Array(104_857_601);
     const bomb = zipSync({ "big.xml": big }, { level: 9 });
-    expect(await codeOf(() => checkPptx(bomb))).toBe("pptx_broken");
+    expect(await codeOf(() => repackPptx(bomb))).toBe("pptx_broken");
     // Packing 100 MB takes about 4 s on its own.
   }, 30_000);
 });

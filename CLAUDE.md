@@ -121,24 +121,26 @@ cd docs && pnpm build  # build the docs; fails on a broken internal link
     `node_modules`; the Dockerfile copies it, because the build trace leaves it out.
 18. The iframe `src` must end in `/index.html`. Next strips trailing slashes, so
     `/d/<token>/` would break the deck's relative asset paths.
-19. The image needs `office2pdf` and the crosextra fonts; the e2e pptx tests fail without them.
-20. Thumbnails are `thumb.webp` or `thumb.png` in `dirname(version.filePath)`; a restored version
+19. office2pdf gets the zip that `repackPptx` rebuilt, never the upload. A zip can lie about
+    its sizes; only fflate's copy keeps each entry within the checked limits.
+20. The image needs `office2pdf` and the crosextra fonts; the e2e pptx tests fail without them.
+21. Thumbnails are `thumb.webp` or `thumb.png` in `dirname(version.filePath)`; a restored version
     shares its source's picture.
-21. pdf.js runs on the server to check uploaded PDFs (`src/lib/upload/pdf.ts`). It detaches
+22. pdf.js runs on the server to check uploaded PDFs (`src/lib/upload/pdf.ts`). It detaches
     the buffer it gets, so pass it a copy; `pdfjs-dist` stays in `serverExternalPackages`.
-22. The image starts `launcher.js`, not `server.js`. It starts the mail worker only when SMTP
+23. The image starts `launcher.js`, not `server.js`. It starts the mail worker only when SMTP
     is set and forwards SIGTERM to both; keep `docker stop` under 5 s. `mailer.js` and
     `launcher.js` are esbuild bundles (`pnpm build:mailer`, part of `pnpm build`); the
     Dockerfile links `better-sqlite3` into `node_modules`, because the standalone trace hides it.
-23. The app never talks to SMTP: it only writes `email_outbox` rows (`src/lib/mail/`). Mail
+24. The app never talks to SMTP: it only writes `email_outbox` rows (`src/lib/mail/`). Mail
     code lives in `src/lib/mail/`, not `src/lib/email/`: `@/lib/email` is the email-address
     helper. Enqueue functions never throw.
-24. Photo decks are served only as `slides/NNNN.<ext>` from `/d/<token>/`; the ending comes
+25. Photo decks are served only as `slides/NNNN.<ext>` from `/d/<token>/`; the ending comes
     from the bytes, never from the upload name.
-25. Each image arch builds natively (CI runs arm64 on `ubuntu-24.04-arm`). The standalone trace
+26. Each image arch builds natively (CI runs arm64 on `ubuntu-24.04-arm`). The standalone trace
     keeps only the build machine's `better-sqlite3` prebuild, so never build the app stage with
     `FROM --platform=$BUILDPLATFORM`: an arm64 image would ship the x64 `.node` file.
-26. `docs/` is standalone: it has its own `package.json`, lockfile and `pnpm-workspace.yaml`
+27. `docs/` is standalone: it has its own `package.json`, lockfile and `pnpm-workspace.yaml`
     (that file stops pnpm from using the root workspace). Never add `docs/` to the root
     workspace. The root `tsconfig.json`, `.dockerignore` and `biome.json` skip it. Docs pages
     link to each other as relative `.md` files (`../reference/environment-variables.md`), so
