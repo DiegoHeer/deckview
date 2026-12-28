@@ -35,7 +35,7 @@ Then set these in DeckView (see [Environment variables](../reference/environment
 | `OIDC_CLIENT_ID`     | The client ID from the provider                                          |
 | `OIDC_CLIENT_SECRET` | The client secret from the provider                                      |
 | `OIDC_PROVIDER_NAME` | Optional: the text on the sign-in button, such as `Authelia`. Default `SSO`. |
-| `OIDC_LOGOUT_URL`    | Optional: where "Sign out" sends the browser. See below.                 |
+| `OIDC_LOGOUT_URL`    | Optional: where "Sign out" sends the browser when the provider has no logout endpoint. See below. |
 | `OIDC_REQUIRE_VERIFIED_EMAIL` | Optional: `true` to let in only emails that the provider marks as verified. Default `false`. See below. |
 
 To check the issuer, open `<OIDC_ISSUER>/.well-known/openid-configuration` in a browser. It
@@ -60,9 +60,16 @@ DeckView. You do not have to limit the client to a group at the provider, but yo
 
 ## Sign out
 
-"Sign out" ends the DeckView session. It does not end the session at the provider, so the
-next "Sign in" can go through without a password. To end both, set `OIDC_LOGOUT_URL` to the
-provider's logout page. Each guide gives the URL.
+"Sign out" ends the DeckView session. When the provider's discovery has an
+`end_session_endpoint`, DeckView also ends the session there: it sends the browser to that
+endpoint with the ID token of the sign-in (`id_token_hint`), and the provider sends it back to
+`<APP_URL>/sign-in`. Add that address to the client as a post-logout redirect URI, or the
+provider shows an error. Each guide names the field.
+
+Some providers, such as Authelia, have no such endpoint. Then "Sign out" ends only the DeckView
+session, and the next "Sign in" can go through without a password. To end both, set
+`OIDC_LOGOUT_URL` to the provider's logout page. DeckView uses it only when the provider has
+no end-session endpoint.
 
 ## When sign-in fails
 

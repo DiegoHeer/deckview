@@ -14,6 +14,7 @@ for what every provider needs.
    - **Name:** `DeckView`
    - **Client type:** Confidential (the default)
    - **Callback URL:** `https://deck.example.com/api/auth/callback/oidc`
+   - **Logout Callback URL:** `https://deck.example.com/sign-in`
 3. Click **Create client**. Copy the **Client secret** now: Pocket ID shows it only once.
    Also copy the **Client ID**.
 4. Turn on **PKCE** on the client's **Security** card. DeckView always sends it.
@@ -27,7 +28,6 @@ for what every provider needs.
    OIDC_CLIENT_ID=<the Client ID from step 3>
    OIDC_CLIENT_SECRET='<the Client secret from step 3>'
    OIDC_PROVIDER_NAME='Pocket ID'
-   OIDC_LOGOUT_URL=https://id.example.com/logout
    ```
 
    The issuer is the Pocket ID address, with no path. Put `OIDC_CLIENT_SECRET` in the `.env`
@@ -46,5 +46,5 @@ only admins can change a user's email. Use one of these:
 
 ## Sign out
 
-`OIDC_LOGOUT_URL=https://id.example.com/logout` sends the browser to the Pocket ID sign-out
-page. The person confirms there to end the Pocket ID session.
+"Sign out" ends the Pocket ID session too, with no page to confirm, and comes back to the
+DeckView sign-in page. This needs the **Logout Callback URL** from step 2.

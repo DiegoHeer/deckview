@@ -21,7 +21,8 @@ for what every provider needs.
 
    Click **Next**.
 5. **Login settings:** set **Valid redirect URIs** to
-   `https://deck.example.com/api/auth/callback/oidc`. Click **Save**.
+   `https://deck.example.com/api/auth/callback/oidc` and **Valid post logout redirect URIs**
+   to `https://deck.example.com/sign-in`. Click **Save**.
 6. Open the **Credentials** tab of the client. Keep **Client Authenticator** "Client Id and
    Secret" and copy the **Client Secret**.
 7. Set DeckView:
@@ -31,7 +32,6 @@ for what every provider needs.
    OIDC_CLIENT_ID=deckview
    OIDC_CLIENT_SECRET='<the Client Secret from step 6>'
    OIDC_PROVIDER_NAME=Keycloak
-   OIDC_LOGOUT_URL=https://keycloak.example.com/realms/team/protocol/openid-connect/logout
    ```
 
    Each realm has its own issuer: `/realms/<realm>`. Put `OIDC_CLIENT_SECRET` in the `.env`
@@ -61,6 +61,5 @@ send the correct email.
 
 ## Sign out
 
-`OIDC_LOGOUT_URL=https://keycloak.example.com/realms/team/protocol/openid-connect/logout`
-sends the browser to the Keycloak page "Do you want to log out?". The person clicks
-**Logout** there to end the Keycloak session too.
+"Sign out" ends the Keycloak session too and comes back to the DeckView sign-in page. This
+needs the **Valid post logout redirect URIs** from step 5.

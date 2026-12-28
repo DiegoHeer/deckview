@@ -29,7 +29,6 @@ Read [Connect an OIDC provider](../getting-started/oidc.md) first for what every
    OIDC_CLIENT_ID=<the Client ID from step 4>
    OIDC_CLIENT_SECRET='<the Client Secret from step 4>'
    OIDC_PROVIDER_NAME=Authentik
-   OIDC_LOGOUT_URL=https://authentik.example.com/application/o/deckview/end-session/
    ```
 
    Each Authentik application has its own issuer: `/application/o/<slug>/`. Put
@@ -44,6 +43,6 @@ off by default. With it on, a user can take over the DeckView account of another
 
 ## Sign out
 
-`OIDC_LOGOUT_URL=https://authentik.example.com/application/o/deckview/end-session/` ends the
-DeckView session at Authentik. By default the Authentik session itself stays open; the
+"Sign out" sends the browser to the Authentik end-session endpoint, which ends the DeckView
+session at Authentik. By default the Authentik session itself stays open; the
 person signs out of Authentik there if they want to.
