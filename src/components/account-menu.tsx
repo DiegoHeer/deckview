@@ -23,8 +23,8 @@ export function AccountMenu({
   const { open, setOpen, root, trigger } = usePopupMenu();
 
   async function signOut() {
-    await authClient.signOut();
-    location.assign(logoutUrl ?? "/sign-in");
+    const { data } = await authClient.signOut({ disableRedirect: true });
+    location.assign(data?.url ?? logoutUrl ?? "/sign-in");
   }
 
   return (
