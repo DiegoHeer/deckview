@@ -9,7 +9,7 @@ title: Environment variables
 | `OIDC_ISSUER`                           | yes      | Discovery at `/.well-known/openid-configuration`                                         |
 | `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | yes      |                                                                                          |
 | `OIDC_SCOPES`                           | no       | Default `openid email profile`                                                           |
-| `OIDC_LOGOUT_URL`                       | no       | Where to send the browser after logout (Authelia: `https://auth.<domain>/logout`)        |
+| `OIDC_LOGOUT_URL`                       | no       | Where to send the browser after logout when the provider has no `end_session_endpoint` (Authelia: `https://auth.<domain>/logout`). See [Sign out](../getting-started/oidc.md#sign-out) |
 | `OIDC_PROVIDER_NAME`                    | no       | Sign-in button label, default "SSO"                                                      |
 | `OIDC_REQUIRE_VERIFIED_EMAIL`           | no       | `true` or `false` (default). With `true`, sign-in needs `email_verified: true` from the provider. See [Connect an OIDC provider](../getting-started/oidc.md#users-must-not-change-their-own-email) |
 | `DATA_DIR`                              | no       | Default `/data`                                                                          |

@@ -13,8 +13,8 @@ This guide connects DeckView to [Zitadel](https://zitadel.com/). It uses
 2. Under **Applications**, click **New**.
 3. **Name and Type:** name it `DeckView`, pick **Web** and click **Continue**.
 4. **Authentication Method:** pick **Code** and click **Continue**.
-5. **Redirect URIs:** add `https://deck.example.com/api/auth/callback/oidc` and click
-   **Continue**.
+5. **Redirect URIs:** add `https://deck.example.com/api/auth/callback/oidc`. Under **Post
+   Logout URIs**, add `https://deck.example.com/sign-in`. Click **Continue**.
 6. Click **Create**. Copy the **ClientId** and the **ClientSecret** now: Zitadel shows the
    secret only once.
 7. Set DeckView:
@@ -25,7 +25,6 @@ This guide connects DeckView to [Zitadel](https://zitadel.com/). It uses
    OIDC_CLIENT_SECRET='<the ClientSecret from step 6>'
    OIDC_PROVIDER_NAME=Zitadel
    OIDC_REQUIRE_VERIFIED_EMAIL=true
-   OIDC_LOGOUT_URL=https://auth.example.com/oidc/v1/end_session
    ```
 
    The issuer is the Zitadel address, with no path. Put `OIDC_CLIENT_SECRET` in the `.env`
@@ -51,6 +50,5 @@ show the old setting until you restart the Zitadel login container.
 
 ## Sign out
 
-`OIDC_LOGOUT_URL=https://auth.example.com/oidc/v1/end_session` sends the browser to the
-Zitadel page "Click an account to end the session". The person clicks their account there to
-end the Zitadel session too.
+"Sign out" ends the Zitadel session too and comes back to the DeckView sign-in page. This
+needs the **Post Logout URIs** from step 5.

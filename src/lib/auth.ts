@@ -87,8 +87,7 @@ export function createAuth(db: Db, env: AuthEnv) {
             clientSecret: env.clientSecret,
             scopes: env.scopes,
             overrideUserInfo: true,
-            // Authelia has no end-session endpoint; logout goes to OIDC_LOGOUT_URL instead.
-            disableProviderLogout: true,
+            postLogoutRedirectURI: `${env.appUrl}/sign-in`,
           },
         ],
       }),
