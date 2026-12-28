@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.1](https://github.com/DiegoHeer/deckview/compare/v1.1.0...v1.1.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **upload:** give office2pdf the rebuilt zip again ([bb0a573](https://github.com/DiegoHeer/deckview/commit/bb0a573edadd60cb7a909ab50847d67a89e8e6a3))
+* **upload:** update office2pdf to v0.12.1 ([2c7d9fd](https://github.com/DiegoHeer/deckview/commit/2c7d9fd09382915ff40bca7f00d3dbcefc6d181f))
+* **upload:** update office2pdf to v0.12.1 ([5f45ef6](https://github.com/DiegoHeer/deckview/commit/5f45ef667ffc29bdd8bbf5f17060ce977213bae1))
+
 ## [1.1.0](https://github.com/DiegoHeer/deckview/compare/v1.0.0...v1.1.0) (2026-12-13)
 
 
