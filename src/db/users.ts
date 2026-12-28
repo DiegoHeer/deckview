@@ -13,11 +13,7 @@ export type UserSummary = Pick<
 >;
 
 export type UserErrorCode =
-  | "invalid_email"
-  | "already_exists"
-  | "last_admin"
-  | "self"
-  | "not_found";
+  "invalid_email" | "already_exists" | "last_admin" | "self" | "not_found";
 
 export class UserError extends Error {
   constructor(readonly code: UserErrorCode) {

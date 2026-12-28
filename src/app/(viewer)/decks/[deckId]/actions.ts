@@ -8,8 +8,7 @@ import { requireUser } from "@/lib/session";
 import { restoredText } from "@/lib/viewer-messages";
 
 export type RestoreResult =
-  | { ok: true; message: string; number: number }
-  | { ok: false; error: string };
+  { ok: true; message: string; number: number } | { ok: false; error: string };
 
 const GONE = "This deck or version is gone.";
 

@@ -14,8 +14,7 @@ import { emailLinkCode } from "./mail";
 import { mailEnabled } from "./mail/config";
 
 export type GateCodeRequest =
-  | { ok: true; email: string }
-  | { ok: false; error: string };
+  { ok: true; email: string } | { ok: false; error: string };
 
 type Deps = { canMail: () => boolean; send: typeof emailLinkCode };
 

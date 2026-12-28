@@ -10,8 +10,7 @@ export type ParentMessage =
 
 // Kept apart from DeckMessage: the viewer treats an unknown deck message as a tap.
 export type CaptureReply =
-  | { type: "dv:capture"; blob: Blob }
-  | { type: "dv:capture-failed" };
+  { type: "dv:capture"; blob: Blob } | { type: "dv:capture-failed" };
 
 export function isCaptureReply(data: unknown): data is CaptureReply {
   if (typeof data !== "object" || data === null) return false;

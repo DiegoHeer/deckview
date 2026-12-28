@@ -6,8 +6,7 @@ import { MAX_UPLOAD_BYTES } from "./limits";
 const FALLBACK_ERROR = "Upload failed. Try again.";
 
 export type UploadResult =
-  | { ok: true; title: string; version: number }
-  | { ok: false; message: string };
+  { ok: true; title: string; version: number } | { ok: false; message: string };
 
 export function checkFile(file: { name: string; size: number }): string | null {
   if (!kindFromName(file.name)) {
