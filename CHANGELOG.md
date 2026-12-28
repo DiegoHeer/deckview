@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.2](https://github.com/DiegoHeer/deckview/compare/v1.1.1...v1.1.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **auth:** end the provider session on sign-out ([6af8264](https://github.com/DiegoHeer/deckview/commit/6af82641a8683f2073a373c75a2dd70491763b9d))
+* **auth:** end the provider session on sign-out ([042456f](https://github.com/DiegoHeer/deckview/commit/042456f0939133316c384985f748f67fdf816084))
+* **deps:** update next, better-auth, fflate and snapdom ([c176805](https://github.com/DiegoHeer/deckview/commit/c176805ffb4c13e6b6db3365d4ac235cd22e86b1))
+
 ## [1.1.1](https://github.com/DiegoHeer/deckview/compare/v1.1.0...v1.1.1) (2026-12-25)
 
 
