@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { friendlyWords } from "friendlier-words";
+import { joyful } from "joyful";
 
 const MIN = 3;
 const MAX = 40;
@@ -27,7 +27,7 @@ export function linkNameError(name: string): string | null {
 
 export function generateLinkName(
   isTaken: (name: string) => boolean,
-  words: () => string = () => friendlyWords(),
+  words: () => string = () => joyful(),
   digits: () => string = () => String(randomInt(100)).padStart(2, "0"),
 ): string {
   let base = "";
