@@ -13,8 +13,7 @@ const KEEP_ROWS_MS = 24 * HOUR_MS;
 type Key = { linkId: string; email: string };
 
 export type IssueResult =
-  | { ok: true; code: string }
-  | { ok: false; reason: "wait" | "hourly" };
+  { ok: true; code: string } | { ok: false; reason: "wait" | "hourly" };
 
 export type CheckResult =
   | { ok: true }
