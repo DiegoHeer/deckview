@@ -197,6 +197,11 @@ it builds `docs/` with full git history (for "Last updated") and deploys it to G
 https://diegoheer.github.io/deckview/. A manual run on another branch only builds. The site's
 `base` is `/deckview`, set once in `docs/astro.config.mjs`.
 
+Renovate (`renovate.json`) opens dependency PRs on Monday mornings, for versions at least 3 days
+old. Patch and minor updates merge by themselves once `verify` passes; majors wait for review.
+`node` and `@types/node` stay below 25. office2pdf is an `ARG` with a SHA-256, so Renovate does
+not see it: update it by hand.
+
 The commit types pick the version: `fix:`/`perf:` → patch, `feat:` → minor, `!` or
 `BREAKING CHANGE:` → major. `chore:`, `ci:`, `docs:` and `test:` alone make no release. Never
 edit `CHANGELOG.md` or `.release-please-manifest.json` by hand.

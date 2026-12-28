@@ -1,0 +1,31 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommits"],
+  "labels": ["renovate"],
+  "schedule": ["before 7am on Monday"],
+  "minimumReleaseAge": "3 days",
+  "osvVulnerabilityAlerts": true,
+  "packageRules": [
+    {
+      "description": "The image and CI run Node 24 (see CLAUDE.md)",
+      "matchPackageNames": ["node", "@types/node"],
+      "allowedVersions": "<25"
+    },
+    {
+      "description": "The docs site is its own pnpm project: one PR for its updates",
+      "matchFileNames": ["docs/**"],
+      "groupName": "docs site"
+    },
+    {
+      "description": "Auto-merge patch and minor updates once verify passes",
+      "matchUpdateTypes": ["patch", "minor"],
+      "automerge": true
+    },
+    {
+      "description": "Major updates: one PR per package, reviewed by hand",
+      "matchUpdateTypes": ["major"],
+      "automerge": false,
+      "groupName": null
+    }
+  ]
+}
