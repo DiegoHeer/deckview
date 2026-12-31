@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>DeckView</title>
+  <defs>
+    <linearGradient id="front" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#09090b"/>
+      <stop offset=".55" stop-color="#1e40af"/>
+      <stop offset="1" stop-color="#3b6fe0"/>
+    </linearGradient>
+  </defs>
+  <rect x="106.67" y="58.67" width="298.67" height="213.33" rx="51.2" fill="#d4d4d8"/>
+  <rect x="53.33" y="107.73" width="405.33" height="256" rx="57.6" fill="#60a5fa"/>
+  <rect y="154.67" width="512" height="298.67" rx="64" fill="url(#front)"/>
+</svg>
